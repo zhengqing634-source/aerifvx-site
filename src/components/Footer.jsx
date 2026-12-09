@@ -36,7 +36,7 @@ export default function Footer() {
               <ul>
                 {group.links.map((link) => (
                   <li key={link.to}>
-                    {link.to.startsWith('http') ? (
+                    {link.to.startsWith('http') || link.to.startsWith('./') ? (
                       <a href={link.to} target="_blank" rel="noopener noreferrer">
                         {link.label} ↗
                       </a>

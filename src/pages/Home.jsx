@@ -250,11 +250,37 @@ export default function Home() {
             {otherProducts.map((p, i) => (
               <Reveal key={p.slug} delay={0.07 * i}>
                 <GlowCard style={{ height: '100%' }}>
-                  <a href={p.url} target="_blank" rel="noopener noreferrer" className="biz-card" style={{ height: '100%' }}>
+                  <a
+                    href={p.url}
+                    {...(p.url.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    className="biz-card"
+                    style={{ height: '100%' }}
+                  >
                     <span className="idx">{String(i + 1).padStart(2, '0')}</span>
                     <span className="eyebrow eyebrow--plain">{p.badge}</span>
                     <h3>{p.name}</h3>
                     <p>{p.desc}</p>
+                    {p.links && p.links.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.35rem' }}>
+                        {p.links.map((l) => (
+                          <a
+                            key={l.label}
+                            href={l.to}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              padding: '0.32rem 0.95rem',
+                              borderRadius: '999px',
+                              border: '1px solid rgba(143,199,255,0.35)',
+                              fontSize: '0.8rem',
+                              color: 'var(--ice-400)',
+                              transition: 'all 0.25s'
+                            }}
+                          >
+                            {l.label} →
+                          </a>
+                        ))}
+                      </div>
+                    )}
                     <span className="more">
                       {p.action} <span>→</span>
                     </span>

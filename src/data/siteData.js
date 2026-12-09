@@ -199,7 +199,7 @@ export const cryptoProjects = [
   }
 ]
 
-/* 我们的其他产品（站外直链，点击直接跳转，新标签页打开可随时返回） */
+/* 我们的其他产品（站内功能入口，点击直接跳转） */
 export const otherProducts = [
   {
     slug: 'stpi',
@@ -207,15 +207,22 @@ export const otherProducts = [
     badge: 'DIGITAL SERVICE',
     desc: '面向数字化场景的综合服务平台：清晰的服务项目、透明的订单流程，以及人工核验后的安全交付。',
     url: 'https://zhengqing634-source.github.io/cuimop/',
-    action: '直接访问'
+    action: '直接访问',
+    links: []
   },
   {
     slug: 'ppt-studio-ai',
     name: 'PPT Studio AI',
     badge: 'AI PRODUCT · PPTX',
     desc: 'AI 演示文稿创作平台：自然语言生成 PPT、深度研究、专业编辑器、AI 设计助手与在线演示播放。',
-    url: 'https://zhengqing634-source.github.io/ppt-studio-ai/',
-    action: '进入 AI 工作台'
+    url: './ppt-studio-ai/',
+    action: '进入 AI 工作台',
+    links: [
+      { label: '智能工作台', to: './ppt-studio-ai/index.html#/workbench' },
+      { label: '深度研究', to: './ppt-studio-ai/index.html#/research' },
+      { label: '文件中心', to: './ppt-studio-ai/index.html#/files' },
+      { label: '编辑器', to: './ppt-studio-ai/index.html#/workbench' }
+    ]
   }
 ]
 
@@ -653,7 +660,7 @@ export const footerLinks = [
     group: '其他产品',
     links: [
       { label: 'STPI 数字服务平台', to: 'https://zhengqing634-source.github.io/cuimop/' },
-      { label: 'PPT Studio AI', to: 'https://zhengqing634-source.github.io/ppt-studio-ai/' }
+      { label: 'PPT Studio AI', to: './ppt-studio-ai/' }
     ]
   },
   {
