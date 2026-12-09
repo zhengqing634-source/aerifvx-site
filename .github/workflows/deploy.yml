@@ -1,8 +1,15 @@
-name: Deploy AeRifvX to GitHub Pages
+# AeRifvX 官网 · GitHub Pages 自动部署
+# ---------------------------------------------------------------
+# 使用方式（二选一）：
+#   A. 最简单（无需 CI）：Settings → Pages → Source 选 "Deploy from a branch"，
+#      分支 main，目录 /docs → 保存即上线。届时可删除本文件。
+#   B. 使用本工作流：Settings → Pages → Source 选 "GitHub Actions"，
+#      每次 push 到 main 自动构建并发布。
+name: Deploy site to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
@@ -11,7 +18,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: 'pages'
   cancel-in-progress: true
 
 jobs:
@@ -25,22 +32,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Extract update package
-        run: |
-          unzip -q aerifvx-update.zip -d extracted
-          rsync -a --exclude='.github/' extracted/ ./
-          test -f package.json
-          test -f package-lock.json
-          test -f index.html
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build website
+      - name: Build
         run: npm run build
 
-      - name: Prepare Pages
+      - name: Prepare Pages artifact
         run: touch dist/.nojekyll
 
       - name: Upload artifact
@@ -55,6 +55,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

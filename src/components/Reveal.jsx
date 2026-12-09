@@ -1,56 +1,30 @@
-
 import React, { useEffect, useRef, useState } from 'react'
 
-export default function Reveal({
-  children,
-  delay = 0,
-  as: Tag = 'div',
-  className = '',
-  ...rest
-}) {
+/**
+ * 滚动进场动画容器：进入视口时触发（仅 transform / opacity，性能友好）
+ */
+export default function Reveal({ children, delay = 0, as: Tag = 'div', className = '', ...rest }) {
   const ref = useRef(null)
   const [inView, setInView] = useState(false)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-
-    const showImmediately = () => setInView(true)
-
-    const reduceMotion =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    if (
-      reduceMotion ||
-      typeof window.IntersectionObserver === 'undefined'
-    ) {
-      showImmediately()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInView(true)
       return
     }
-
-    let observer
-
-    try {
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            showImmediately()
-            observer.disconnect()
-          }
-        },
-        {
-          threshold: 0.12,
-          rootMargin: '0px 0px -8% 0px'
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true)
+          io.disconnect()
         }
-      )
-
-      observer.observe(el)
-    } catch (error) {
-      showImmediately()
-    }
-
-    return () => observer?.disconnect()
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+    )
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
 
   return (
