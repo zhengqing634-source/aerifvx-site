@@ -323,6 +323,49 @@ export const shopProducts = [
       { name: '冰蓝粒子', hex: '#63b3f5' },
       { name: '暗夜极简', hex: '#0b0d12' }
     ]
+  },
+  {
+    slug: 'lit-tee',
+    name: 'LIT 联名 T 恤',
+    category: '生态周边',
+    badge: '基础款',
+    desc: '260g 精梳棉重磅 T 恤，胸前 LIT 小标印花，背后生态视觉满印，直筒宽松版型。',
+    spec: '260g 精梳棉 · 水印工艺 · S-XXL',
+    price: { cny: 199, usdt: 28 },
+    status: '在售',
+    styles: [
+      { name: '曜石黑', hex: '#14161c' },
+      { name: '暖白', hex: '#f0ebe2' },
+      { name: '冰蓝', hex: '#63b3f5' }
+    ]
+  },
+  {
+    slug: 'keycap-set',
+    name: '冰蓝粒子键帽套装',
+    category: '数字硬件',
+    badge: '主题款',
+    desc: 'PBT 五面热升华键帽，冰蓝粒子视觉主题，137 键全配列兼容，适配主流机械键盘。',
+    spec: 'PBT 五面热升华 · 137 键 · MX 兼容',
+    price: { cny: 259, usdt: 36 },
+    status: '在售',
+    styles: [
+      { name: '冰蓝粒子', hex: '#63b3f5' },
+      { name: '暗夜极简', hex: '#0b0d12' }
+    ]
+  },
+  {
+    slug: 'eco-gift-box',
+    name: '生态收藏礼盒',
+    category: '纪念收藏',
+    badge: '礼盒装',
+    desc: '内含纪念徽章、主题贴纸套装、独立编号收藏卡与礼盒包装，收藏与赠礼两宜。',
+    spec: '徽章 + 贴纸 + 收藏卡 · 礼盒包装',
+    price: { cny: 299, usdt: 42 },
+    status: '预约中',
+    styles: [
+      { name: '香槟金', hex: '#d4af6a' },
+      { name: '冰蓝银', hex: '#8fc7ff' }
+    ]
   }
 ]
 
@@ -845,7 +888,8 @@ export const footerLinks = [
     group: '其他产品',
     links: [
       { label: 'STPI 数字服务平台', to: 'https://zhengqing634-source.github.io/cuimop/' },
-      { label: 'PPT Studio AI', to: './ppt-studio-ai/' }
+      { label: 'PPT Studio AI', to: './ppt-studio-ai/' },
+      { label: '商品与价格参考', to: '/shop' }
     ]
   },
   {

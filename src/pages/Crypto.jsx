@@ -6,6 +6,7 @@ import Reveal from '../components/Reveal'
 import CountUp from '../components/CountUp'
 import GlowCard from '../components/GlowCard'
 import Accordion from '../components/Accordion'
+import Btn from '../components/Btn'
 import LiveMarketCap from '../components/LiveMarketCap'
 import {
   cryptoProjects,
@@ -232,6 +233,11 @@ export default function Crypto() {
                 生态周边、纪念收藏与数字硬件商品展示，支持按分类筛选、价格排序与样式切换；
                 所列均为参考价格，最终以正式发售渠道公布为准。
               </p>
+            </Reveal>
+            <Reveal delay={0.2}>
+              <div style={{ marginTop: '1.5rem' }}>
+                <Btn to="/shop" variant="ghost">查看完整商品与价格参考页 →</Btn>
+              </div>
             </Reveal>
           </div>
 

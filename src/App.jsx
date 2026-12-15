@@ -40,6 +40,7 @@ function lazyWithRetry(factory, retries = 2) {
 const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
 const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
+const Shop = lazyWithRetry(() => import('./pages/Shop'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
 const ServiceDetail = lazyWithRetry(() => import('./pages/ServiceDetail'))
@@ -66,6 +67,7 @@ function RouteShell() {
           <Route path="/" element={<Home />} />
           <Route path="/crypto" element={<Crypto />} />
           <Route path="/crypto/:slug" element={<CryptoProject />} />
+          <Route path="/shop" element={<Shop />} />
           <Route path="/web4" element={<Web4 />} />
           <Route path="/services" element={<Services />} />
           <Route path="/services/:slug" element={<ServiceDetail />} />
