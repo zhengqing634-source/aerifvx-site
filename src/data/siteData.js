@@ -49,6 +49,27 @@ export const team = [
     initial: '陈',
     desc: '负责 RA-U 项目的整体规划与执行推进，协调研发、产品与生态资源，保障项目高质量交付。',
     focus: ['RA-U 项目', '研发管理', '产品交付', '生态协调']
+  },
+  {
+    name: '赵鹏程',
+    role: '生态运营负责人',
+    initial: '赵',
+    desc: '负责加密生态的社区运营与生态协作推进，连接开发者、项目方与生态参与者，推动生态活动落地。',
+    focus: ['生态运营', '社区共建', '合作伙伴', '活动推进']
+  },
+  {
+    name: '杨明涛',
+    role: '产品与设计负责人',
+    initial: '杨',
+    desc: '负责产品规划与体验设计，把技术能力转化为清晰、易用、国际化标准的数字产品。',
+    focus: ['产品规划', '体验设计', '设计系统', '用户研究']
+  },
+  {
+    name: '立罗达夫',
+    role: '技术研发负责人',
+    initial: '立',
+    desc: '负责区块链与 Web4 方向的技术研发工作，主导底层架构设计、智能合约与工程化交付。',
+    focus: ['区块链研发', '智能合约', '系统架构', '工程交付']
   }
 ]
 
@@ -226,6 +247,157 @@ export const otherProducts = [
   }
 ]
 
+/* 商品价格与样式参考（加密生态页）
+ * 说明：
+ *  - 价格均为「参考价格」，最终成交价以正式发售渠道公布为准，不构成任何报价承诺。
+ *  - 样式参考用于展示产品可选配色与设计语言，色值为屏幕近似显示。
+ */
+export const shopProducts = [
+  {
+    slug: 'lit-hoodie',
+    name: 'LIT 生态联名卫衣',
+    category: '生态周边',
+    badge: '限量发售',
+    desc: '320g 双面绒重磅卫衣，胸前 LIT 生态标识刺绣，袖口织唛点缀，宽松廓形剪裁。',
+    spec: '320g 双面绒 · 刺绣标识 · S-XXL',
+    price: { cny: 399, usdt: 56 },
+    status: '在售',
+    styles: [
+      { name: '曜石黑', hex: '#14161c' },
+      { name: '冰蓝银', hex: '#8fc7ff' },
+      { name: '暖白', hex: '#f0ebe2' }
+    ]
+  },
+  {
+    slug: 'aerifvx-cap',
+    name: 'AeRifvX 品牌棒球帽',
+    category: '生态周边',
+    badge: '经典款',
+    desc: '六片式硬顶棒球帽，正面立体品牌标识，后段金属可调扣，日常百搭。',
+    spec: '纯棉斜纹 · 可调节 · 均码',
+    price: { cny: 159, usdt: 22 },
+    status: '在售',
+    styles: [
+      { name: '曜石黑', hex: '#14161c' },
+      { name: '深海蓝', hex: '#1c2c4a' }
+    ]
+  },
+  {
+    slug: 'minc-badge',
+    name: 'MINC 发布纪念徽章',
+    category: '纪念收藏',
+    badge: '纪念款',
+    desc: 'MINC 加密生态币发布纪念金属徽章，锌合金压铸 + 珐琅填色，附独立编号收藏卡。',
+    spec: '锌合金 · 珐琅工艺 · 独立编号',
+    price: { cny: 69, usdt: 10 },
+    status: '预约中',
+    styles: [
+      { name: '冰蓝银', hex: '#8fc7ff' },
+      { name: '香槟金', hex: '#d4af6a' }
+    ]
+  },
+  {
+    slug: 'cold-wallet',
+    name: '生态联名硬件冷钱包',
+    category: '数字硬件',
+    badge: '安全硬件',
+    desc: '离线签名硬件冷钱包联名款，支持多链资产管理，银行级安全芯片，附生态主题定制外壳。',
+    spec: '安全芯片 · 多链支持 · USB-C',
+    price: { cny: 899, usdt: 126 },
+    status: '在售',
+    styles: [
+      { name: '曜石黑', hex: '#14161c' },
+      { name: '冰川银', hex: '#c9d4e2' }
+    ]
+  },
+  {
+    slug: 'theme-mousepad',
+    name: '生态主题桌垫',
+    category: '生态周边',
+    badge: '新品',
+    desc: '900×400mm 超大桌垫，冰蓝粒子场视觉主题，天然橡胶底面防滑，锁边工艺。',
+    spec: '900×400mm · 4mm 厚 · 锁边',
+    price: { cny: 129, usdt: 18 },
+    status: '在售',
+    styles: [
+      { name: '冰蓝粒子', hex: '#63b3f5' },
+      { name: '暗夜极简', hex: '#0b0d12' }
+    ]
+  }
+]
+
+/* 样式参考：产品与周边的设计语言（色值为屏幕近似显示） */
+export const shopStyleRefs = [
+  {
+    key: 'obsidian',
+    name: '曜石黑金',
+    usage: '周边服饰 / 收藏品',
+    desc: '深色基底搭配金色点缀，沉稳克制，适合服饰与收藏类商品。',
+    colors: ['#0b0d12', '#14161c', '#d4af6a']
+  },
+  {
+    key: 'ice-blue',
+    name: '冰蓝科技',
+    usage: '硬件 / 数码配件',
+    desc: '冰蓝光感与银白质感结合，呼应品牌主视觉，适合硬件与数码配件。',
+    colors: ['#0b1220', '#63b3f5', '#dff1ff']
+  },
+  {
+    key: 'warm-white',
+    name: '暖白极简',
+    usage: '日常服饰 / 生活周边',
+    desc: '低饱和暖白基底，弱对比标识，日常穿着与生活类周边更易搭配。',
+    colors: ['#f0ebe2', '#d9d2c5', '#8a8478']
+  },
+  {
+    key: 'champagne',
+    name: '香槟纪念',
+    usage: '纪念款 / 限量款',
+    desc: '香槟金与冷银搭配，突出纪念与限量属性，用于徽章、礼盒等纪念品类。',
+    colors: ['#d4af6a', '#c9d4e2', '#3a3427']
+  }
+]
+
+/* 服务参考价（技术服务，参考价格非正式报价） */
+export const servicePriceRefs = [
+  {
+    slug: 'web-dev',
+    name: '企业网站开发',
+    nameEn: 'CORPORATE WEB',
+    priceLabel: '¥39,800 起',
+    unit: '项目',
+    includes: ['品牌视觉设计', '响应式多端适配', 'SEO 与性能优化', '上线后运维支持'],
+    note: '参考价起步，按页面规模与动效复杂度浮动'
+  },
+  {
+    slug: 'app-dev',
+    name: 'APP 应用程序开发',
+    nameEn: 'MOBILE APP',
+    priceLabel: '¥89,800 起',
+    unit: '项目',
+    includes: ['产品原型与 UI/UX', 'iOS / Android 双端', '后端与 API 服务', '商店上架支持'],
+    note: '参考价起步，按功能模块数量浮动'
+  },
+  {
+    slug: 'ai-video',
+    name: 'AI 视频制作',
+    nameEn: 'AI VIDEO',
+    priceLabel: '¥9,800 起',
+    unit: '支',
+    includes: ['AI 脚本与分镜', '画面生成与后期', '配音与调色', '多平台适配版本'],
+    note: '参考价起步，按片长与语言版本浮动'
+  },
+  {
+    slug: 'game-assist',
+    name: '游戏辅助工具开发',
+    nameEn: 'GAME TOOL',
+    priceLabel: '¥29,800 起',
+    unit: '项目',
+    includes: ['需求与合规评估', '数据面板 / 效率工具', '性能优化组件', '源码与文档交付'],
+    note: '参考价起步，按工具链复杂度浮动'
+  }
+]
+
 /* 企业发展时间轴 */
 export const timeline = [
   {
@@ -249,6 +421,19 @@ export const timeline = [
 
 /* 公告中心（可由后台持续追加） */
 export const announcements = [
+  {
+    id: 'team-and-shop-update',
+    title: '关于核心团队扩充与生态商品参考价目上线的公告',
+    category: '企业公告',
+    date: '2026-12-15',
+    summary: '核心团队新增三位负责人，加密生态页上线商品价格与样式参考、技术服务参考价目。',
+    body: [
+      '为持续推进加密生态建设与数字技术服务，AeRifvX 核心团队新增三位负责人：赵鹏程任生态运营负责人，负责加密生态的社区运营与生态协作推进；杨明涛任产品与设计负责人，负责产品规划与体验设计；立罗达夫任技术研发负责人，负责区块链与 Web4 方向的技术研发。何开有、陈枫两位负责人的职责分工保持不变。',
+      '与此同时，官方网站加密生态页新增「商品价格与样式参考」版块，展示生态周边、纪念收藏与数字硬件商品的参考价格与可选样式，并提供技术服务参考价目，便于合作伙伴快速了解服务范围。',
+      '需特别说明：所有商品价格与服务价格均为参考价格，不构成任何报价承诺，最终价格以正式发售渠道与正式报价为准。',
+      '感谢全球生态参与者与合作伙伴一直以来的关注与支持。'
+    ]
+  },
   {
     id: 'minc-launch-notice',
     title: '关于计划发布 MINC 加密生态币的通知',

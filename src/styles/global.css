@@ -1998,3 +1998,18 @@ body.light .metric-pending .big { color: var(--text-on-light-faint); }
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.55; transform: scale(0.92); }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   商品价格与样式参考（Crypto 页新增版块）
+   ───────────────────────────────────────────────────────────── */
+.grow-bar {
+  transform-origin: left center;
+  animation: growBar 1.4s var(--ease-out) both;
+}
+@keyframes growBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grow-bar { animation: none; }
+}
