@@ -136,6 +136,12 @@ export default function GameStore() {
     finally { setBusy(false) }
   }
 
+  useEffect(() => {
+    if (!currentOrder?.id || currentOrder.payment_review_status !== 'pending') return
+    const timer = setInterval(() => { refreshOrder() }, 8000)
+    return () => clearInterval(timer)
+  }, [currentOrder?.id, currentOrder?.payment_review_status])
+
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
     localStorage.removeItem(ORDER_STORAGE_KEY)
