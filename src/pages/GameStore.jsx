@@ -22,6 +22,8 @@ export default function GameStore() {
   const [game, setGame] = useState('原神')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
+  const [proofFile, setProofFile] = useState(null)
+  const [proofBusy, setProofBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
@@ -87,6 +89,28 @@ export default function GameStore() {
     }
   }
 
+  async function submitPaymentProof() {
+    if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('找不到当前订单凭证，请重新打开订单。'); return }
+    if (!proofFile) { setMessage('请先选择付款截图。'); return }
+    setProofBusy(true)
+    setMessage('')
+    try {
+      const form = new FormData()
+      form.append('action', 'upload_payment_proof')
+      form.append('order_id', currentOrder.id)
+      form.append('guest_token', currentOrder.guest_token)
+      form.append('file', proofFile)
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/create-store-order`, { method: 'POST', headers: { apikey: SUPABASE_KEY }, body: form })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || '付款凭证上传失败。')
+      const updated = { ...currentOrder, payment_proof_status: 'submitted', payment_proof_uploaded_at: data.uploaded_at }
+      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
+      setCurrentOrder(updated)
+      setProofFile(null)
+      setMessage('付款凭证已上传，已提交至管理员后台待审核。请等待管理员核实实际到账。')
+    } catch (error) { setMessage(error.message || '付款凭证上传失败，请稍后重试。') }
+    finally { setProofBusy(false) }
+  }
   async function refreshOrder() {
     if (!currentOrder?.id || !currentOrder?.guest_token) return
     setBusy(true)
@@ -116,9 +140,6 @@ export default function GameStore() {
 
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
-  const mailSubject = encodeURIComponent(`AeRifvX付款凭证 - ${currentOrder?.id || ''}`)
-  const mailBody = encodeURIComponent(`订单号：${currentOrder?.id || ''}\n邮箱：${currentOrder?.email || email}\n套餐：${orderProduct.name}\n游戏：${currentOrder?.selected_game || game}\n金额：¥${amount}\n支付方式：${paymentMethod === 'wechat' ? '微信支付' : '支付宝'}\n\n请在此邮件附上付款截图，并确保截图显示真实付款成功状态。`)
-
   return <>
     <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} />
     <section className="section"><div className="container">
@@ -203,10 +224,16 @@ export default function GameStore() {
           <span>游戏 / 套餐</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong>
           <span>联系邮箱</span><strong>{currentOrder.email}</strong>
         </div>
-        <p className="store-note">请确认收款账户及金额无误。静态二维码付款后不会自动到账，请保留付款凭证，管理员核实真实到账后发放授权。</p>
+        <div className="store-proof-upload">
+          <strong>上传付款凭证</strong>
+          <p>选择微信或支付宝付款成功截图，直接提交到管理员审核后台。仅支持 JPG、PNG、WebP，最大 5MB。</p>
+          <input className="store-proof-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProofFile(event.target.files?.[0] || null)} disabled={proofBusy || currentOrder.payment_proof_status === "submitted"} />
+          {proofFile && <small className="store-proof-selected">已选择：{proofFile.name}</small>}
+          {currentOrder.payment_proof_status === "submitted" ? <div className="store-proof-status">✓ 付款凭证已提交，等待管理员审核</div> : <button type="button" className="btn btn--primary store-proof-submit" disabled={proofBusy || !proofFile} onClick={submitPaymentProof}>{proofBusy ? "正在上传…" : "提交付款凭证至管理员审核"}</button>}
+        </div>
+        <p className="store-note">提交的截图会保存在私有存储中，仅管理员可查看。截图不代表到账确认，管理员仍需核实真实收款记录后才能发放授权。</p>
         <div className="auth-actions store-modal-actions">
           <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button>
-          <a className="btn btn--primary" href={`mailto:visionquestion@outlook.com?subject=${mailSubject}&body=${mailBody}`}>提交付款凭证</a>
         </div>
         <button type="button" className="btn btn--ghost store-modal-query" disabled={busy} onClick={refreshOrder}>{busy ? '查询中…' : '查询订单 / 授权状态'}</button>
         {currentOrder.license && <div className="license-row"><strong>授权密钥</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
