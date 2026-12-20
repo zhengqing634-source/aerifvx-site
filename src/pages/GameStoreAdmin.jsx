@@ -160,7 +160,7 @@ export default function GameStoreAdmin() {
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <div className="auth-actions">
               <button className="btn btn--primary" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
-              <button className="btn btn--ghost" disabled={busy || !password || email.trim().toLowerCase() !== 'zhengqing634@gmail.com'} onClick={register}>首次注册管理员</button>
+              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
             <p className="store-note">首次注册仍通过绑定邮箱 zhengqing634@gmail.com 接收验证邮件；注册时自行设置新密码。日常登录只需输入管理员账号 202636915fuip 和密码。密码由 Supabase Auth 安全哈希保存，不写入网页源码。</p>
           </div>
