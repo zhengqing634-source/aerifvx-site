@@ -94,9 +94,10 @@ export default function GameStore() {
     setMessage('已退出登录。')
   }
 
+  const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   const mailSubject = encodeURIComponent(`AeRifvX付款凭证 - ${currentOrder?.id || ''}`)
-  const mailBody = encodeURIComponent(`订单号：${currentOrder?.id || ''}\n套餐：${product.name}\n游戏：${game}\n金额：¥${amount}\n\n请在此邮件附上付款截图。`)
+  const mailBody = encodeURIComponent(`订单号：${currentOrder?.id || ''}\\n套餐：${orderProduct.name}\\n游戏：${currentOrder?.selected_game || game}\\n金额：¥${amount}\\n支付方式：${paymentMethod === 'wechat' ? '微信支付' : '支付宝'}\\n\\n请在此邮件附上付款截图，并确保截图显示真实付款成功状态。`)
 
   return <>
     <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="独立商城 · 清晰定价 · 扫码支付 · 订单与授权统一管理" crumbs={[{ label: 'GAME STORE' }]} />
