@@ -3,8 +3,8 @@ import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import '../styles/store.css'
 
-const SUPABASE_URL = 'https://skojixiydcjcjdduspke.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_mQZTkS-KUpX8BfxpvpKfyA_Z3VXuAaK'
+const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const QR = {
   wechat: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',
   alipay: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'
