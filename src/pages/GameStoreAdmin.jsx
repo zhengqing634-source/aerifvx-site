@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import '../styles/store.css'
 
 const SUPABASE_URL = 'https://skojixiydcjcjdduspke.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_mQZTkS-KUpX8BfxpvpKfyA_Z3VXuAaK'
@@ -10,6 +11,7 @@ export default function GameStoreAdmin() {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
   const [orders, setOrders] = useState([])
+  const [licenses, setLicenses] = useState([])
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -46,7 +48,20 @@ export default function GameStoreAdmin() {
     try {
       const data = await callAdmin({ action: 'list_pending' }, activeSession)
       setOrders(data.orders || [])
+      const licenseResponse = await callAdmin({ action: 'list_licenses' }, activeSession)
+      setLicenses(licenseResponse.licenses || [])
       setNotice(`已加载 ${(data.orders || []).length} 笔待核验订单。请先核对收款账户实际到账记录。`)
+    } catch (error) { setNotice(error.message) }
+    finally { setBusy(false) }
+  }
+
+  async function revokeLicense(license) {
+    if (!window.confirm(`确定吊销授权 ${license.license_key} 吗？吊销后用户将无法继续使用。`)) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'revoke_license', license_id: license.id })
+      setNotice('授权已吊销。')
+      await loadOrders()
     } catch (error) { setNotice(error.message) }
     finally { setBusy(false) }
   }
@@ -77,7 +92,7 @@ export default function GameStoreAdmin() {
       <button className="btn btn--primary" disabled={busy || !password} onClick={login}>管理员登录</button>
     </div> : <div className="store-account">
       <div className="auth-actions"><button className="btn btn--ghost" disabled={busy} onClick={() => loadOrders()}>刷新订单</button><button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_store_session'); setSession(null); setOrders([]) }}>退出登录</button></div>
-      {orders.length ? orders.map(order => <article key={order.id} style={{borderTop:'1px solid var(--line, #ddd)',padding:'1.2rem 0',display:'grid',gap:'.45rem'}}>
+      <h3 style={{marginTop:'1.5rem'}}>待核验订单</h3>\n      {orders.length ? orders.map(order => <article key={order.id} style={{borderTop:'1px solid var(--line, #ddd)',padding:'1.2rem 0',display:'grid',gap:'.45rem'}}>
         <strong>{order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong>
         <small>客户：{order.customer_email}</small><small>订单：{order.id}</small><small>创建：{new Date(order.created_at).toLocaleString()}</small>
         <button className="btn btn--primary" disabled={busy} onClick={() => confirmPaid(order)}>核实到账并发放授权</button>
