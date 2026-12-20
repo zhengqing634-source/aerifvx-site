@@ -48,7 +48,8 @@ jobs:
         with:
           path: ./dist
 
-  deploy:\n    if: github.ref == 'refs/heads/main'
+  deploy:
+    if: github.ref == 'refs/heads/main'\n    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
