@@ -209,34 +209,54 @@ export default function GameStore() {
       <section className="store-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={() => setShowPaymentModal(false)}>×</button>
         <span className="index-no">— SECURE CHECKOUT</span>
-        <h2 id="store-payment-title" className="display-s">订单已确认</h2>
-        <p className="muted">请使用对应应用扫描下方收款码完成付款。</p>
+        <h2 id="store-payment-title" className="display-s">订单支付</h2>
+        <p className="muted">请使用{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}扫描下方收款码完成付款。</p>
         <div className="store-modal-amount">¥{(currentOrder.amount_cents / 100).toFixed(2)}</div>
-        <div className="store-modal-methods">
-          <button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}>微信支付</button>
-          <button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}>支付宝</button>
-        </div>
+        <div className="store-modal-methods"><span className="active">{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信支付' : '支付宝'}</span></div>
         <div className="store-modal-qr-wrap">
-          <img src={QR[paymentMethod]} alt={paymentMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} />
+          <img src={QR[currentOrder.payment_method || paymentMethod]} alt={(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信收款码' : '支付宝收款码'} />
         </div>
         <button type="button" className="btn btn--primary store-qr-download" onClick={downloadPaymentQr}>
-          <span aria-hidden="true">↓</span> 保存{paymentMethod === 'wechat' ? '微信' : '支付宝'}收款码
+          <span aria-hidden="true">↓</span> 保存{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}收款码
         </button>
         <small className="store-qr-download-hint">可保存到手机相册或文件，付款前请核对收款码及金额。</small>
-        <p className="store-modal-payee">{paymentMethod === 'wechat' ? '微信扫码付款' : '支付宝扫码付款'}</p>
+        <p className="store-modal-payee">{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信扫码付款' : '支付宝扫码付款'}</p>
         <div className="store-modal-order">
           <span>订单号</span><code>{currentOrder.id}</code>
           <span>游戏 / 套餐</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong>
           <span>联系邮箱</span><strong>{currentOrder.email}</strong>
         </div>
-        <div className="store-proof-upload">
-          <strong>上传付款凭证</strong>
-          <p>选择微信或支付宝付款成功截图，直接提交到管理员审核后台。仅支持 JPG、PNG、WebP，最大 5MB。</p>
-          <input className="store-proof-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setProofFile(event.target.files?.[0] || null)} disabled={proofBusy || currentOrder.payment_proof_status === "submitted"} />
-          {proofFile && <small className="store-proof-selected">已选择：{proofFile.name}</small>}
-          {currentOrder.payment_proof_status === "submitted" ? <div className="store-proof-status">✓ 付款凭证已提交，等待管理员审核</div> : <button type="button" className="btn btn--primary store-proof-submit" disabled={proofBusy || !proofFile} onClick={submitPaymentProof}>{proofBusy ? "正在上传…" : "提交付款凭证至管理员审核"}</button>}
-        </div>
-        <p className="store-note">提交的截图会保存在私有存储中，仅管理员可查看。截图不代表到账确认，管理员仍需核实真实收款记录后才能发放授权。</p>
+        {currentOrder.payment_review_status === 'pending' ? (
+          <div className="store-review-state is-pending" key="pending">
+            <div className="review-orbit"><span></span><i></i><b></b></div>
+            <strong>付款审核中</strong>
+            <p>AeRifvX 管理员正在核验支付订单号，请耐心等待。</p>
+            <small>系统将自动刷新审核状态</small>
+          </div>
+        ) : currentOrder.payment_review_status === 'rejected' ? (
+          <div className="store-review-state is-rejected" key="rejected">
+            <div className="review-reject-mark">×</div>
+            <strong>被AeRifvX拒绝</strong>
+            <p>{currentOrder.payment_rejection_reason || '该笔付款信息未通过审核。'}</p>
+            <small>如仍需购买，请重新创建订单。</small>
+          </div>
+        ) : currentOrder.payment_status === 'paid' && currentOrder.license ? (
+          <div className="store-review-state is-approved" key="approved">
+            <div className="review-approved-mark">✓</div>
+            <strong>审核通过 · 自动发卡成功</strong>
+            <p>付款已核验，授权密钥已生成。</p>
+          </div>
+        ) : (
+          <div className="store-reference-submit">
+            <strong>确认付款</strong>
+            <p>付款完成后，请在{currentOrder.payment_method === 'alipay' ? '支付宝' : '微信'}账单详情中复制对应的交易订单号，提交后由 AeRifvX 管理员审核。</p>
+            <label htmlFor="store-payment-reference">支付工具订单号</label>
+            <input id="store-payment-reference" className="store-input" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder="粘贴微信 / 支付宝交易订单号" autoComplete="off" maxLength={100} />
+            <button type="button" className="btn btn--primary store-reference-confirm" disabled={referenceBusy || !paymentReference.trim()} onClick={confirmPayment}>
+              {referenceBusy ? '正在提交…' : '确认付款并提交审核'}
+            </button>
+          </div>
+        )}
         <div className="auth-actions store-modal-actions">
           <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button>
         </div>
