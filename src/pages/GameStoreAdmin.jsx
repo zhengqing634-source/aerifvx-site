@@ -5,7 +5,7 @@ const SUPABASE_URL = 'https://skojixiydcjcjdduspke.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_mQZTkS-KUpX8BfxpvpKfyA_Z3VXuAaK'
 
 export default function GameStoreAdmin() {
-  const [email, setEmail] = useState('visionquestion@outlook.com')
+  const [email, setEmail] = useState('zhengqing634@gmail.com')
   const [password, setPassword] = useState('')
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
@@ -31,7 +31,7 @@ export default function GameStoreAdmin() {
     setBusy(true)
     setNotice('')
     try {
-      if (email.trim().toLowerCase() !== 'visionquestion@outlook.com') throw new Error('管理员注册邮箱必须是 visionquestion@outlook.com。')
+      if (email.trim().toLowerCase() !== 'zhengqing634@gmail.com') throw new Error('管理员注册邮箱必须是 zhengqing634@gmail.com。')
       if (password.length < 8) throw new Error('请设置至少 8 位的管理员密码。')
       const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
         method: 'POST',
@@ -57,8 +57,8 @@ export default function GameStoreAdmin() {
       })
       const data = await response.json()
       if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。首次使用请点击“首次注册管理员”，注册并完成邮箱验证后再登录。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
-      if (data.user?.email?.toLowerCase() !== 'visionquestion@outlook.com' || !data.user?.email_confirmed_at) {
-        throw new Error('此页面仅允许已验证的 visionquestion@outlook.com 管理员账户登录。')
+      if (data.user?.email?.toLowerCase() !== 'zhengqing634@gmail.com' || !data.user?.email_confirmed_at) {
+        throw new Error('此页面仅允许已验证的 zhengqing634@gmail.com 管理员账户登录。')
       }
       localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
       setSession(data)
@@ -148,7 +148,7 @@ export default function GameStoreAdmin() {
       <div className="container" style={{ maxWidth: 900 }}>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
-        <p className="muted">管理员账户：visionquestion@outlook.com。当前尚未检测到已注册账户；首次使用请先注册并验证邮箱，再登录管理。</p>
+        <p className="muted">管理员账户：zhengqing634@gmail.com。当前尚未检测到已注册账户；首次使用请先注册并验证邮箱，再登录管理。</p>
 
         {!session ? (
           <div className="store-account">
@@ -157,8 +157,8 @@ export default function GameStoreAdmin() {
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || email.trim().toLowerCase() !== 'visionquestion@outlook.com'} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
-              <button className="btn btn--ghost" disabled={busy || !password || email.trim().toLowerCase() !== 'visionquestion@outlook.com'} onClick={register}>首次注册管理员</button>
+              <button className="btn btn--primary" disabled={busy || !password || email.trim().toLowerCase() !== 'zhengqing634@gmail.com'} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
+              <button className="btn btn--ghost" disabled={busy || !password || email.trim().toLowerCase() !== 'zhengqing634@gmail.com'} onClick={register}>首次注册管理员</button>
             </div>
             <p className="store-note">首次使用必须先点击“首次注册管理员”，再自行设置一个新的专用密码。密码由 Supabase Auth 安全哈希保存，不写入网页源码。注册后请完成邮箱验证，再使用登录按钮。</p>
           </div>
