@@ -22,8 +22,8 @@ export default function GameStore() {
   const [game, setGame] = useState('原神')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
-  const [proofFile, setProofFile] = useState(null)
-  const [proofBusy, setProofBusy] = useState(false)
+  const [paymentReference, setPaymentReference] = useState('')
+  const [referenceBusy, setReferenceBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
@@ -44,7 +44,7 @@ export default function GameStore() {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/create-store-order`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product_id: product.id, selected_game: game, email: email.trim() })
+        body: JSON.stringify({ product_id: product.id, selected_game: game, email: email.trim(), payment_method: paymentMethod })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单创建失败。')
@@ -54,6 +54,8 @@ export default function GameStore() {
         email: email.trim(),
         product_id: product.id,
         selected_game: game,
+        payment_method: paymentMethod,
+        payment_review_status: 'not_submitted',
         amount_cents: data.amount_cents,
         payment_status: 'pending',
         created_at: new Date().toISOString(),
@@ -61,6 +63,8 @@ export default function GameStore() {
       }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order))
       setCurrentOrder(order)
+      setPaymentMethod(paymentMethod)
+      setPaymentReference('')
       setShowPaymentModal(true)
       setMessage('订单已创建，支付窗口已打开。请核对金额与收款账户。')
     } catch (error) { setMessage(error.message || '订单创建失败。') }
@@ -89,28 +93,28 @@ export default function GameStore() {
     }
   }
 
-  async function submitPaymentProof() {
-    if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('找不到当前订单凭证，请重新打开订单。'); return }
-    if (!proofFile) { setMessage('请先选择付款截图。'); return }
-    setProofBusy(true)
+  async function confirmPayment() {
+    if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('订单查询凭证无效，请重新打开订单。'); return }
+    const reference = paymentReference.trim()
+    if (!/^[A-Za-z0-9-]{4,100}$/.test(reference)) { setMessage('请输入支付工具账单中的交易订单号（4–100位字母、数字或连字符）。'); return }
+    setReferenceBusy(true)
     setMessage('')
     try {
-      const form = new FormData()
-      form.append('action', 'upload_payment_proof')
-      form.append('order_id', currentOrder.id)
-      form.append('guest_token', currentOrder.guest_token)
-      form.append('file', proofFile)
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/create-store-order`, { method: 'POST', headers: { apikey: SUPABASE_KEY }, body: form })
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/create-store-order`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit_payment_reference', order_id: currentOrder.id, guest_token: currentOrder.guest_token, payment_reference: reference })
+      })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || '付款凭证上传失败。')
-      const updated = { ...currentOrder, payment_proof_status: 'submitted', payment_proof_uploaded_at: data.uploaded_at }
+      if (!response.ok) throw new Error(data.error || '提交付款信息失败。')
+      const updated = { ...currentOrder, payment_reference: reference, payment_review_status: 'pending' }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
       setCurrentOrder(updated)
-      setProofFile(null)
-      setMessage('付款凭证已上传，已提交至管理员后台待审核。请等待管理员核实实际到账。')
-    } catch (error) { setMessage(error.message || '付款凭证上传失败，请稍后重试。') }
-    finally { setProofBusy(false) }
+      setMessage('支付订单号已提交，服务器已接收，正在等待 AeRifvX 管理员审核。')
+    } catch (error) { setMessage(error.message || '提交失败，请稍后重试。') }
+    finally { setReferenceBusy(false) }
   }
+
   async function refreshOrder() {
     if (!currentOrder?.id || !currentOrder?.guest_token) return
     setBusy(true)
@@ -126,7 +130,8 @@ export default function GameStore() {
       const updated = { ...currentOrder, ...data.order, license: data.license || null }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
       setCurrentOrder(updated)
-      setMessage(updated.license ? '已查询到授权信息。' : '订单状态已更新；到账核验完成后，授权密钥会显示在此处。')
+      setPaymentReference(updated.payment_reference || '')
+      setMessage(updated.license ? '审核通过，授权已发放。' : updated.payment_review_status === 'pending' ? '审核中，请耐心等待。' : updated.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : '订单状态已更新。')
     } catch (error) { setMessage(error.message || '订单查询失败。') }
     finally { setBusy(false) }
   }
@@ -184,7 +189,7 @@ export default function GameStore() {
           <p className="store-note">邮箱仅用于订单联系，不需要创建账户或设置密码。订单查询凭证保存在当前设备。静态收款码不支持网站自动到账通知，必须核实真实到账后才能发卡。</p>
           {currentOrder && <button type="button" className="btn btn--primary store-buy" onClick={() => setShowPaymentModal(true)}>打开订单支付窗口</button>}
           {currentOrder && <div className="order-list">
-            <strong>最近订单：{currentOrder.payment_status === 'paid' ? '已核验到账' : '等待管理员核验'}</strong>
+            <strong>最近订单：{currentOrder.payment_review_status === 'pending' ? '审核中' : currentOrder.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : currentOrder.payment_status === 'paid' ? '审核通过 / 已发卡' : '等待确认付款'}</strong>
             {currentOrder.license && <div className="license-row"><span>{currentOrder.license.game} · {currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status}</span><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
             <div className="auth-actions">
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={refreshOrder}>查询订单 / 授权</button>
