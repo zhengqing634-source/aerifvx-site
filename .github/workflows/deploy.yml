@@ -9,7 +9,7 @@ name: Deploy site to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'feature/qr-payment-deploy-20261221']
   workflow_dispatch:
 
 permissions:
