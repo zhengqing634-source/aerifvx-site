@@ -34,6 +34,20 @@ export default function GameStore() {
     if (!product.games.includes(game)) setGame(product.games[0])
   }, [productId])
 
+  function selectPaymentMethod(method) {
+    setPaymentMethod(method)
+    if (currentOrder?.id) {
+      setShowPaymentModal(true)
+      setMessage('已打开当前订单的支付窗口。')
+      return
+    }
+    if (!email.trim()) {
+      setMessage('请先填写联系邮箱，再选择支付方式以创建订单并打开支付窗口。')
+      return
+    }
+    createOrder()
+  }
+
   async function createOrder() {
     if (!email.trim()) { setMessage('请填写邮箱，用于订单查询和授权信息联系。'); return }
     setBusy(true)
@@ -125,8 +139,8 @@ export default function GameStore() {
           <label className="store-label" htmlFor="guest-order-email">联系邮箱（无需注册）</label>
           <input id="guest-order-email" className="store-input" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="用于订单联系，例如 name@example.com" autoComplete="email" />
           <div className="store-payment-methods"><span className="store-label">选择付款方式</span><div className="game-options">
-            <button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}>微信支付</button>
-            <button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}>支付宝</button>
+            <button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => selectPaymentMethod('wechat')}>微信支付</button>
+            <button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => selectPaymentMethod('alipay')}>支付宝</button>
           </div></div>
           <button className="btn btn--primary store-buy" type="button" disabled={busy || !email.trim()} onClick={createOrder}>{busy ? '处理中…' : '免登录创建订单'}</button>
           <p className="store-note">邮箱仅用于订单联系，不需要创建账户或设置密码。订单查询凭证保存在当前设备。静态收款码不支持网站自动到账通知，必须核实真实到账后才能发卡。</p>
