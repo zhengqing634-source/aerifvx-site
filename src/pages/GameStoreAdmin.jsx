@@ -117,6 +117,21 @@ export default function GameStoreAdmin() {
     }
   }
 
+  async function rejectPayment(order) {
+    if (!window.confirm(`确定拒绝订单 ${order.id} 吗？用户端将显示“被AeRifvX拒绝”。`)) return
+    setBusy(true)
+    setNotice('')
+    try {
+      await callAdmin({ action: 'reject_payment', order_id: order.id })
+      setNotice('已拒绝该笔付款审核。')
+      await loadOrders()
+    } catch (error) {
+      setNotice(error.message || '拒绝操作失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function revokeLicense(license) {
     if (!window.confirm(`确定吊销 ${license.license_key} 吗？吊销后该授权将无法继续使用。`)) return
     setBusy(true)
@@ -150,7 +165,7 @@ export default function GameStoreAdmin() {
       <div className="container" style={{ maxWidth: 900 }}>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
-        <p className="muted">管理员账户：zhengqing634@gmail.com。当前尚未检测到已注册账户；首次使用请先注册并验证邮箱，再登录管理。</p>
+        <p className="muted">管理员账户：zhengqing634@gmail.com。请核验微信 / 支付宝交易订单号及真实到账后，再通过或拒绝。</p>
 
         {!session ? (
           <div className="store-account">
@@ -178,17 +193,19 @@ export default function GameStoreAdmin() {
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
                 <small>创建：{new Date(order.created_at).toLocaleString()}</small>
-                <div className="admin-proof-review">
-                  <strong>付款凭证：{order.payment_proof_status === 'submitted' ? '已提交，待核验' : '尚未提交'}</strong>
-                  {order.payment_proof_uploaded_at && <small>上传时间：{new Date(order.payment_proof_uploaded_at).toLocaleString()}</small>}
-                  {order.payment_proof_url ? (
-                    <a href={order.payment_proof_url} target="_blank" rel="noreferrer" className="admin-proof-link">
-                      <img src={order.payment_proof_url} alt={`订单 ${order.id} 付款凭证`} />
-                      <span>打开原图查看付款凭证 ↗</span>
-                    </a>
-                  ) : <small className="muted">当前订单没有可查看的付款截图。</small>}
-                </div>
-                <button className="btn btn--primary" disabled={busy} onClick={() => confirmPaid(order)}>核实到账并发放授权</button>
+                <small>支付方式：{order.payment_method === 'alipay' ? '支付宝' : '微信支付'}</small>
+                <small>支付工具订单号：{order.payment_reference || '用户尚未提交'}</small>
+                <small>审核状态：{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'}</small>
+                {order.payment_review_status === 'pending' ? (
+                  <div className="admin-review-actions">
+                    <button className="btn btn--primary" disabled={busy} onClick={() => confirmPaid(order)}>审核通过并自动发卡</button>
+                    <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => rejectPayment(order)}>拒绝付款</button>
+                  </div>
+                ) : order.payment_review_status === 'rejected' ? (
+                  <div className="admin-review-result is-rejected">该订单已拒绝，用户端显示：被AeRifvX拒绝</div>
+                ) : order.payment_review_status === 'approved' ? (
+                  <div className="admin-review-result is-approved">审核通过，已自动发卡</div>
+                ) : <div className="admin-review-result">等待用户提交支付工具订单号</div>}
               </article>
             )) : <p className="muted">当前没有待核验订单。</p>}
 
@@ -206,7 +223,7 @@ export default function GameStoreAdmin() {
         )}
 
         {notice && <p className="store-message" role="status">{notice}</p>}
-        <p className="store-note">安全要求：必须先在微信/支付宝账单中核实真实到账。付款截图、邮件或用户口头说明均不能替代到账确认。每笔订单仅能成功发卡一次。</p>
+        <p className="store-note">安全要求：支付工具订单号仅用于辅助检索，必须在微信 / 支付宝账单中核实真实到账。通过审核后系统自动发卡；每笔订单仅能成功发卡一次。</p>
       </div>
     </section>
   )
