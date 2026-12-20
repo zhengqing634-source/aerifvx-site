@@ -27,6 +27,25 @@ export default function GameStoreAdmin() {
     return data
   }
 
+  async function register() {
+    setBusy(true)
+    setNotice('')
+    try {
+      if (email.trim().toLowerCase() !== 'visionquestion@outlook.com') throw new Error('管理员注册邮箱必须是 visionquestion@outlook.com。')
+      if (password.length < 8) throw new Error('请设置至少 8 位的管理员密码。')
+      const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
+      setPassword('')
+      setNotice(data.access_token ? '管理员账户注册成功。' : '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
+    } catch (error) { setNotice(error.message || '注册失败。') }
+    finally { setBusy(false) }
+  }
+
   async function login() {
     setBusy(true)
     setNotice('')
@@ -137,7 +156,11 @@ export default function GameStoreAdmin() {
             <input id="admin-email" className="store-input" type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="username" />
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
-            <button className="btn btn--primary" disabled={busy || !password || email.trim().toLowerCase() !== 'visionquestion@outlook.com'} onClick={login}>{busy ? '登录中…' : '管理员登录'}</button>
+            <div className="auth-actions">
+              <button className="btn btn--primary" disabled={busy || !password || email.trim().toLowerCase() !== 'visionquestion@outlook.com'} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
+              <button className="btn btn--ghost" disabled={busy || !password || email.trim().toLowerCase() !== 'visionquestion@outlook.com'} onClick={register}>首次注册管理员</button>
+            </div>
+            <p className="store-note">首次注册时自行设置密码。密码由 Supabase Auth 安全哈希保存，网页不会保存明文密码；注册后请按邮件提示完成验证。</p>
           </div>
         ) : (
           <div className="store-account">
