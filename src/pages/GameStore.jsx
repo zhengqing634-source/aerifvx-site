@@ -65,6 +65,28 @@ export default function GameStore() {
     finally { setBusy(false) }
   }
 
+  async function downloadPaymentQr() {
+    const method = paymentMethod
+    const filename = method === 'wechat' ? 'AeRifvX-微信收款码.png' : 'AeRifvX-支付宝收款码.jpg'
+    try {
+      const response = await fetch(QR[method], { mode: 'cors', cache: 'no-cache' })
+      if (!response.ok) throw new Error('收款码下载失败')
+      const blob = await response.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+      setMessage(`${method === 'wechat' ? '微信' : '支付宝'}收款码已开始下载。`)
+    } catch (error) {
+      window.open(QR[method], '_blank', 'noopener,noreferrer')
+      setMessage('浏览器未能直接下载，已尝试新窗口打开收款码；可长按图片选择保存。')
+    }
+  }
+
   async function refreshOrder() {
     if (!currentOrder?.id || !currentOrder?.guest_token) return
     setBusy(true)
@@ -171,6 +193,10 @@ export default function GameStore() {
         <div className="store-modal-qr-wrap">
           <img src={QR[paymentMethod]} alt={paymentMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} />
         </div>
+        <button type="button" className="btn btn--primary store-qr-download" onClick={downloadPaymentQr}>
+          <span aria-hidden="true">↓</span> 保存{paymentMethod === 'wechat' ? '微信' : '支付宝'}收款码
+        </button>
+        <small className="store-qr-download-hint">可保存到手机相册或文件，付款前请核对收款码及金额。</small>
         <p className="store-modal-payee">{paymentMethod === 'wechat' ? '微信扫码付款' : '支付宝扫码付款'}</p>
         <div className="store-modal-order">
           <span>订单号</span><code>{currentOrder.id}</code>
