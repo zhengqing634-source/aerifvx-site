@@ -24,6 +24,7 @@ export default function GameStore() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('wechat')
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [currentOrder, setCurrentOrder] = useState(() => {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
@@ -58,7 +59,8 @@ export default function GameStore() {
       }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order))
       setCurrentOrder(order)
-      setMessage('订单已创建。请按订单金额扫码付款；到账核实后即可查询授权密钥。')
+      setShowPaymentModal(true)
+      setMessage('订单已创建，支付窗口已打开。请核对金额与收款账户。')
     } catch (error) { setMessage(error.message || '订单创建失败。') }
     finally { setBusy(false) }
   }
@@ -128,20 +130,12 @@ export default function GameStore() {
           </div></div>
           <button className="btn btn--primary store-buy" type="button" disabled={busy || !email.trim()} onClick={createOrder}>{busy ? '处理中…' : '免登录创建订单'}</button>
           <p className="store-note">邮箱仅用于订单联系，不需要创建账户或设置密码。订单查询凭证保存在当前设备。静态收款码不支持网站自动到账通知，必须核实真实到账后才能发卡。</p>
-          {currentOrder && <div className="store-qr-panel">
-            <div className="store-qr-heading"><strong>{paymentMethod === 'wechat' ? '微信扫码支付' : '支付宝扫码支付'}</strong><b>¥{(currentOrder.amount_cents / 100).toFixed(2)}</b></div>
-            <p>订单号：<code>{currentOrder.id}</code></p>
-            <p>联系邮箱：{currentOrder.email}</p>
-            <img src={QR[paymentMethod]} alt={paymentMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} />
-            <p className="store-note">请核对收款账户与金额后付款。完成后保留付款截图，并通过下方邮件提交订单号和凭证。</p>
+          {currentOrder && <button type="button" className="btn btn--primary store-buy" onClick={() => setShowPaymentModal(true)}>打开订单支付窗口</button>}
+          {currentOrder && <div className="order-list">
+            <strong>最近订单：{currentOrder.payment_status === 'paid' ? '已核验到账' : '等待管理员核验'}</strong>
+            {currentOrder.license && <div className="license-row"><span>{currentOrder.license.game} · {currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status}</span><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
             <div className="auth-actions">
-              <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button>
-              <a className="btn btn--primary" href={`mailto:visionquestion@outlook.com?subject=${mailSubject}&body=${mailBody}`}>提交付款凭证</a>
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={refreshOrder}>查询订单 / 授权</button>
-            </div>
-            <div className="order-list">
-              <strong>订单状态：{currentOrder.payment_status === 'paid' ? '已核验到账' : '等待管理员核验'}</strong>
-              {currentOrder.license ? <div className="license-row"><span>{currentOrder.license.game} · {currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status}</span><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div> : <p className="muted">核实到账并发卡后，点击“查询订单 / 授权”即可查看密钥。</p>}
               <button type="button" className="btn btn--ghost" onClick={clearOrder}>清除本机订单记录</button>
             </div>
           </div>}
@@ -154,6 +148,35 @@ export default function GameStore() {
       </div>
       {message && <div className="store-message" role="status">{message}</div>}
     </div></section>
+    {showPaymentModal && currentOrder && <div className="store-modal-backdrop" role="presentation" onClick={() => setShowPaymentModal(false)}>
+      <section className="store-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
+        <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={() => setShowPaymentModal(false)}>×</button>
+        <span className="index-no">— SECURE CHECKOUT</span>
+        <h2 id="store-payment-title" className="display-s">订单已确认</h2>
+        <p className="muted">请使用对应应用扫描下方收款码完成付款。</p>
+        <div className="store-modal-amount">¥{(currentOrder.amount_cents / 100).toFixed(2)}</div>
+        <div className="store-modal-methods">
+          <button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}>微信支付</button>
+          <button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}>支付宝</button>
+        </div>
+        <div className="store-modal-qr-wrap">
+          <img src={QR[paymentMethod]} alt={paymentMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} />
+        </div>
+        <p className="store-modal-payee">{paymentMethod === 'wechat' ? '微信扫码付款' : '支付宝扫码付款'}</p>
+        <div className="store-modal-order">
+          <span>订单号</span><code>{currentOrder.id}</code>
+          <span>游戏 / 套餐</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong>
+          <span>联系邮箱</span><strong>{currentOrder.email}</strong>
+        </div>
+        <p className="store-note">请确认收款账户及金额无误。静态二维码付款后不会自动到账，请保留付款凭证，管理员核实真实到账后发放授权。</p>
+        <div className="auth-actions store-modal-actions">
+          <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button>
+          <a className="btn btn--primary" href={`mailto:visionquestion@outlook.com?subject=${mailSubject}&body=${mailBody}`}>提交付款凭证</a>
+        </div>
+        <button type="button" className="btn btn--ghost store-modal-query" disabled={busy} onClick={refreshOrder}>{busy ? '查询中…' : '查询订单 / 授权状态'}</button>
+        {currentOrder.license && <div className="license-row"><strong>授权密钥</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
+      </section>
+    </div>}
     <section className="section theme-light"><div className="container store-legal"><h2 className="display-s">使用与安全说明</h2>
       <p>本商城仅面向合法合规的游戏效率辅助、信息展示及设备性能优化工具，不提供作弊、绕过反作弊、盗号或破坏游戏安全机制的服务。</p>
       <p>静态收款码无法向网站发送可靠的自动到账回调。订单必须由管理员核实实际到账后，才能生成并发放28位唯一授权密钥。付款截图本身不等于到账确认。</p>
