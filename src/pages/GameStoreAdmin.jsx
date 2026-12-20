@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import '../styles/store.css'
 
-const SUPABASE_URL = 'https://skojixiydcjcjdduspke.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_mQZTkS-KUpX8BfxpvpKfyA_Z3VXuAaK'
+const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const ADMIN_USERNAME = '202636915fuip'
 const ADMIN_EMAIL = 'zhengqing634@gmail.com'
 
