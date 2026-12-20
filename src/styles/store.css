@@ -49,3 +49,38 @@
 .admin-proof-review small{font-size:.72rem;color:var(--text-muted)}
 .admin-proof-link{display:grid;justify-items:start;gap:.45rem;color:var(--ice-400);font-size:.78rem;text-decoration:none}
 .admin-proof-link img{display:block;width:min(100%,360px);max-height:420px;object-fit:contain;object-position:left center;border-radius:10px;background:#fff;padding:.25rem}
+
+
+/* Payment confirmation and animated review journey */
+.store-reference-submit{display:grid;gap:.7rem;margin:1.15rem 0;padding:1.1rem;border:1px solid rgba(126,185,255,.34);border-radius:16px;background:linear-gradient(145deg,rgba(20,54,91,.58),rgba(8,19,34,.88));text-align:left}
+.store-reference-submit>strong{font-size:1rem;color:#f4f8ff}
+.store-reference-submit p{margin:0;color:#b8c8dc;font-size:.78rem;line-height:1.7}
+.store-reference-submit label{font-size:.76rem;color:#c6d6e9}
+.store-reference-submit .store-input{border-color:rgba(151,190,235,.35);background:#071321;color:#fff}
+.store-reference-confirm{width:100%;min-height:52px;justify-content:center;background:linear-gradient(110deg,#0755a8,#0875cf);border:1px solid #5ba8f5;color:#fff;font-weight:850;box-shadow:0 8px 26px rgba(0,82,166,.38)}
+.store-reference-confirm:disabled{opacity:.42;filter:grayscale(.4)}
+.store-review-state{display:grid;justify-items:center;gap:.65rem;margin:1.15rem 0;padding:1.5rem 1rem;border:1px solid rgba(126,185,255,.28);border-radius:18px;background:rgba(9,24,43,.78);text-align:center;overflow:hidden;animation:reviewPanelIn .55s cubic-bezier(.2,.8,.2,1) both}
+.store-review-state>strong{font-size:1.05rem;color:#f3f8ff}
+.store-review-state p{margin:0;color:#b8c8dc;font-size:.8rem;line-height:1.7}
+.store-review-state small{color:#8fa9c6;font-size:.7rem}
+.review-orbit{position:relative;width:72px;height:72px;border:2px solid rgba(100,176,255,.18);border-top-color:#69b8ff;border-right-color:#69b8ff;border-radius:50%;animation:reviewSpin 1.5s linear infinite}
+.review-orbit span,.review-orbit i,.review-orbit b{position:absolute;display:block;border-radius:50%;background:#79c3ff;box-shadow:0 0 16px #59adff}
+.review-orbit span{width:9px;height:9px;top:7px;left:8px}.review-orbit i{width:6px;height:6px;right:5px;bottom:15px;animation:reviewPulse 1s ease-in-out infinite}.review-orbit b{width:5px;height:5px;left:12px;bottom:9px;opacity:.65}
+.review-reject-mark,.review-approved-mark{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;font-size:2.7rem;font-weight:300;animation:reviewStamp .45s cubic-bezier(.2,1.4,.4,1) both}
+.review-reject-mark{border:2px solid #ff647b;color:#ff647b;background:rgba(255,60,90,.09);box-shadow:0 0 30px rgba(255,70,95,.18)}
+.review-approved-mark{border:2px solid #58d6a0;color:#58d6a0;background:rgba(40,200,130,.09);box-shadow:0 0 30px rgba(40,200,130,.18)}
+.is-rejected{border-color:rgba(255,90,115,.35)}.is-approved{border-color:rgba(65,215,150,.35)}
+.admin-review-actions{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.3rem}
+.admin-review-actions .btn{justify-content:center;min-height:46px}
+.admin-reject-button{border:1px solid rgba(255,90,115,.5);color:#ff8798;background:rgba(170,35,60,.13)}
+.admin-review-result{padding:.75rem;border-radius:10px;background:rgba(130,150,180,.09);color:#bac9dc;font-size:.8rem}
+.admin-review-result.is-rejected{background:rgba(180,35,60,.12);color:#ff9baa}
+.admin-review-result.is-approved{background:rgba(40,160,105,.12);color:#85e0b5}
+.store-create-order .store-create-order-button{background:linear-gradient(110deg,#064b91 0%,#075da9 52%,#064781 100%);border:1px solid #3989d4;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.38);box-shadow:0 9px 28px rgba(0,56,120,.48)}
+.store-create-order .store-create-order-button:hover:not(:disabled){filter:brightness(1.16);box-shadow:0 13px 34px rgba(0,68,145,.58)}
+@keyframes reviewSpin{to{transform:rotate(360deg)}}
+@keyframes reviewPulse{0%,100%{transform:scale(.75);opacity:.55}50%{transform:scale(1.45);opacity:1}}
+@keyframes reviewPanelIn{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes reviewStamp{from{opacity:0;transform:scale(.35) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(max-width:520px){.admin-review-actions{grid-template-columns:1fr}.store-reference-submit{padding:.9rem}}
+@media(prefers-reduced-motion:reduce){.store-review-state,.review-orbit,.review-orbit i,.review-reject-mark,.review-approved-mark{animation:none}}
