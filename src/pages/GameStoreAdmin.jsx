@@ -178,6 +178,16 @@ export default function GameStoreAdmin() {
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
                 <small>创建：{new Date(order.created_at).toLocaleString()}</small>
+                <div className="admin-proof-review">
+                  <strong>付款凭证：{order.payment_proof_status === 'submitted' ? '已提交，待核验' : '尚未提交'}</strong>
+                  {order.payment_proof_uploaded_at && <small>上传时间：{new Date(order.payment_proof_uploaded_at).toLocaleString()}</small>}
+                  {order.payment_proof_url ? (
+                    <a href={order.payment_proof_url} target="_blank" rel="noreferrer" className="admin-proof-link">
+                      <img src={order.payment_proof_url} alt={`订单 ${order.id} 付款凭证`} />
+                      <span>打开原图查看付款凭证 ↗</span>
+                    </a>
+                  ) : <small className="muted">当前订单没有可查看的付款截图。</small>}
+                </div>
                 <button className="btn btn--primary" disabled={busy} onClick={() => confirmPaid(order)}>核实到账并发放授权</button>
               </article>
             )) : <p className="muted">当前没有待核验订单。</p>}
