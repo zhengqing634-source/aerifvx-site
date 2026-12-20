@@ -15,3 +15,16 @@
 @keyframes storeBackdropIn{from{opacity:0}to{opacity:1}}@keyframes storeModalIn{from{opacity:0;transform:translateY(28px) scale(.94);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.store-modal-backdrop,.store-payment-modal{animation:none}.store-modal-close,.store-modal-methods button{transition:none}}
 @media(max-width:520px){.store-payment-modal{border-radius:20px;padding:1.15rem;max-height:94dvh}.store-modal-qr-wrap{width:min(72vw,270px)}.store-modal-actions{flex-direction:column}.store-modal-actions .btn{width:100%}}
+
+
+/* Clear primary order-creation action */
+.store-create-order{margin-top:1.45rem;padding:1.15rem;border:1px solid rgba(125,190,255,.32);border-radius:16px;background:linear-gradient(135deg,rgba(49,112,180,.17),rgba(125,190,255,.055));box-shadow:0 10px 32px rgba(0,0,0,.16)}
+.store-create-order-copy{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.75rem}
+.store-create-order-copy strong{font-size:.92rem;color:var(--text-on-dark,var(--text-muted))}
+.store-create-order-copy span{font-size:.82rem;font-weight:700;color:var(--ice-400)}
+.store-create-order .store-create-order-button{display:flex;align-items:center;justify-content:center;gap:.65rem;min-height:58px;margin:0;padding:1rem 1.2rem;border:1px solid rgba(190,222,255,.48);border-radius:13px;background:linear-gradient(105deg,#2378c9,#4a9be8 55%,#2877c7);color:#fff;font-size:1rem;font-weight:800;letter-spacing:.015em;text-shadow:0 1px 2px rgba(0,0,0,.2);box-shadow:0 8px 24px rgba(35,120,201,.3);transition:transform .18s,filter .18s,box-shadow .18s}
+.store-create-order .store-create-order-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 12px 30px rgba(35,120,201,.42)}
+.store-create-order .store-create-order-button:active:not(:disabled){transform:translateY(1px) scale(.99)}
+.store-create-order .store-create-order-button:disabled{opacity:.48;filter:grayscale(.25);cursor:not-allowed}
+.store-create-order-hint{display:block;margin-top:.7rem;text-align:center;color:var(--text-muted);font-size:.72rem;line-height:1.6}
+@media(prefers-reduced-motion:reduce){.store-create-order .store-create-order-button{transition:none}}
