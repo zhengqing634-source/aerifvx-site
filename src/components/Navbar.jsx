@@ -8,10 +8,11 @@ const NAV_ITEMS = [
   { to: '/', label: '首页', idx: '01' },
   { to: '/crypto', label: '加密生态', idx: '02' },
   { to: '/web4', label: 'Web4 技术', idx: '03' },
-  { to: '/services', label: '技术服务', idx: '04' },
-  { to: '/about', label: '企业介绍', idx: '05' },
-  { to: '/team', label: '核心团队', idx: '06' },
-  { to: '/news', label: '公告中心', idx: '07' }
+  { to: '/game-store', label: '游戏商城', idx: '04' },
+  { to: '/services', label: '技术服务', idx: '05' },
+  { to: '/about', label: '企业介绍', idx: '06' },
+  { to: '/team', label: '核心团队', idx: '07' },
+  { to: '/news', label: '公告中心', idx: '08' }
 ]
 
 export default function Navbar() {
