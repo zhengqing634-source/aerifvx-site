@@ -77,3 +77,19 @@ body.light .store-checkout [data-scan-state="passed"] {
   .aerifvx-scan-beam { display: none; }
   .store-plan [data-scan-state], .store-checkout [data-scan-state] { transition: none; }
 }
+
+/* Keep the beam as the only moving scan highlight; retain a quiet static edge sheen. */
+.store-plan.selected::after {
+  animation: none !important;
+  background-image: radial-gradient(ellipse at 12% 0%, rgba(110,185,255,.09), transparent 58%) !important;
+  background-size: 100% 100% !important;
+}
+.store-checkout::after {
+  animation: none !important;
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(100,180,255,.10), transparent 48%) !important;
+  background-size: 100% 100% !important;
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after {
+  background-image: radial-gradient(ellipse at 8% 0%, rgba(61,143,212,.08), transparent 48%) !important;
+}
