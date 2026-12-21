@@ -6,8 +6,8 @@
   overflow: hidden;
 }
 
-.store-plan > :not(.aerifvx-scan-beam),
-.store-checkout > :not(.aerifvx-scan-beam) {
+.store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere),
+.store-checkout > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
   position: relative;
   z-index: 1;
 }
