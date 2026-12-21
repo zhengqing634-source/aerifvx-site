@@ -1,4 +1,4 @@
-/* AeRifvX diagonal scan: one GPU-transformed beam and immediate gradient-only text feedback. */
+/* AeRifvX diagonal scan: one GPU-transformed beam; no text feedback. */
 .store-plan,
 .store-checkout {
   position: relative;
@@ -17,7 +17,7 @@
   z-index: 4;
   top: -103.135%;
   left: 0;
-  width: 2.04px;
+  width: 3.67px;
   height: 306.27%;
   pointer-events: none;
   border-radius: 999px;
@@ -33,9 +33,9 @@
     transparent 100%
   );
   box-shadow:
-    0 0 2.04px rgba(91, 169, 238, .48),
-    0 0 6.13px 2.04px rgba(73, 145, 220, .24),
-    0 0 10.21px 2.04px rgba(73, 145, 220, .10);
+    0 0 3.67px rgba(91, 169, 238, .48),
+    0 0 11.03px 3.67px rgba(73, 145, 220, .24),
+    0 0 18.38px 3.67px rgba(73, 145, 220, .10);
   will-change: transform;
 }
 
@@ -44,8 +44,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -2.04px;
-  width: 4.10px;
+  left: -3.67px;
+  width: 7.38px;
   background: linear-gradient(90deg, transparent, rgba(91, 169, 238, .10), transparent);
 }
 
