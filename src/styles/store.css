@@ -1223,3 +1223,44 @@ body.light .store-checkout::after{
 @media(prefers-reduced-motion:reduce){
   .store-payment-modal.is-dismissing,.store-modal-backdrop.is-dismissing,.store-ion-burst i{animation:none!important}
 }
+
+
+/* Payment close burst: render above the scrollable dialog on a viewport-sized layer. */
+.store-modal-backdrop .store-ion-burst{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw;
+  height:100dvh;
+  z-index:10000!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  contain:none!important;
+}
+.store-modal-backdrop .store-ion-burst i{
+  left:50%!important;
+  top:50%!important;
+  transform-origin:0 50%;
+  animation:storeIonParticle .66s cubic-bezier(.08,.76,.18,1) var(--particle-delay,0ms) both!important;
+  will-change:transform,opacity;
+}
+.store-modal-backdrop .store-ion-burst i:nth-child(3n){
+  width:4px;height:4px;
+  box-shadow:0 0 8px rgba(255,245,218,.95),0 0 18px rgba(255,177,94,.75);
+}
+.store-modal-backdrop .store-ion-burst i:nth-child(4n){
+  width:10px;height:10px;
+  box-shadow:0 0 14px rgba(255,205,130,.95),0 0 30px rgba(239,111,82,.55);
+}
+@keyframes storeIonParticle{
+  0%{opacity:0;transform:rotate(var(--particle-angle)) translateX(4px) scale(.15)}
+  12%{opacity:1}
+  68%{opacity:.95}
+  100%{opacity:0;transform:rotate(var(--particle-angle)) translateX(var(--particle-distance)) scale(.02)}
+}
+/* The close effect is an explicit user action, so keep its feedback available
+   even when the device requests reduced motion for ambient animations. */
+@media(prefers-reduced-motion:reduce){
+  .store-modal-backdrop .store-ion-burst i{
+    animation:storeIonParticle .66s ease-out var(--particle-delay,0ms) both!important;
+  }
+}
