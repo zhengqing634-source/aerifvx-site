@@ -26,6 +26,7 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 export default function GameStore() {
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
+  const [activeCategory, setActiveCategory] = useState('全部')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [paymentReference, setPaymentReference] = useState('')
@@ -37,6 +38,13 @@ export default function GameStore() {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
   const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
+  const categories = ['全部', '射击竞技', '动作冒险', '开放世界']
+  const visibleProducts = useMemo(() => PRODUCTS.filter(item => {
+    if (activeCategory === '全部') return true
+    if (activeCategory === '射击竞技') return ['三角洲', '和平精英'].includes(item.game)
+    if (activeCategory === '动作冒险') return item.game === '绝区零'
+    return ['原神', '异环', '白银之城'].includes(item.game)
+  }), [activeCategory])
 
   async function createOrder() {
     if (!email.trim()) { setMessage('请填写邮箱，用于订单查询和授权信息联系。'); return }
@@ -156,15 +164,21 @@ export default function GameStore() {
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   return <>
-    <div className="store-admin-entry-wrap"><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a></div>
-    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} />
+    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a>} />
     <section className="section"><div className="container">
       <div className="store-intro">
         <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权绑定对应游戏；赛季卡 / 版本卡按实际赛季或版本结束日期到期。</p></div>
         <div className="store-status"><span className="status-dot" /> 订单数据库已连接<br/><small>扫码收款 · 管理员核实到账后发卡</small></div>
       </div>
+      <div className="store-filter-bar" role="group" aria-label="筛选游戏类别">
+        <span className="store-filter-label">探索授权项目</span>
+        <div className="store-filter-options">
+          {categories.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}<span>{category === '全部' ? PRODUCTS.length : category === '射击竞技' ? 6 : category === '动作冒险' ? 1 : 3}</span></button>)}
+        </div>
+        <small className="store-filter-count">显示 {visibleProducts.length} 个方案</small>
+      </div>
       <div className="store-grid">
-        {PRODUCTS.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id ? ' selected' : ''}`} onClick={() => setProductId(item.id)}>
+        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id ? ' selected' : ''}`} onClick={() => setProductId(item.id)}>
           <span className="plan-index">0{index + 1} / {item.game}</span><h3>{item.name}</h3>
           <div className="plan-price">¥{item.price.toFixed(2)}<small> / {item.duration}</small></div>
           <p>{item.expiryType === 'fixed' ? '按购买时间自动计算有效期' : '按该赛季 / 版本实际结束日期到期'}</p>
