@@ -44,6 +44,7 @@ const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
 const Shop = lazyWithRetry(() => import('./pages/Shop'))
 const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
 const MerchantPortal = lazyWithRetry(() => import('./pages/MerchantPortal'))
+const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
 const ServiceDetail = lazyWithRetry(() => import('./pages/ServiceDetail'))
@@ -55,8 +56,16 @@ const Contact = lazyWithRetry(() => import('./pages/Contact'))
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 
 /** 路由切换：平滑回到顶部 + 页面加载状态 */
+function NoMerchantPermission() {
+  return <section className="section"><div className="container merchant-denied"><span className="index-no">403 / ACCESS DENIED</span><h1 className="display-s">无权限</h1><p>该商家账号仅允许访问自己的商家平台，无法访问开发商商品网站、其他商家平台或管理后台。</p></div></section>
+}
+
 function RouteShell() {
   const location = useLocation()
+  let merchantSession = null
+  try { merchantSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch {}
+  const ownMerchantRoute = merchantSession?.access_token && (location.pathname === '/game-store-merchant' || location.pathname === '/merchant/' + merchantSession.merchant_slug)
+  const deniedMerchantAccess = !!merchantSession?.access_token && !ownMerchantRoute
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -65,7 +74,7 @@ function RouteShell() {
   return (
     <ErrorBoundary resetKey={location.pathname}>
       <Suspense fallback={<RouteLoader />}>
-        <div className="page-enter" key={location.pathname}>
+        {deniedMerchantAccess ? <NoMerchantPermission /> : <div className="page-enter" key={location.pathname}>
           <Routes location={location}>
           <Route path="/" element={<Home />} />
           <Route path="/crypto" element={<Crypto />} />
@@ -73,6 +82,7 @@ function RouteShell() {
           <Route path="/shop" element={<Shop />} />
           <Route path="/game-store" element={<GameStore />} />
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
+          <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
           <Route path="/web4" element={<Web4 />} />
           <Route path="/services" element={<Services />} />
@@ -85,25 +95,24 @@ function RouteShell() {
           <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
-        </div>
+        </div>}
       </Suspense>
     </ErrorBoundary>
   )
 }
 
+function AppChrome() {
+  const location = useLocation()
+  let merchantSession = null
+  try { merchantSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch {}
+  const isolatedMode = location.pathname.startsWith('/merchant/') || !!merchantSession?.access_token
+  return <>
+    {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
+    <main><RouteShell /></main>
+    {!isolatedMode && <><Footer /><ScrollToTopButton /><Toast /><NetworkStatus /></>}
+  </>
+}
+
 export default function App() {
-  return (
-    <HashRouter>
-      <Preloader />
-      <ScrollProgress />
-      <Navbar />
-      <main>
-        <RouteShell />
-      </main>
-      <Footer />
-      <ScrollToTopButton />
-      <Toast />
-      <NetworkStatus />
-    </HashRouter>
-  )
+  return <HashRouter><AppChrome /></HashRouter>
 }
