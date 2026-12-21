@@ -37,6 +37,7 @@ export default function GameStore() {
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [confirmFlip, setConfirmFlip] = useState(false)
+  const [closingPaymentModal, setClosingPaymentModal] = useState(false)
   const [currentOrder, setCurrentOrder] = useState(() => {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
@@ -82,6 +83,15 @@ export default function GameStore() {
       setMessage('订单已创建，支付窗口已打开。请核对金额与收款账户。')
     } catch (error) { setMessage(error.message || '订单创建失败。') }
     finally { setBusy(false) }
+  }
+
+  function closePaymentModal() {
+    if (closingPaymentModal) return
+    setClosingPaymentModal(true)
+    window.setTimeout(() => {
+      setShowPaymentModal(false)
+      setClosingPaymentModal(false)
+    }, 620)
   }
 
   async function downloadPaymentQr() {
@@ -263,10 +273,11 @@ export default function GameStore() {
       </div>
       {message && <div className="store-message" role="status">{message}</div>}
     </div></section>
-    {showPaymentModal && currentOrder && <div className="store-modal-backdrop" role="presentation" onClick={() => setShowPaymentModal(false)}>
-      <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
-        <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={() => setShowPaymentModal(false)}>×</button>
+    {showPaymentModal && currentOrder && <div className={`store-modal-backdrop${closingPaymentModal ? ' is-dismissing' : ''}`} role="presentation" onClick={closePaymentModal}>
+      <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}${closingPaymentModal ? ' is-dismissing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
+        <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={closePaymentModal} disabled={closingPaymentModal}>×</button>
         <div className="store-paper-plane" aria-hidden="true"><span>✈</span></div>
+        {closingPaymentModal && <div className="store-ion-burst" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <i key={index} style={{ '--particle-angle': `${index * 18}deg`, '--particle-distance': `${88 + (index % 4) * 24}px` }} />)}</div>}
         <span className="index-no">— SECURE CHECKOUT</span>
         <h2 id="store-payment-title" className="display-s">订单支付</h2>
         <p className="muted">请使用{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}扫描下方收款码完成付款。</p>
@@ -326,6 +337,8 @@ export default function GameStore() {
           <button type="button" className="btn btn--ghost" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button>
         </div>
         <button type="button" className="btn btn--ghost store-modal-query" disabled={busy} onClick={refreshOrder}>{busy ? '查询中…' : '查询订单 / 授权状态'}</button>
+        <button type="button" className="btn btn--ghost store-cancel-order" onClick={closePaymentModal} disabled={closingPaymentModal}>取消订单 / 关闭付款</button>
+        <small className="store-cancel-order-note">当前版本暂不支持服务器撤销订单；此操作会关闭付款窗口，订单仍保留，可重新打开继续处理。</small>
         {currentOrder.license && <div className="license-row"><strong>授权密钥</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
       </section>
     </div>}
