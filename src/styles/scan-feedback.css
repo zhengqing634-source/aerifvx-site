@@ -170,3 +170,10 @@ body.light .store-checkout [data-scan-state="passed"] {
     -webkit-text-fill-color: currentColor !important;
   }
 }
+
+
+/* Exact-contact feedback: remove transition lag from scan-synchronized text. */
+.store-plan [data-scan-state],
+.store-checkout [data-scan-state] {
+  transition: none !important;
+}
