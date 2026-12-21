@@ -174,3 +174,17 @@ body.light .store-plan:hover,body.light .store-plan:focus-visible{box-shadow:0 2
 .store-admin-entry-wrap{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.75rem;margin:.55rem 0 0;padding:.45rem clamp(1rem,5vw,4rem) 0;position:relative;z-index:3}
 @media (hover:none),(pointer:coarse){.store-plan:hover{transform:none;box-shadow:inherit}.store-plan:active{transform:perspective(700px) translateZ(8px) scale(.985)}}
 @media (prefers-reduced-motion:reduce){.store-plan,.store-plan::after{transition:none;will-change:auto}}
+
+/* 3D hover interaction for the order confirmation card */
+.store-create-order{position:relative;isolation:isolate;overflow:hidden;transform-style:preserve-3d;backface-visibility:hidden;transform:perspective(1100px) translateY(0) translateZ(0) rotateX(0) rotateY(0);transition:transform .42s cubic-bezier(.2,.75,.25,1),box-shadow .42s,border-color .42s,background .42s;will-change:transform}
+.store-create-order::before{content:'';position:absolute;inset:-1px;z-index:-1;pointer-events:none;opacity:0;background:linear-gradient(118deg,transparent 18%,rgba(255,255,255,.2) 43%,rgba(120,190,255,.18) 52%,transparent 76%);transform:translateZ(24px);transition:opacity .35s}
+.store-create-order:hover,.store-create-order:focus-within{transform:perspective(1100px) translateY(-7px) translateZ(18px) rotateX(2.2deg) rotateY(-1.5deg);border-color:rgba(145,205,255,.72);box-shadow:0 25px 54px rgba(0,0,0,.22),0 10px 30px rgba(35,120,201,.22)}
+.store-create-order:hover::before,.store-create-order:focus-within::before{opacity:1}
+.store-create-order-copy,.store-create-order-button,.store-create-order-hint{position:relative;transform:translateZ(12px)}
+.store-create-order .store-create-order-button{transition:transform .24s cubic-bezier(.2,.75,.25,1),filter .24s,box-shadow .24s}
+.store-create-order .store-create-order-button:hover:not(:disabled){transform:translateY(-3px) translateZ(20px) scale(1.012);filter:brightness(1.14);box-shadow:0 16px 36px rgba(0,75,155,.58)}
+.store-create-order .store-create-order-button:active:not(:disabled){transform:translateY(0) translateZ(8px) scale(.985)}
+body.light .store-create-order{background:linear-gradient(135deg,rgba(225,240,255,.94),rgba(247,251,255,.98));border-color:rgba(61,143,212,.3);box-shadow:0 10px 30px rgba(31,77,120,.1)}
+body.light .store-create-order:hover,body.light .store-create-order:focus-within{box-shadow:0 24px 48px rgba(31,77,120,.16),0 9px 26px rgba(61,143,212,.18)}
+@media (hover:none),(pointer:coarse){.store-create-order:hover{transform:none;box-shadow:0 10px 30px rgba(0,0,0,.14)}.store-create-order:active{transform:scale(.992)}.store-create-order .store-create-order-button:hover:not(:disabled){transform:none}}
+@media(prefers-reduced-motion:reduce){.store-create-order,.store-create-order::before,.store-create-order .store-create-order-button{transition:none;will-change:auto}}
