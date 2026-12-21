@@ -74,7 +74,7 @@ if (!reduceMotion?.matches) {
       const { width, height } = record.bounds || {}
       if (!width || !height) continue
 
-      const margin = height * SLOPE * 0.5 + 18
+      const margin = height * SLOPE * 0.75 + 18
       const x = -margin + phase * (width + margin * 2)
       record.beam.style.transform = `translate3d(${x}px,0,0) rotate(${ANGLE_DEG}deg)`
 
