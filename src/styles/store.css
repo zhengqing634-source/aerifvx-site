@@ -504,3 +504,31 @@ body.light .store-create-order:hover .store-create-order-copy span{color:#235b89
   .store-create-order::after{animation:none;opacity:.28}
   .store-create-order-copy strong,.store-create-order-copy span,.store-create-order-hint{transition:none}
 }
+
+
+/* Full-width order configuration panel: matching 4.6s scan treatment */
+.store-checkout{position:relative;isolation:isolate;overflow:hidden}
+.store-checkout::after{
+  content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 8%,rgba(120,190,255,0) 30%,rgba(130,205,255,.17) 45%,rgba(255,255,255,.3) 49%,rgba(95,170,255,.14) 53%,transparent 72%),
+    radial-gradient(ellipse at 8% 0%,rgba(100,180,255,.12),transparent 42%);
+  background-size:230% 100%,100% 100%;background-position:135% 0,0 0;
+  box-shadow:inset 0 0 0 1px rgba(135,200,255,.18),inset 0 0 32px rgba(70,150,235,.08);
+  mix-blend-mode:screen;opacity:.68;
+  animation:storeOrderCardScan 4.6s linear infinite,storeCheckoutEdge 3.8s ease-in-out infinite;
+}
+.store-checkout>.checkout-main,.store-checkout>.store-account{position:relative;z-index:1}
+.store-checkout>.checkout-main{transition:transform .35s ease}
+.store-checkout:hover>.checkout-main{transform:translateY(-2px)}
+.store-checkout>.store-account{transition:transform .35s ease,filter .35s ease}
+.store-checkout:hover>.store-account{transform:translateY(-2px);filter:brightness(1.045)}
+@keyframes storeCheckoutEdge{
+  0%,100%{box-shadow:inset 0 0 0 1px rgba(125,190,255,.12),inset 0 0 20px rgba(70,150,235,.04);opacity:.48}
+  50%{box-shadow:inset 0 0 0 1px rgba(155,215,255,.36),inset 0 0 38px rgba(70,150,235,.13);opacity:.84}
+}
+body.light .store-checkout::after{mix-blend-mode:multiply;opacity:.5;box-shadow:inset 0 0 0 1px rgba(61,143,212,.18),inset 0 0 30px rgba(61,143,212,.07)}
+@media(prefers-reduced-motion:reduce){
+  .store-checkout::after{animation:none;opacity:.24}
+  .store-checkout>.checkout-main,.store-checkout>.store-account{transition:none}
+}
