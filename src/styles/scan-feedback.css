@@ -93,3 +93,81 @@ body.light .store-plan.selected::after,
 body.light .store-checkout::after {
   background-image: radial-gradient(ellipse at 8% 0%, rgba(61,143,212,.08), transparent 48%) !important;
 }
+
+/* Diagonal scan refinement: selected product only, low-cost gradient text feedback. */
+.store-plan:not(.selected) .aerifvx-scan-beam,
+.store-plan:not(.selected) [data-scan-state] {
+  display: none !important;
+}
+.aerifvx-scan-beam {
+  top: -25%;
+  bottom: auto;
+  height: 150%;
+  width: 2px;
+  transform-origin: center center;
+  will-change: transform;
+  contain: strict;
+}
+.store-plan [data-scan-state],
+.store-checkout [data-scan-state] {
+  transition: background-position .18s linear, text-shadow .18s linear;
+  transform: none !important;
+  filter: none !important;
+}
+.store-plan [data-scan-state="approach"],
+.store-checkout [data-scan-state="approach"] {
+  color: transparent !important;
+  background-image: linear-gradient(100deg, currentColor 0%, #a9d8ff 24%, #e7f6ff 52%, #7dbdff 78%, currentColor 100%);
+  background-size: 220% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 8px rgba(105,180,255,.18);
+}
+.store-plan [data-scan-state="hit"],
+.store-checkout [data-scan-state="hit"] {
+  color: transparent !important;
+  background-image: linear-gradient(100deg, #83c7ff 0%, #f4fbff 38%, #9bd5ff 66%, #5ca8f2 100%);
+  background-size: 220% 100%;
+  background-position: 50% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 8px rgba(190,230,255,.34), 0 0 15px rgba(91,177,255,.22);
+}
+.store-plan [data-scan-state="passed"],
+.store-checkout [data-scan-state="passed"] {
+  color: transparent !important;
+  background-image: linear-gradient(100deg, #72baff 0%, #c7e8ff 42%, #83c4ff 68%, #a9d8ff 100%);
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 9px rgba(92,173,255,.24);
+}
+body.light .store-plan [data-scan-state="approach"],
+body.light .store-checkout [data-scan-state="approach"] {
+  background-image: linear-gradient(100deg, #347fbd 0%, #8bc7f3 30%, #ffffff 52%, #397fb5 100%);
+  text-shadow: 0 0 7px rgba(61,143,212,.13);
+}
+body.light .store-plan [data-scan-state="hit"],
+body.light .store-checkout [data-scan-state="hit"] {
+  background-image: linear-gradient(100deg, #145b99 0%, #ffffff 42%, #6eafe2 70%, #145b99 100%);
+  text-shadow: 0 0 8px rgba(61,143,212,.2);
+}
+body.light .store-plan [data-scan-state="passed"],
+body.light .store-checkout [data-scan-state="passed"] {
+  background-image: linear-gradient(100deg, #397fb5 0%, #8fc9f3 48%, #2f6fa8 100%);
+  text-shadow: 0 0 8px rgba(61,143,212,.16);
+}
+@media (prefers-reduced-motion: reduce) {
+  .aerifvx-scan-beam { display: none !important; }
+  .store-plan [data-scan-state], .store-checkout [data-scan-state] {
+    transition: none !important;
+    background-image: none !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+}
