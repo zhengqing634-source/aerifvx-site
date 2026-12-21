@@ -263,7 +263,7 @@ export default function GameStoreAdmin() {
             <h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
             {orders.length ? orders.map(order => (
               <article key={order.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1.2rem 0', display: 'grid', gap: '.45rem' }}>
-                <strong>{order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong>
+                <strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong>
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
                 <small>创建：{new Date(order.created_at).toLocaleString()}</small>
