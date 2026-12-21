@@ -26,7 +26,6 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 export default function GameStore() {
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
-  const [game, setGame] = useState('三角洲')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [paymentReference, setPaymentReference] = useState('')
@@ -39,10 +38,6 @@ export default function GameStore() {
   })
   const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
 
-  useEffect(() => {
-    if (product.game !== game) setGame(product.game)
-  }, [productId])
-
   async function createOrder() {
     if (!email.trim()) { setMessage('请填写邮箱，用于订单查询和授权信息联系。'); return }
     setBusy(true)
@@ -51,7 +46,7 @@ export default function GameStore() {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/create-store-order`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product_id: product.id, selected_game: game, email: email.trim(), payment_method: paymentMethod })
+        body: JSON.stringify({ product_id: product.id, selected_game: product.game, email: email.trim(), payment_method: paymentMethod })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单创建失败。')
@@ -60,7 +55,7 @@ export default function GameStore() {
         guest_token: data.guest_token,
         email: email.trim(),
         product_id: product.id,
-        selected_game: game,
+        selected_game: product.game,
         payment_method: paymentMethod,
         payment_review_status: 'not_submitted',
         amount_cents: data.amount_cents,
