@@ -56,6 +56,41 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   decorate()
+
+  function ensureStoreCosmos() {
+    const section = document.querySelector('.store-cosmos-section')
+    if (!section || section.querySelector('.store-cosmos')) return
+    const layer = document.createElement('div')
+    layer.className = 'store-cosmos'
+    layer.setAttribute('aria-hidden', 'true')
+
+    for (let index = 0; index < 72; index += 1) {
+      const star = document.createElement('i')
+      star.className = 'store-cosmos-star'
+      star.style.setProperty('--star-x', random(1, 99).toFixed(2) + '%')
+      star.style.setProperty('--star-y', random(1, 99).toFixed(2) + '%')
+      star.style.setProperty('--star-size', random(1, 2.8).toFixed(2) + 'px')
+      star.style.setProperty('--star-opacity', random(.25, .85).toFixed(2))
+      star.style.setProperty('--twinkle-duration', random(2.8, 7.5).toFixed(2) + 's')
+      star.style.setProperty('--twinkle-delay', random(-7, 0).toFixed(2) + 's')
+      layer.appendChild(star)
+    }
+
+    // Long idle intervals keep the shooting stars occasional rather than continuous.
+    for (let index = 0; index < 3; index += 1) {
+      const meteor = document.createElement('i')
+      meteor.className = 'store-cosmos-meteor'
+      meteor.style.setProperty('--meteor-top', random(4, 48).toFixed(2) + '%')
+      meteor.style.setProperty('--meteor-left', random(48, 96).toFixed(2) + '%')
+      meteor.style.setProperty('--meteor-duration', random(17, 29).toFixed(2) + 's')
+      meteor.style.setProperty('--meteor-delay', random(-24, 0).toFixed(2) + 's')
+      meteor.style.setProperty('--meteor-length', random(72, 138).toFixed(0) + 'px')
+      layer.appendChild(meteor)
+    }
+    section.prepend(layer)
+  }
+
+  ensureStoreCosmos()
   const observer = new MutationObserver(decorate)
   observer.observe(document.documentElement, {
     childList: true,
