@@ -133,7 +133,7 @@ export default function GameStore() {
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
       setCurrentOrder(updated)
       setPaymentReference(updated.payment_reference || '')
-      setMessage(updated.license ? '审核通过，授权已发放。' : updated.payment_review_status === 'pending' ? '审核中，请耐心等待。' : updated.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : '订单状态已更新。')
+      setMessage(updated.license?.status === 'revoked' ? '被撤销授权' : updated.license ? '审核通过，授权已发放。' : updated.payment_review_status === 'pending' ? '审核中，请耐心等待。' : updated.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : '订单状态已更新。')
     } catch (error) { setMessage(error.message || '订单查询失败。') }
     finally { setBusy(false) }
   }
