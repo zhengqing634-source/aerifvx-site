@@ -313,43 +313,43 @@ body:not(.light) .store-create-order{
   box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(145,190,235,.12);
 }
 
-/* Repeating light sweep on the currently selected product card.
-   The existing ::after layer is reused so the effect stays clipped to the card. */
+/* Seamless continuous light sweep on the selected product card.
+   The gradient is periodic: the final frame is pixel-identical to the first,
+   so the infinite loop never visibly jumps back to its starting position. */
 .store-plan.selected{isolation:isolate;overflow:hidden}
 .store-plan.selected::after{
   z-index:2;
   opacity:1;
-  background:linear-gradient(112deg,
-    transparent 0%,
-    transparent 34%,
-    rgba(255,255,255,.06) 42%,
-    rgba(255,255,255,.42) 49%,
-    rgba(155,210,255,.24) 54%,
-    rgba(255,255,255,.06) 61%,
-    transparent 70%,
-    transparent 100%);
-  background-size:240% 100%;
-  background-position:120% 0;
+  background-image:repeating-linear-gradient(90deg,
+    transparent 0,
+    transparent 190px,
+    rgba(255,255,255,.06) 205px,
+    rgba(255,255,255,.46) 220px,
+    rgba(155,210,255,.28) 238px,
+    rgba(255,255,255,.06) 255px,
+    transparent 275px,
+    transparent 440px);
+  background-size:440px 100%;
+  background-position:0 0;
   transform:none;
-  animation:storeSelectedCardSweep 2.4s linear infinite;
+  animation:storeSelectedCardSweep 4.4s linear infinite;
 }
 body.light .store-plan.selected::after{
-  background:linear-gradient(112deg,
-    transparent 0%,
-    transparent 34%,
-    rgba(61,143,212,.035) 42%,
-    rgba(255,255,255,.9) 49%,
-    rgba(120,185,235,.28) 54%,
-    rgba(255,255,255,.08) 61%,
-    transparent 70%,
-    transparent 100%);
-  background-size:240% 100%;
+  background-image:repeating-linear-gradient(90deg,
+    transparent 0,
+    transparent 190px,
+    rgba(61,143,212,.05) 205px,
+    rgba(255,255,255,.96) 220px,
+    rgba(120,185,235,.34) 238px,
+    rgba(255,255,255,.12) 255px,
+    transparent 275px,
+    transparent 440px);
+  background-size:440px 100%;
 }
 @keyframes storeSelectedCardSweep{
-  from{background-position:120% 0}
-  to{background-position:-120% 0}
+  from{background-position:0 0}
+  to{background-position:-440px 0}
 }
 @media(prefers-reduced-motion:reduce){
   .store-plan.selected::after{animation:none;background-position:0 0}
 }
-
