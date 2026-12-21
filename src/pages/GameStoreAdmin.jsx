@@ -365,7 +365,7 @@ export default function GameStoreAdmin() {
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '登录'}</button>
               <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
             <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
