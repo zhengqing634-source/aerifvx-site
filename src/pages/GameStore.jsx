@@ -10,16 +10,23 @@ const QR = {
   alipay: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'
 }
 const PRODUCTS = [
-  { id: 'day', name: '天卡', price: 5, duration: '24 小时', games: ['原神', '绝区零', '和平精英'] },
-  { id: 'week', name: '周卡', price: 25, duration: '7 天', games: ['三角洲', '异环', '白银之城'] },
-  { id: 'month', name: '月卡', price: 45, duration: '30 天', games: ['原神', '绝区零', '和平精英', '三角洲', '异环', '白银之城'] }
+  { id: 'delta_day', game: '三角洲', name: '天卡', price: 12, duration: '24 小时', expiryType: 'fixed' },
+  { id: 'delta_week', game: '三角洲', name: '周卡', price: 40, duration: '7 天', expiryType: 'fixed' },
+  { id: 'delta_month', game: '三角洲', name: '月卡', price: 99, duration: '30 天', expiryType: 'fixed' },
+  { id: 'pubg_day', game: '和平精英', name: '天卡', price: 5, duration: '24 小时', expiryType: 'fixed' },
+  { id: 'pubg_week', game: '和平精英', name: '周卡', price: 22, duration: '7 天', expiryType: 'fixed' },
+  { id: 'pubg_month', game: '和平精英', name: '月卡', price: 65, duration: '30 天', expiryType: 'fixed' },
+  { id: 'zzz_season', game: '绝区零', name: '赛季卡', price: 5.5, duration: '本赛季结束', expiryType: 'season' },
+  { id: 'genshin_season', game: '原神', name: '赛季卡', price: 6.5, duration: '本赛季结束', expiryType: 'season' },
+  { id: 'yihuan_version', game: '异环', name: '版本卡', price: 12.5, duration: '本版本结束', expiryType: 'version' },
+  { id: 'silvercity_version', game: '白银之城', name: '版本卡', price: 16, duration: '本版本结束', expiryType: 'version' }
 ]
 const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 
 export default function GameStore() {
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
-  const [productId, setProductId] = useState('day')
-  const [game, setGame] = useState('原神')
+  const [productId, setProductId] = useState('delta_day')
+  const [game, setGame] = useState('三角洲')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [paymentReference, setPaymentReference] = useState('')
@@ -33,7 +40,7 @@ export default function GameStore() {
   const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
 
   useEffect(() => {
-    if (!product.games.includes(game)) setGame(product.games[0])
+    if (product.game !== game) setGame(product.game)
   }, [productId])
 
   async function createOrder() {
@@ -155,25 +162,33 @@ export default function GameStore() {
     <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} />
     <section className="section"><div className="container">
       <div className="store-intro">
-        <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权仅绑定一款游戏，月卡可从全部支持游戏中选择一款激活。</p></div>
+        <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权绑定对应游戏；赛季卡 / 版本卡按实际赛季或版本结束日期到期。</p></div>
         <div className="store-status"><span className="status-dot" /> 订单数据库已连接<br/><small>扫码收款 · 管理员核实到账后发卡</small></div>
       </div>
       <div className="store-grid">
         {PRODUCTS.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id ? ' selected' : ''}`} onClick={() => setProductId(item.id)}>
-          <span className="plan-index">0{index + 1} / 授权方案</span><h3>{item.name}</h3>
-          <div className="plan-price">¥{item.price}<small> / {item.duration}</small></div>
-          <p>选择一款游戏进行授权</p><div className="plan-games">{item.games.map(name => <span key={name}>{name}</span>)}</div>
+          <span className="plan-index">0{index + 1} / {item.game}</span><h3>{item.name}</h3>
+          <div className="plan-price">¥{item.price.toFixed(2)}<small> / {item.duration}</small></div>
+          <p>{item.expiryType === 'fixed' ? '按购买时间自动计算有效期' : '按该赛季 / 版本实际结束日期到期'}</p>
+          <div className="plan-games"><span>{item.game}</span></div>
           <span className="plan-select">{productId === item.id ? '已选择方案 ✓' : '选择此方案 →'}</span>
         </button>)}
+        <article className="store-plan" aria-label="定制服务">
+          <span className="plan-index">定制服务 / CUSTOM</span><h3>专属定制</h3>
+          <div className="plan-price">¥268<small> 起</small></div>
+          <p>根据需求沟通报价，暂不在此页面直接创建发卡订单。</p>
+          <div className="plan-games"><span>需求定制</span><span>专人沟通</span></div>
+          <span className="plan-select">联系 AeRifvX 咨询</span>
+        </article>
       </div>
       <div className="store-checkout">
         <div className="checkout-main">
           <span className="index-no">— CONFIGURE ORDER</span><h2 className="display-s">配置订单</h2>
-          <label className="store-label">选择游戏（仅限一款）</label>
-          <div className="game-options">{product.games.map(name => <button key={name} type="button" className={game === name ? 'active' : ''} onClick={() => setGame(name)}>{name}</button>)}</div>
+          <label className="store-label">授权游戏</label>
+          <div className="game-options"><button type="button" className="active" disabled>{product.game}</button></div>
           <div className="checkout-summary">
             <div><small>当前方案</small><strong>{product.name}</strong></div>
-            <div><small>授权时长</small><strong>{product.duration}</strong></div>
+            <div><small>{product.expiryType === 'fixed' ? '授权时长' : '授权到期规则'}</small><strong>{product.duration}</strong></div>
             <div><small>应付金额</small><strong className="checkout-price">¥{product.price.toFixed(2)}</strong></div>
           </div>
           <label className="store-label" htmlFor="guest-order-email">联系邮箱（无需注册）</label>
