@@ -331,7 +331,7 @@ body:not(.light) .store-create-order{
   background-size:240% 100%;
   background-position:120% 0;
   transform:none;
-  animation:storeSelectedCardSweep 3.6s ease-in-out infinite;
+  animation:storeSelectedCardSweep 2.4s linear infinite;
 }
 body.light .store-plan.selected::after{
   background:linear-gradient(112deg,
@@ -346,8 +346,8 @@ body.light .store-plan.selected::after{
   background-size:240% 100%;
 }
 @keyframes storeSelectedCardSweep{
-  0%,12%{background-position:120% 0}
-  72%,100%{background-position:-120% 0}
+  from{background-position:120% 0}
+  to{background-position:-120% 0}
 }
 @media(prefers-reduced-motion:reduce){
   .store-plan.selected::after{animation:none;background-position:0 0}
