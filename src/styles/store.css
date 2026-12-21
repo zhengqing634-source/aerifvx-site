@@ -821,3 +821,29 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   .aerifvx-falling-leaf--ginkgo,.aerifvx-falling-leaf--round{width:14px;height:15px}
   .aerifvx-falling-note{width:46px;height:25px}
 }
+
+
+/* Irregular folded banknote silhouettes: each color family has a distinct cut profile. */
+.aerifvx-falling-note{
+  border-radius:5px 2px 6px 3px;
+  transform-origin:48% 52%;
+}
+.aerifvx-falling-note::before{clip-path:inherit}
+.aerifvx-falling-note--jade{
+  clip-path:polygon(4% 3%,94% 0,100% 13%,97% 88%,90% 100%,5% 96%,0 84%,2% 17%);
+}
+.aerifvx-falling-note--blue{
+  clip-path:polygon(0 8%,8% 0,92% 4%,100% 15%,96% 91%,88% 100%,7% 95%,2% 83%);
+}
+.aerifvx-falling-note--rose{
+  clip-path:polygon(5% 0,95% 5%,100% 22%,96% 80%,88% 100%,12% 96%,0 78%,4% 20%);
+}
+.aerifvx-falling-note--gold{
+  clip-path:polygon(0 12%,9% 2%,90% 0,100% 14%,94% 86%,84% 100%,5% 93%);
+}
+.aerifvx-falling-note--mint{
+  clip-path:polygon(3% 5%,87% 0,100% 10%,97% 80%,89% 97%,15% 100%,0 86%,5% 22%);
+}
+.store-custom-plan{width:100%;min-width:0;appearance:none;-webkit-appearance:none}
+.store-custom-plan:focus-visible{outline:2px solid var(--ice-400);outline-offset:4px}
+.store-custom-plan.selected .plan-select{color:var(--ice-400);font-weight:800}
