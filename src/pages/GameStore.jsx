@@ -27,6 +27,7 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 export default function GameStore() {
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
+  const [customSelected, setCustomSelected] = useState(false)
   const [activeCategory, setActiveCategory] = useState('全部')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -186,20 +187,20 @@ export default function GameStore() {
         <small className="store-filter-count">显示 {visibleProducts.length} 个方案</small>
       </div>
       <div className="store-grid">
-        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id ? ' selected' : ''}`} onClick={() => setProductId(item.id)}>
+        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id && !customSelected ? ' selected' : ''}`} onClick={() => { setCustomSelected(false); setProductId(item.id) }}>
           <span className="plan-index">0{index + 1} / {item.game}</span><h3>{item.name}</h3>
           <div className="plan-price">¥{item.price.toFixed(2)}<small> / {item.duration}</small></div>
           <p>{item.expiryType === 'fixed' ? '按购买时间自动计算有效期' : '按该赛季 / 版本实际结束日期到期'}</p>
           <div className="plan-games"><span>{item.game}</span></div>
           <span className="plan-select">{productId === item.id ? '已选择方案 ✓' : '选择此方案 →'}</span>
         </button>)}
-        <article className="store-plan" aria-label="定制服务">
+        <button type="button" className={`store-plan store-custom-plan${customSelected ? ' selected' : ''}`} aria-label="选择专属定制服务" aria-pressed={customSelected} onClick={() => { setCustomSelected(true); setProductId(null) }}>
           <span className="plan-index">定制服务 / CUSTOM</span><h3>专属定制</h3>
           <div className="plan-price">¥268<small> 起</small></div>
           <p>根据需求沟通报价，暂不在此页面直接创建发卡订单。</p>
           <div className="plan-games"><span>需求定制</span><span>专人沟通</span></div>
-          <span className="plan-select">联系 AeRifvX 咨询</span>
-        </article>
+          <span className="plan-select">{customSelected ? '已选择定制服务 ✓' : '点击选择定制服务 →'}</span>
+        </button>
       </div>
       <div className="store-checkout">
         <div className="checkout-main">
