@@ -1,10 +1,10 @@
 const PRODUCT_CYCLE_MS = 2600
 const CHECKOUT_CYCLE_MS = 4600
 const CARD_SELECTOR = '.store-plan.selected, .store-checkout'
-const TARGET_SELECTOR = '.plan-index, .plan-price, .plan-select, .store-label, .checkout-summary strong, .store-create-order-copy strong, .store-create-order-hint'
+const TARGET_SELECTOR = '.store-plan h3, .plan-index, .plan-price, .plan-price small, .store-plan p, .plan-games span, .plan-select, .checkout-main h2, .store-label, .game-options button, .checkout-summary small, .checkout-summary strong, .store-create-order-copy strong, .store-create-order-copy span, .store-create-order-hint, .store-note, .store-account h3, .store-account p'
 const ANGLE_DEG = 20
 const SLOPE = Math.tan(ANGLE_DEG * Math.PI / 180)
-const BEAM_HALF_WIDTH = 1
+const BEAM_HALF_WIDTH = 1.23
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
 if (!reduceMotion?.matches) {
@@ -90,8 +90,12 @@ if (!reduceMotion?.matches) {
         const projectedX = x + (height / 2 - target.y) * SLOPE
         const delta = projectedX - target.x
         const intersectionHalfWidth = target.halfWidth + target.halfHeight * SLOPE + BEAM_HALF_WIDTH
-        const isIntersecting = Math.abs(delta) <= intersectionHalfWidth
-        const nextState = isIntersecting ? 'hit' : ''
+        const approachRange = 26 * 1.23
+        const passedRange = 30 * 1.23
+        let nextState = ''
+        if (Math.abs(delta) <= intersectionHalfWidth) nextState = 'hit'
+        else if (delta < -intersectionHalfWidth && delta >= -(intersectionHalfWidth + approachRange)) nextState = 'approach'
+        else if (delta > intersectionHalfWidth && delta <= intersectionHalfWidth + passedRange) nextState = 'passed'
 
         if (target.el.dataset.scanState !== nextState) {
           if (nextState) target.el.dataset.scanState = nextState
