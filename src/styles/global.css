@@ -2013,3 +2013,15 @@ body.light .metric-pending .big { color: var(--text-on-light-faint); }
 @media (prefers-reduced-motion: reduce) {
   .grow-bar { animation: none; }
 }
+
+
+/* LIT / MINC featured project card hover treatment */
+.glow-card.crypto-project-card{transition:transform .42s var(--ease-out),border-color .42s,box-shadow .42s,background-color .42s}
+.glow-card.crypto-featured-project{border-color:rgba(143,199,255,.28);box-shadow:0 8px 26px rgba(45,105,165,.08)}
+.glow-card.crypto-featured-project:hover{transform:translateY(-9px) scale(1.012);border-color:rgba(143,199,255,.72);box-shadow:0 24px 58px -22px rgba(75,155,225,.34),0 0 0 1px rgba(143,199,255,.16)}
+body.light .glow-card.crypto-featured-project{border-color:rgba(61,143,212,.22);box-shadow:0 8px 24px rgba(16,30,52,.07)}
+body.light .glow-card.crypto-featured-project:hover{border-color:rgba(61,143,212,.65);box-shadow:0 24px 58px -22px rgba(61,143,212,.28),0 0 0 1px rgba(61,143,212,.12)}
+.glow-card.crypto-featured-project .biz-card h3{transition:color .3s,transform .3s var(--ease-out)}
+.glow-card.crypto-featured-project:hover .biz-card h3{color:var(--ice-400);transform:translateX(2px)}
+@media (hover:none),(pointer:coarse){.glow-card.crypto-featured-project:hover{transform:none;box-shadow:inherit}}
+@media (prefers-reduced-motion:reduce){.glow-card.crypto-project-card,.glow-card.crypto-featured-project,.glow-card.crypto-featured-project .biz-card h3{transition:none}}
