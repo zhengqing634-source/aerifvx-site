@@ -64,8 +64,8 @@ function RouteShell() {
   const location = useLocation()
   let merchantSession = null
   try { merchantSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch {}
-  const ownMerchantRoute = merchantSession?.access_token && (location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant/' + merchantSession.merchant_slug)
-  const deniedMerchantAccess = !!merchantSession?.access_token && !ownMerchantRoute
+  const ownMerchantStore = !!merchantSession?.access_token && location.pathname === '/merchant/' + merchantSession.merchant_slug
+  const deniedMerchantAccess = !!merchantSession?.access_token && (location.pathname === '/game-store' || (location.pathname.startsWith('/merchant/') && !ownMerchantStore))
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -109,7 +109,8 @@ function AppChrome() {
     window.addEventListener('aerifvx-merchant-session', sync)
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
   }, [])
-  const isolatedMode = location.pathname.startsWith('/merchant/') || !!merchantSession?.access_token
+  const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname.startsWith('/merchant/')
+  const isolatedMode = location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
     <main><RouteShell /></main>
