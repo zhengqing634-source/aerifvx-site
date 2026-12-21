@@ -353,3 +353,18 @@ body.light .store-plan.selected::after{
 @media(prefers-reduced-motion:reduce){
   .store-plan.selected::after{animation:none;background-position:0 0}
 }
+
+/* Merchant onboarding */
+.store-title-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.store-merchant-entry{display:inline-flex;align-items:center;gap:.45rem;padding:.72rem 1rem;border:1px solid rgba(99,190,170,.42);border-radius:999px;color:var(--text-primary);font-size:.76rem;font-weight:700;text-decoration:none;background:linear-gradient(135deg,rgba(70,190,160,.14),rgba(80,140,210,.10));transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.store-merchant-entry:hover{transform:translateY(-3px);border-color:rgba(99,190,170,.8);box-shadow:0 10px 28px rgba(55,170,145,.18)}
+.merchant-shell{max-width:900px}.merchant-intro{margin-bottom:1.5rem}.merchant-auth-card,.merchant-dashboard{max-width:760px;margin:0 auto}
+.merchant-tabs,.merchant-methods{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.merchant-tabs button,.merchant-methods button{border:1px solid var(--hairline);border-radius:999px;background:transparent;color:var(--text-primary);padding:.7rem 1rem;cursor:pointer}
+.merchant-tabs button.active,.merchant-methods button.active{background:var(--ice-500);border-color:var(--ice-500);color:#071321}
+.merchant-description{min-height:110px;resize:vertical}.merchant-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.merchant-status{margin:1.2rem 0;padding:1.1rem 1.2rem;border:1px solid var(--hairline);border-radius:16px;background:rgba(120,150,180,.08)}
+.merchant-status p{margin:.45rem 0 0;color:var(--text-muted)}.merchant-status.status-approved{border-color:rgba(52,190,135,.5);background:rgba(52,190,135,.08)}
+.merchant-status.status-rejected,.merchant-status.status-suspended{border-color:rgba(225,105,105,.5);background:rgba(225,105,105,.08)}
+.merchant-back{margin-top:1.5rem}.merchant-back a{color:var(--ice-400);text-decoration:none}
+@media(max-width:600px){.store-title-actions{gap:.35rem}.store-merchant-entry,.store-admin-entry{padding:.6rem .72rem;font-size:.68rem}.merchant-dashboard-head{align-items:flex-start}}
