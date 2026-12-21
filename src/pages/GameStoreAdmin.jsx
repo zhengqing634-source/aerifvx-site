@@ -136,6 +136,7 @@ export default function GameStoreAdmin() {
       ])
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
+      await loadActivationProjects(activeSession)
       setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
