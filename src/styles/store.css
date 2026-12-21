@@ -465,3 +465,42 @@ body.light .merchant-link-address span{color:#174d7a}
 body.light .merchant-link-address button{color:#174d7a}
 @media(max-width:520px){.merchant-link-modal{border-radius:22px;padding:1.35rem}.merchant-link-orbit{right:1.25rem;top:1.25rem;width:38px;height:38px}.merchant-link-address{align-items:stretch;flex-direction:column}.merchant-link-address button{width:100%}.merchant-link-actions{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.merchant-link-overlay,.merchant-link-modal,.merchant-link-orbit{animation:none}}
+
+
+/* 2026-12 order configuration card: 4.6s continuous scan + layered ambient lighting */
+.store-create-order{overflow:hidden;isolation:isolate}
+.store-create-order::after{
+  content:'';position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(112deg,transparent 8%,rgba(120,190,255,0) 30%,rgba(130,205,255,.2) 45%,rgba(255,255,255,.34) 49%,rgba(95,170,255,.16) 53%,transparent 72%),
+    radial-gradient(ellipse at 8% 0%,rgba(100,180,255,.13),transparent 42%);
+  background-size:230% 100%,100% 100%;background-position:135% 0,0 0;
+  box-shadow:inset 0 0 0 1px rgba(135,200,255,.2),inset 0 0 24px rgba(70,150,235,.09);
+  mix-blend-mode:screen;opacity:.72;
+  animation:storeOrderCardScan 4.6s linear infinite,storeOrderCardEdge 3.4s ease-in-out infinite;
+}
+.store-create-order-copy,.store-create-order-button,.store-create-order-hint{position:relative;z-index:1}
+.store-create-order-copy strong{display:inline-block;transition:transform .32s ease,text-shadow .32s ease}
+.store-create-order:hover .store-create-order-copy strong,
+.store-create-order:focus-within .store-create-order-copy strong{transform:translateX(3px);text-shadow:0 0 18px rgba(135,205,255,.34)}
+.store-create-order-copy span{transition:color .3s ease}
+.store-create-order:hover .store-create-order-copy span{color:#d8edff}
+.store-create-order-hint{opacity:.82;transition:opacity .3s ease,transform .3s ease}
+.store-create-order:hover .store-create-order-hint{opacity:1;transform:translateY(2px)}
+@keyframes storeOrderCardScan{
+  0%{background-position:135% 0,0 0}
+  100%{background-position:-135% 0,0 0}
+}
+@keyframes storeOrderCardEdge{
+  0%,100%{box-shadow:inset 0 0 0 1px rgba(125,190,255,.14),inset 0 0 16px rgba(70,150,235,.05);opacity:.52}
+  50%{box-shadow:inset 0 0 0 1px rgba(155,215,255,.4),inset 0 0 30px rgba(70,150,235,.16);opacity:.88}
+}
+body.light .store-create-order::after{
+  mix-blend-mode:multiply;opacity:.58;
+  box-shadow:inset 0 0 0 1px rgba(61,143,212,.2),inset 0 0 22px rgba(61,143,212,.08);
+}
+body.light .store-create-order:hover .store-create-order-copy span{color:#235b89}
+@media(prefers-reduced-motion:reduce){
+  .store-create-order::after{animation:none;opacity:.28}
+  .store-create-order-copy strong,.store-create-order-copy span,.store-create-order-hint{transition:none}
+}
