@@ -17,25 +17,33 @@
   z-index: 4;
   top: -103.135%;
   left: 0;
-  width: 3.67px;
+  width: 5.87px;
   height: 306.27%;
   pointer-events: none;
   border-radius: 999px;
   transform-origin: center center;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(74, 151, 225, .28) 12%,
-    #72baff 32%,
-    #a8d9ff 50%,
-    #5da8ef 68%,
-    rgba(74, 151, 225, .28) 88%,
-    transparent 100%
-  );
+  background:
+    linear-gradient(90deg,
+      transparent 0%,
+      rgba(55, 135, 215, .30) 10%,
+      rgba(105, 185, 255, .88) 27%,
+      #e5f5ff 43%,
+      #ffffff 50%,
+      #c7e8ff 57%,
+      rgba(76, 158, 232, .92) 74%,
+      transparent 100%),
+    linear-gradient(180deg,
+      transparent 0%,
+      rgba(74, 151, 225, .28) 12%,
+      #72baff 32%,
+      #a8d9ff 50%,
+      #5da8ef 68%,
+      rgba(74, 151, 225, .28) 88%,
+      transparent 100%);
   box-shadow:
-    0 0 3.67px rgba(91, 169, 238, .48),
-    0 0 11.03px 3.67px rgba(73, 145, 220, .24),
-    0 0 18.38px 3.67px rgba(73, 145, 220, .10);
+    0 0 5.87px rgba(91, 169, 238, .58),
+    0 0 17.65px 5.87px rgba(73, 145, 220, .32),
+    0 0 29.41px 5.87px rgba(73, 145, 220, .16);
   will-change: transform;
 }
 
@@ -44,8 +52,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -3.67px;
-  width: 7.38px;
+  left: -5.87px;
+  width: 11.74px;
+  background: linear-gradient(90deg, transparent 0%, rgba(75,155,230,.12) 18%, rgba(190,225,255,.42) 48%, rgba(75,155,230,.12) 82%, transparent 100%);
   background: linear-gradient(90deg, transparent, rgba(91, 169, 238, .10), transparent);
 }
 
