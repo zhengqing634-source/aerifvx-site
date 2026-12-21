@@ -312,3 +312,44 @@ body.light .store-create-order{
 body:not(.light) .store-create-order{
   box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(145,190,235,.12);
 }
+
+/* Repeating light sweep on the currently selected product card.
+   The existing ::after layer is reused so the effect stays clipped to the card. */
+.store-plan.selected{isolation:isolate;overflow:hidden}
+.store-plan.selected::after{
+  z-index:2;
+  opacity:1;
+  background:linear-gradient(112deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(255,255,255,.06) 42%,
+    rgba(255,255,255,.42) 49%,
+    rgba(155,210,255,.24) 54%,
+    rgba(255,255,255,.06) 61%,
+    transparent 70%,
+    transparent 100%);
+  background-size:240% 100%;
+  background-position:120% 0;
+  transform:none;
+  animation:storeSelectedCardSweep 3.6s ease-in-out infinite;
+}
+body.light .store-plan.selected::after{
+  background:linear-gradient(112deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(61,143,212,.035) 42%,
+    rgba(255,255,255,.9) 49%,
+    rgba(120,185,235,.28) 54%,
+    rgba(255,255,255,.08) 61%,
+    transparent 70%,
+    transparent 100%);
+  background-size:240% 100%;
+}
+@keyframes storeSelectedCardSweep{
+  0%,12%{background-position:120% 0}
+  72%,100%{background-position:-120% 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-plan.selected::after{animation:none;background-position:0 0}
+}
+
