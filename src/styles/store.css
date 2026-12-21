@@ -1160,3 +1160,66 @@ body.light .store-checkout::after{
 @media(max-width:520px){
   .store-payment-modal{max-height:calc(100dvh - 1.5rem)}
 }
+
+
+/* Compact payment card: retain readable QR while reducing the tall checkout stack. */
+.store-payment-modal{
+  width:min(100%,460px);
+  max-height:calc(100dvh - 1.5rem);
+  padding:1rem clamp(1rem,3vw,1.35rem);
+  overflow-y:auto;
+  scrollbar-width:thin;
+}
+.store-payment-modal h2{margin:.28rem 0 .18rem;font-size:clamp(1.35rem,4vw,1.7rem)}
+.store-payment-modal>p.muted{margin:.25rem 0 .35rem;font-size:.84rem}
+.store-modal-amount{margin:.25rem 0 .4rem;font-size:clamp(1.9rem,7vw,2.5rem)}
+.store-modal-methods{margin:.3rem 0 .45rem}
+.store-modal-qr-wrap{
+  width:min(62vw,218px);
+  margin:.35rem auto;
+  padding:.42rem;
+  border-radius:14px;
+}
+.store-qr-download{margin:.35rem auto .15rem}
+.store-qr-download-hint{display:block;margin:.1rem 0 .35rem;font-size:.7rem}
+.store-modal-payee{margin:.2rem 0 .45rem;font-size:.8rem}
+.store-modal-order{margin:.45rem 0;padding:.65rem .75rem;gap:.4rem .7rem;font-size:.72rem}
+.store-review-state,.store-reference-submit{margin:.5rem 0;padding:.7rem}
+.store-reference-submit>p{margin:.25rem 0 .45rem;font-size:.78rem}
+.store-reference-submit .store-input{margin:.25rem 0 .45rem;padding:.62rem .75rem}
+.store-reference-confirm{padding:.68rem 1rem}
+.store-modal-actions{margin-top:.45rem}
+.store-modal-query{margin-top:.4rem;padding:.65rem 1rem}
+.store-cancel-order{width:100%;margin-top:.4rem;padding:.62rem 1rem;border-color:rgba(232,126,105,.38);color:#f0b2a5}
+.store-cancel-order-note{display:block;margin:.35rem auto 0;max-width:38em;color:rgba(210,218,230,.65);font-size:.68rem;line-height:1.45;text-align:center}
+.store-ion-burst{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:visible}
+.store-ion-burst i{
+  position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle,#fff8df 0%,#ffd18b 38%,#e58b55 72%,transparent 100%);
+  box-shadow:0 0 10px rgba(255,190,112,.85),0 0 22px rgba(239,111,82,.38);
+  animation:storeIonParticle .58s cubic-bezier(.12,.72,.24,1) both;
+}
+.store-ion-burst i:nth-child(3n){width:4px;height:4px;background:#fff7e5}
+.store-ion-burst i:nth-child(4n){width:9px;height:9px;background:radial-gradient(circle,#fff 0%,#ffbf70 48%,transparent 100%)}
+@keyframes storeIonParticle{
+  0%{opacity:0;transform:rotate(var(--particle-angle)) translateX(8px) scale(.2)}
+  18%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--particle-angle)) translateX(var(--particle-distance)) scale(.05)}
+}
+.store-payment-modal.is-dismissing{animation:storeCardIonDissolve .6s cubic-bezier(.4,0,.8,.35) both!important;pointer-events:none}
+.store-modal-backdrop.is-dismissing{animation:storeBackdropIonFade .62s ease both!important;pointer-events:none}
+@keyframes storeCardIonDissolve{
+  0%{opacity:1;transform:scale(1) rotateX(0);filter:blur(0)}
+  28%{opacity:1;transform:scale(1.025) rotateX(-2deg);filter:brightness(1.22)}
+  100%{opacity:0;transform:scale(.82) rotateX(9deg) translateY(12px);filter:blur(9px) brightness(1.8)}
+}
+@keyframes storeBackdropIonFade{to{opacity:0;backdrop-filter:blur(0)}}
+@media(max-width:520px){
+  .store-payment-modal{max-height:calc(100dvh - 1rem);padding:.82rem .9rem}
+  .store-modal-qr-wrap{width:min(58vw,198px);padding:.35rem}
+  .store-modal-order{gap:.35rem .55rem;padding:.55rem .62rem}
+  .store-cancel-order-note{font-size:.64rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-payment-modal.is-dismissing,.store-modal-backdrop.is-dismissing,.store-ion-burst i{animation:none!important}
+}
