@@ -57,14 +57,14 @@ const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 
 /** 路由切换：平滑回到顶部 + 页面加载状态 */
 function NoMerchantPermission() {
-  return <section className="section"><div className="container merchant-denied"><span className="index-no">403 / ACCESS DENIED</span><h1 className="display-s">无权限</h1><p>该商家账号仅允许访问自己的商家平台，无法访问开发商商品网站、其他商家平台或管理后台。</p></div></section>
+  return <section className="section"><div className="container merchant-denied"><span className="index-no">403 / ACCESS DENIED</span><h1 className="display-s">无权限</h1><p>该商家账号仅允许访问自己的商家平台，仅允许访问自己的商家平台和管理员网址中的商家专属订单页，无法访问开发商商品网站、其他商家平台或系统管理功能。</p></div></section>
 }
 
 function RouteShell() {
   const location = useLocation()
   let merchantSession = null
   try { merchantSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch {}
-  const ownMerchantRoute = merchantSession?.access_token && (location.pathname === '/game-store-merchant' || location.pathname === '/merchant/' + merchantSession.merchant_slug)
+  const ownMerchantRoute = merchantSession?.access_token && (location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant/' + merchantSession.merchant_slug)
   const deniedMerchantAccess = !!merchantSession?.access_token && !ownMerchantRoute
 
   useEffect(() => {
