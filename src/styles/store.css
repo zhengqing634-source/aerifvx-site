@@ -1100,13 +1100,13 @@ body.light .store-checkout::after{
   background-image:repeating-linear-gradient(115deg,
     transparent 0,
     transparent 150px,
-    rgba(255,185,94,.035) 178px,
-    rgba(255,158,73,.22) 205px,
+    rgba(255,185,94,.035) 190px,
+    rgba(255,158,73,.22) 211px,
     rgba(255,239,202,.96) 235px,
-    rgba(255,190,112,.72) 265px,
-    rgba(239,111,82,.34) 292px,
-    rgba(255,205,137,.12) 320px,
-    transparent 350px,
+    rgba(255,190,112,.72) 262px,
+    rgba(239,111,82,.34) 289px,
+    rgba(255,205,137,.12) 310px,
+    transparent 321.5px,
     transparent 440px);
   filter:drop-shadow(0 0 6px rgba(255,170,82,.48)) drop-shadow(0 0 16px rgba(232,111,72,.22));
 }
@@ -1115,13 +1115,13 @@ body.light .store-checkout::after{
   background-image:repeating-linear-gradient(115deg,
     transparent 0,
     transparent 150px,
-    rgba(184,117,48,.035) 178px,
-    rgba(211,132,58,.2) 205px,
+    rgba(184,117,48,.035) 190px,
+    rgba(211,132,58,.2) 211px,
     rgba(255,255,247,.98) 235px,
-    rgba(230,169,91,.68) 265px,
-    rgba(205,94,70,.3) 292px,
-    rgba(195,139,77,.1) 320px,
-    transparent 350px,
+    rgba(230,169,91,.68) 262px,
+    rgba(205,94,70,.3) 289px,
+    rgba(195,139,77,.1) 310px,
+    transparent 321.5px,
     transparent 440px);
   filter:drop-shadow(0 0 6px rgba(177,123,54,.34)) drop-shadow(0 0 14px rgba(205,94,70,.16));
 }
