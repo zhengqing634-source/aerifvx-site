@@ -288,6 +288,52 @@ h1, h2, h3, h4 {
   to { transform: scale(2.6); opacity: 0; }
 }
 
+
+/* AeRifvX 主站项目卡片：轻浮动、流光扫过与悬停景深。商城专用卡片不使用 glow-card，因此保持原样。 */
+.glow-card {
+  isolation: isolate;
+  transform: translateZ(0);
+  animation: siteProjectFloat 7.5s ease-in-out infinite;
+}
+.glow-card::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -45%;
+  left: -75%;
+  width: 42%;
+  height: 190%;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(22deg);
+  background: linear-gradient(90deg, transparent, rgba(170, 215, 255, 0.13), transparent);
+  animation: siteProjectSweep 8.5s ease-in-out infinite;
+}
+.glow-card > * { position: relative; z-index: 1; }
+.glow-card:hover {
+  animation-play-state: paused;
+  transform: translateY(-8px) scale(1.012);
+  box-shadow: 0 22px 52px -30px rgba(99, 179, 245, 0.42);
+}
+.glow-card:hover::after { opacity: 1; animation-duration: 1.6s; }
+.glow-card:nth-child(2n)::after { animation-delay: -2.8s; }
+.glow-card:nth-child(3n)::after { animation-delay: -5.2s; }
+@keyframes siteProjectFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -3px; }
+}
+@keyframes siteProjectSweep {
+  0%, 68% { left: -75%; opacity: 0; }
+  72% { opacity: 1; }
+  90%, 100% { left: 135%; opacity: 0; }
+}
+@media (hover: none), (pointer: coarse) {
+  .glow-card:hover { transform: none; box-shadow: inherit; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-card, .glow-card::after { animation: none !important; }
+}
+
 /* ---------- 卡片 & 光效 ---------- */
 .glow-card {
   position: relative;
