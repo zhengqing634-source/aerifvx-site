@@ -915,3 +915,35 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   .store-cosmos-star{box-shadow:0 0 4px rgba(157,201,255,.58)}
   .store-cosmos-meteor{filter:drop-shadow(0 0 3px rgba(133,190,255,.75))}
 }
+
+/* Premium champagne-titanium scan finish — visual-only; keeps existing scan timing and phase. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 194px,
+    rgba(255,248,232,.025) 204px,
+    rgba(255,244,218,.16) 214px,
+    rgba(255,250,238,.72) 220px,
+    rgba(226,197,145,.38) 227px,
+    rgba(255,239,205,.13) 236px,
+    rgba(255,248,232,.025) 246px,
+    transparent 258px,
+    transparent 440px);
+  filter:drop-shadow(0 0 3px rgba(231,203,157,.22));
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 194px,
+    rgba(154,119,67,.025) 204px,
+    rgba(185,148,91,.13) 214px,
+    rgba(255,255,250,.92) 220px,
+    rgba(193,158,104,.36) 227px,
+    rgba(224,202,163,.12) 236px,
+    rgba(154,119,67,.025) 246px,
+    transparent 258px,
+    transparent 440px);
+  filter:drop-shadow(0 0 3px rgba(173,139,87,.16));
+}
