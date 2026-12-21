@@ -1466,3 +1466,48 @@ body.light .store-create-order::after{
   .store-modal-backdrop .store-ion-burst::before{animation:storeIonCoreRing .78s ease-out both!important}
   .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
 }
+
+
+/* Final visual correction: broad translucent WHITE light field, never a blue line. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,transparent 42px,
+    rgba(255,255,255,.018) 78px,
+    rgba(255,255,255,.055) 118px,
+    rgba(255,255,255,.12) 158px,
+    rgba(255,255,255,.22) 198px,
+    rgba(255,255,255,.34) 238px,
+    rgba(255,255,255,.42) 258px,
+    rgba(255,255,255,.34) 278px,
+    rgba(255,255,255,.22) 318px,
+    rgba(255,255,255,.12) 358px,
+    rgba(255,255,255,.055) 398px,
+    rgba(255,255,255,.018) 438px,
+    transparent 485.6px);
+  background-size:485.6px 100%;
+  filter:blur(7px) drop-shadow(0 0 14px rgba(255,255,255,.22)) drop-shadow(0 0 30px rgba(255,255,255,.12));
+  opacity:.9;
+  mix-blend-mode:screen;
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,transparent 42px,
+    rgba(255,255,255,.035) 78px,
+    rgba(255,255,255,.09) 118px,
+    rgba(255,255,255,.18) 158px,
+    rgba(255,255,255,.3) 198px,
+    rgba(255,255,255,.44) 238px,
+    rgba(255,255,255,.52) 258px,
+    rgba(255,255,255,.44) 278px,
+    rgba(255,255,255,.3) 318px,
+    rgba(255,255,255,.18) 358px,
+    rgba(255,255,255,.09) 398px,
+    rgba(255,255,255,.035) 438px,
+    transparent 485.6px);
+  background-size:485.6px 100%;
+  filter:blur(8px) drop-shadow(0 0 16px rgba(255,255,255,.28)) drop-shadow(0 0 32px rgba(255,255,255,.16));
+  opacity:.86;
+  mix-blend-mode:screen;
+}
