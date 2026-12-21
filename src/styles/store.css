@@ -947,3 +947,35 @@ body.light .store-checkout::after{
     transparent 440px);
   filter:drop-shadow(0 0 3px rgba(173,139,87,.16));
 }
+
+/* Aurora prism scan — visual-only palette refresh; preserve the original scan animation and shared phase. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 190px,
+    rgba(92,255,226,.018) 201px,
+    rgba(69,231,218,.16) 211px,
+    rgba(196,255,250,.92) 218px,
+    rgba(119,170,255,.62) 225px,
+    rgba(188,139,255,.32) 233px,
+    rgba(92,255,226,.09) 243px,
+    transparent 256px,
+    transparent 440px);
+  filter:drop-shadow(0 0 4px rgba(75,231,220,.28)) drop-shadow(0 0 10px rgba(133,126,255,.12));
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 190px,
+    rgba(26,153,145,.018) 201px,
+    rgba(34,171,165,.13) 211px,
+    rgba(255,255,255,.96) 218px,
+    rgba(91,139,211,.42) 225px,
+    rgba(145,105,205,.22) 233px,
+    rgba(26,153,145,.07) 243px,
+    transparent 256px,
+    transparent 440px);
+  filter:drop-shadow(0 0 4px rgba(38,161,154,.18)) drop-shadow(0 0 9px rgba(111,105,190,.09));
+}
