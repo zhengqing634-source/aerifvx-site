@@ -285,6 +285,55 @@ export default function GameStoreAdmin() {
     if (session?.access_token) loadOrders(session)
   }, [])
 
+  if (merchantSession?.access_token) {
+    const active = !!maintenance?.active
+    const latest = maintenance?.latest_payment
+    return (
+      <section className="section"><div className="container" style={{maxWidth:900}}>
+        <span className="index-no">AERIFVX / MERCHANT ADMIN ACCESS</span>
+        <h1 className="display-m">商家订单管理</h1>
+        <p className="muted">当前账号：{merchantProfile?.username || merchantProfile?.email || '商家'} · 仅显示本商家订单。</p>
+        <div className="store-account">
+          <div className="auth-actions">
+            <button className="btn btn--ghost" disabled={busy} onClick={() => loadMerchantAccount()}>刷新</button>
+            <button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_merchant_session'); setMerchantSession(null); setMerchantProfile(null); setMerchantOrders([]); setMaintenance(null); setNotice('已退出商家账号。') }}>退出登录</button>
+          </div>
+          <h3>{merchantProfile?.store_name || '商家平台'}</h3>
+          <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
+            <strong>{active ? '服务器运行中' : '账号服务器欠费，请前往交费激活'}</strong>
+            <p>维护费用：¥2.50 / 24小时</p>
+            <p>{maintenance?.server_expires_at ? '服务到期时间：' + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
+          </div>
+          {!active && <div className="merchant-manage-block">
+            <h3>缴纳服务器维护费</h3>
+            <p className="store-note">请支付 ¥2.50，并填写支付工具订单号。开发商核实真实到账、审核通过后，服务器自动恢复24小时。</p>
+            <div className="merchant-qr-grid">
+              <div><strong>开发商微信收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png" alt="开发商微信收款码" style={{width:'100%',maxWidth:220}} /></div>
+              <div><strong>开发商支付宝收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg" alt="开发商支付宝收款码" style={{width:'100%',maxWidth:220}} /></div>
+            </div>
+            {latest?.status === 'pending' ? <p className="store-message">维护费申请审核中，请勿重复提交。</p> : <>
+              <label className="store-label">付款方式</label>
+              <select className="store-input" value={maintenanceMethod} onChange={e=>setMaintenanceMethod(e.target.value)}><option value="wechat">微信支付</option><option value="alipay">支付宝</option></select>
+              <label className="store-label">支付工具订单号</label>
+              <input className="store-input" value={maintenanceReference} onChange={e=>setMaintenanceReference(e.target.value)} placeholder="填写微信 / 支付宝交易订单号" />
+              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥2.50）</button>
+            </>}
+            {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
+          </div>}
+          <h3 style={{marginTop:'2rem'}}>本商家订单</h3>
+          {active ? (merchantOrders.length ? merchantOrders.map(order => <article key={order.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.4rem'}}>
+            <strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong>
+            <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
+            <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
+            <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
+            <small>创建：{new Date(order.created_at).toLocaleString()}</small>
+          </article>) : <p className="muted">暂无本店订单。</p>) : <p className="store-note">服务器欠费期间暂停接单，缴费审核通过后恢复。</p>}
+        </div>
+        {notice && <p className="store-message" role="status">{notice}</p>}
+      </div></section>
+    )
+  }
+
   return (
     <section className="section">
       <div className="container" style={{ maxWidth: 900 }}>
