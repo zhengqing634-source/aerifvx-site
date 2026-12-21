@@ -753,3 +753,71 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   .aerifvx-atmosphere{display:none!important}
   .aerifvx-falling-leaf,.aerifvx-falling-note{animation:none!important}
 }
+
+
+/* Dense seasonal atmosphere: varied leaf silhouettes/colors and multicolor banknotes. */
+.aerifvx-falling-leaf{
+  width:14px;height:22px;
+  filter:drop-shadow(0 2px 4px rgba(25,35,20,.2));
+}
+.aerifvx-falling-leaf--maple{
+  border-radius:48% 8% 48% 8%;
+  clip-path:polygon(50% 0%,61% 22%,91% 9%,80% 39%,100% 51%,73% 62%,82% 94%,52% 78%,25% 100%,29% 68%,0 58%,22% 39%,11% 13%,42% 25%);
+  background:linear-gradient(145deg,#ffdf70 0%,#f28a32 48%,#b93627 100%);
+  border:0;
+}
+.aerifvx-falling-leaf--ginkgo{
+  width:17px;height:19px;border-radius:90% 90% 12% 12%;
+  clip-path:polygon(50% 100%,42% 72%,8% 56%,0 30%,14% 8%,31% 20%,50% 0,69% 20%,86% 8%,100% 30%,92% 56%,58% 72%);
+  background:linear-gradient(145deg,#fff0a0,#e6b83e 58%,#c88a28);
+  border:0;
+}
+.aerifvx-falling-leaf--oak{
+  width:13px;height:24px;border-radius:45% 45% 48% 48%;
+  clip-path:polygon(50% 0,66% 13%,82% 10%,78% 28%,100% 39%,80% 52%,90% 70%,62% 72%,50% 100%,38% 72%,10% 70%,20% 52%,0 39%,22% 28%,18% 10%,34% 13%);
+  background:linear-gradient(135deg,#b7cb58,#6c9b42 58%,#426d3d);
+  border:0;
+}
+.aerifvx-falling-leaf--willow{
+  width:8px;height:26px;border-radius:100% 0 100% 0;
+  background:linear-gradient(150deg,#d7e9a0,#85b56a 55%,#527e4c);
+}
+.aerifvx-falling-leaf--round{
+  width:17px;height:17px;border-radius:100% 0 100% 0;
+  background:linear-gradient(135deg,#f3c3a0,#d87558 55%,#a84d46);
+}
+.aerifvx-falling-leaf--maple::after,
+.aerifvx-falling-leaf--ginkgo::after{display:none}
+.aerifvx-falling-note{
+  width:56px;height:30px;
+  box-shadow:0 4px 13px rgba(0,0,0,.2),inset 0 0 0 2px rgba(255,255,255,.22);
+}
+.aerifvx-falling-note--jade{
+  background:linear-gradient(135deg,#e3e9b0,#91b77b 50%,#d7e2a1);
+  border-color:rgba(88,125,76,.78);
+}
+.aerifvx-falling-note--blue{
+  background:linear-gradient(135deg,#d8e9f5,#75a9cf 50%,#c4dff0);
+  border-color:rgba(67,112,157,.78);
+}
+.aerifvx-falling-note--rose{
+  background:linear-gradient(135deg,#f3d4c7,#d99487 50%,#f0c9b8);
+  border-color:rgba(151,83,77,.75);
+}
+.aerifvx-falling-note--gold{
+  background:linear-gradient(135deg,#fff0b5,#d9ad4f 50%,#f6df91);
+  border-color:rgba(155,116,43,.78);
+}
+.aerifvx-falling-note--mint{
+  background:linear-gradient(135deg,#d3eee0,#78b9a1 50%,#c0e4d4);
+  border-color:rgba(65,127,105,.78);
+}
+.aerifvx-falling-note--blue .aerifvx-note-seal{color:#345f87;border-color:#547fa5}
+.aerifvx-falling-note--rose .aerifvx-note-seal{color:#914f4c;border-color:#b36f69}
+.aerifvx-falling-note--gold .aerifvx-note-seal{color:#8b6829;border-color:#b28b43}
+.aerifvx-falling-note--mint .aerifvx-note-seal{color:#39745e;border-color:#5b9b80}
+@media(max-width:800px){
+  .aerifvx-falling-leaf{width:12px;height:19px}
+  .aerifvx-falling-leaf--ginkgo,.aerifvx-falling-leaf--round{width:14px;height:15px}
+  .aerifvx-falling-note{width:46px;height:25px}
+}
