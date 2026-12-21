@@ -94,7 +94,7 @@
     background-repeat: no-repeat !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
+    -webkit-text-fill-/* Keep currentColor inherited for reliable color-mix interpolation. */
     color: transparent !important;
   }
 
