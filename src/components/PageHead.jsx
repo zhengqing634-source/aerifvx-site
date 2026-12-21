@@ -6,7 +6,7 @@ import Reveal from './Reveal'
 /**
  * 内页统一页头（含面包屑 / 装饰粒子层）
  */
-export default function PageHead({ eyebrow, title, lede, crumbs = [] }) {
+export default function PageHead({ eyebrow, title, lede, crumbs = [], titleAction = null }) {
   return (
     <section className="page-head">
       <div className="aurora aurora--a" />
@@ -29,7 +29,10 @@ export default function PageHead({ eyebrow, title, lede, crumbs = [] }) {
           </Reveal>
         )}
         <Reveal delay={0.12}>
-          <h1 className="display-l">{title}</h1>
+          <div className="page-head-title-row">
+            <h1 className="display-l">{title}</h1>
+            {titleAction && <div className="page-head-title-action">{titleAction}</div>}
+          </div>
         </Reveal>
         {lede && (
           <Reveal delay={0.2}>
