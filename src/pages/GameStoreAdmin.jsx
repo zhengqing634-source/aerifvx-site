@@ -17,6 +17,10 @@ export default function GameStoreAdmin() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [expiryDates, setExpiryDates] = useState({})
+  const [activationProjects, setActivationProjects] = useState([])
+  const [projectForm, setProjectForm] = useState({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
+  const [newProjectKey, setNewProjectKey] = useState('')
+
 
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
@@ -28,6 +32,54 @@ export default function GameStoreAdmin() {
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || '管理员请求失败')
     return data
+  }
+
+
+  async function loadActivationProjects(activeSession = session) {
+    const data = await callAdmin({ action: 'list_activation_projects' }, activeSession)
+    setActivationProjects(data.projects || [])
+  }
+
+  async function createActivationProject() {
+    setBusy(true); setNotice(''); setNewProjectKey('')
+    try {
+      const config = JSON.parse(projectForm.public_config || '{}')
+      if (!projectForm.project_code.trim() || !projectForm.game.trim()) throw new Error('请填写项目代码和对应游戏。')
+      const data = await callAdmin({
+        action: 'create_activation_project',
+        project_code: projectForm.project_code.trim().toLowerCase(),
+        game: projectForm.game.trim(),
+        adapter_type: projectForm.adapter_type,
+        public_config: config
+      })
+      setNewProjectKey(data.project_key || '')
+      setProjectForm({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
+      await loadActivationProjects()
+      setNotice('激活项目已创建。项目访问密钥只显示这一次，请立即复制并安全保存。')
+    } catch (error) { setNotice(error.message || '创建激活项目失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function setProjectEnabled(project, enabled) {
+    if (!window.confirm(`确定${enabled ? '启用' : '停用'}项目 ${project.project_code}？`)) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'set_activation_project', project_id: project.id, enabled })
+      await loadActivationProjects()
+      setNotice(`项目已${enabled ? '启用' : '停用'}。`)
+    } catch (error) { setNotice(error.message || '项目状态更新失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function rotateProjectKey(project) {
+    if (!window.confirm(`确定为 ${project.project_code} 重新生成访问密钥？旧密钥将立即失效。`)) return
+    setBusy(true); setNotice(''); setNewProjectKey('')
+    try {
+      const data = await callAdmin({ action: 'rotate_activation_project_key', project_id: project.id })
+      setNewProjectKey(data.project_key || '')
+      setNotice('项目密钥已轮换。请立即复制新密钥，旧密钥已失效。')
+    } catch (error) { setNotice(error.message || '密钥轮换失败。') }
+    finally { setBusy(false) }
   }
 
   async function register() {
@@ -222,6 +274,35 @@ export default function GameStoreAdmin() {
                 ) : <div className="admin-review-result">等待用户提交支付工具订单号</div>}
               </article>
             )) : <p className="muted">当前没有待核验订单。</p>}
+
+
+            <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
+            <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
+            <div className="activation-project-form">
+              <label className="store-label">项目代码（唯一标识，如 delta-client）</label>
+              <input className="store-input" value={projectForm.project_code} onChange={event => setProjectForm(item => ({ ...item, project_code: event.target.value }))} placeholder="delta-client" />
+              <label className="store-label">对应游戏 / 项目名称</label>
+              <input className="store-input" value={projectForm.game} onChange={event => setProjectForm(item => ({ ...item, game: event.target.value }))} placeholder="三角洲行动" />
+              <label className="store-label">适配器类型</label>
+              <select className="store-input" value={projectForm.adapter_type} onChange={event => setProjectForm(item => ({ ...item, adapter_type: event.target.value }))}>
+                <option value="license_only">仅授权验证（当前可用）</option>
+                <option value="external_adapter">外部激活适配器（预留）</option>
+              </select>
+              <label className="store-label">公开配置 JSON</label>
+              <textarea className="store-input activation-config-input" value={projectForm.public_config} onChange={event => setProjectForm(item => ({ ...item, public_config: event.target.value }))} spellCheck="false" />
+              <button className="btn btn--primary" disabled={busy || !projectForm.project_code.trim() || !projectForm.game.trim()} onClick={createActivationProject}>创建激活项目并生成密钥</button>
+            </div>
+            {newProjectKey && <div className="activation-key-panel"><strong>请立即复制并保存项目访问密钥（仅显示一次）</strong><code>{newProjectKey}</code><button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(newProjectKey); setNotice('已请求复制项目密钥。') }}>复制密钥</button></div>}
+            {activationProjects.length ? activationProjects.map(project => (
+              <article className="activation-project-row" key={project.id}>
+                <div><strong>{project.game} · {project.project_code}</strong><small>适配器：{project.adapter_type} · 创建：{new Date(project.created_at).toLocaleString()}</small><small>公开配置：{JSON.stringify(project.public_config || {})}</small></div>
+                <span className={project.enabled ? 'activation-enabled' : 'activation-disabled'}>{project.enabled ? '已启用' : '未启用'}</span>
+                <div className="activation-project-actions">
+                  <button className="btn btn--ghost" disabled={busy} onClick={() => setProjectEnabled(project, !project.enabled)}>{project.enabled ? '停用项目' : '启用项目'}</button>
+                  <button className="btn btn--ghost" disabled={busy} onClick={() => rotateProjectKey(project)}>轮换密钥</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无激活项目。创建后将在此处管理。</p>}
 
             <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
