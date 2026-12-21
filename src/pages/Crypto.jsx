@@ -137,7 +137,7 @@ export default function Crypto() {
           <div className="biz-grid">
             {shownProjects.map((p, i) => (
               <Reveal key={p.slug} delay={0.1 * i}>
-                <GlowCard style={{ height: '100%' }}>
+                <GlowCard className={p.slug === 'lit' || p.slug === 'minc' ? 'crypto-featured-project' : 'crypto-project-card'} style={{ height: '100%' }}>
                   <Link to={`/crypto/${p.slug}`} className="biz-card" style={{ height: '100%' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <div
