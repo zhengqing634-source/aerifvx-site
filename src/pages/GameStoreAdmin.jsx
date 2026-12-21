@@ -10,6 +10,12 @@ export default function GameStoreAdmin() {
   const [username, setUsername] = useState(ADMIN_USERNAME)
   const [password, setPassword] = useState('')
   const [merchantSession, setMerchantSession] = useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
+  const [merchantProfile, setMerchantProfile] = useState(null)
+  const [merchantOrders, setMerchantOrders] = useState([])
+  const [maintenance, setMaintenance] = useState(null)
+  const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
+  const [maintenanceReference, setMaintenanceReference] = useState('')
+  const [maintenancePayments, setMaintenancePayments] = useState([])
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
@@ -36,6 +42,40 @@ export default function GameStoreAdmin() {
     return data
   }
 
+
+  async function callMerchant(payload, activeSession = merchantSession) {
+    if (!activeSession?.access_token) throw new Error('请先登录商家账号。')
+    const response = await fetch(SUPABASE_URL + '/functions/v1/merchant-portal', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + activeSession.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '商家请求失败')
+    return data
+  }
+
+  async function loadMerchantAccount(activeSession = merchantSession) {
+    const profileData = await callMerchant({ action: 'profile' }, activeSession)
+    const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
+    setMerchantProfile(profileData.merchant)
+    setMaintenance(maintenanceData.maintenance)
+    if (maintenanceData.maintenance.active) {
+      const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
+      setMerchantOrders(orderData.orders || [])
+    } else setMerchantOrders([])
+  }
+
+  async function submitMaintenancePayment() {
+    setBusy(true); setNotice('')
+    try {
+      await callMerchant({ action: 'submit_maintenance_payment', payment_method: maintenanceMethod, payment_reference: maintenanceReference })
+      setMaintenanceReference('')
+      await loadMerchantAccount()
+      setNotice('维护费申请已提交，等待开发商核验真实到账。')
+    } catch (error) { setNotice(error.message || '提交失败。') }
+    finally { setBusy(false) }
+  }
 
   async function loadActivationProjects(activeSession = session) {
     const data = await callAdmin({ action: 'list_activation_projects' }, activeSession)
