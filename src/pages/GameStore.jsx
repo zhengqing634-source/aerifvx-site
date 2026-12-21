@@ -139,10 +139,12 @@ export default function GameStore() {
   }
 
   useEffect(() => {
-    if (!currentOrder?.id || currentOrder.payment_review_status !== 'pending') return
-    const timer = setInterval(() => { refreshOrder() }, 8000)
+    if (!currentOrder?.id) return
+    const shouldWatch = currentOrder.payment_review_status === 'pending' || (currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active')
+    if (!shouldWatch) return
+    const timer = setInterval(() => { refreshOrder() }, currentOrder.payment_review_status === 'pending' ? 8000 : 20000)
     return () => clearInterval(timer)
-  }, [currentOrder?.id, currentOrder?.payment_review_status])
+  }, [currentOrder?.id, currentOrder?.payment_review_status, currentOrder?.payment_status, currentOrder?.license?.status])
 
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
@@ -154,6 +156,7 @@ export default function GameStore() {
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   return <>
+    <div className="store-admin-entry-wrap"><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a></div>
     <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} />
     <section className="section"><div className="container">
       <div className="store-intro">
@@ -205,8 +208,8 @@ export default function GameStore() {
           <p className="store-note">邮箱仅用于订单联系，不需要创建账户或设置密码。订单查询凭证保存在当前设备。静态收款码不支持网站自动到账通知，必须核实真实到账后才能发卡。</p>
           {currentOrder && <button type="button" className="btn btn--primary store-buy" onClick={() => setShowPaymentModal(true)}>打开订单支付窗口</button>}
           {currentOrder && <div className="order-list">
-            <strong>最近订单：{currentOrder.payment_review_status === 'pending' ? '审核中' : currentOrder.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : currentOrder.payment_status === 'paid' ? '审核通过 / 已发卡' : '等待确认付款'}</strong>
-            {currentOrder.license && <div className="license-row"><span>{currentOrder.license.game} · {currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status}</span><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
+            <strong>最近订单：{currentOrder.license?.status === 'revoked' ? '被撤销授权' : currentOrder.payment_review_status === 'pending' ? '审核中' : currentOrder.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : currentOrder.payment_status === 'paid' ? '审核通过 / 已发卡' : '等待确认付款'}</strong>
+            {currentOrder.license && <div className={`license-row${currentOrder.license.status === 'revoked' ? ' license-revoked' : ''}`}><strong>{currentOrder.license.status === 'revoked' ? '被撤销授权' : currentOrder.license.game + ' · ' + (currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status)}</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
             <div className="auth-actions">
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={refreshOrder}>查询订单 / 授权</button>
               <button type="button" className="btn btn--ghost" onClick={clearOrder}>清除本机订单记录</button>
@@ -242,7 +245,13 @@ export default function GameStore() {
           <span>游戏 / 套餐</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong>
           <span>联系邮箱</span><strong>{currentOrder.email}</strong>
         </div>
-        {currentOrder.payment_review_status === 'pending' ? (
+        {currentOrder.license?.status === 'revoked' ? (
+          <div className="store-review-state is-rejected" key="revoked">
+            <div className="review-reject-mark">×</div>
+            <strong>被撤销授权</strong>
+            <p>该订单对应的授权已由 AeRifvX 管理员撤销，当前授权不可继续使用。</p>
+          </div>
+        ) : currentOrder.payment_review_status === 'pending' ? (
           <div className="store-review-state is-pending" key="pending">
             <div className="review-orbit"><span></span><i></i><b></b></div>
             <strong>付款审核中</strong>
