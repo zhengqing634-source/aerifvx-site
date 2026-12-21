@@ -1264,3 +1264,205 @@ body.light .store-checkout::after{
     animation:storeIonParticle .66s ease-out var(--particle-delay,0ms) both!important;
   }
 }
+
+
+/* 2026-12-22 visual correction: translucent white scan beams, 3x beam width,
+   phase-continuous checkout sweep, and independent plane/ion overlays. */
+
+/* Product and checkout cards: broaden the original luminous band to ~3x,
+   changing only its color/width while leaving the existing scan timing intact. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 130px,
+    rgba(255,255,255,.035) 165px,
+    rgba(255,255,255,.12) 205px,
+    rgba(255,255,255,.28) 255px,
+    rgba(255,255,255,.48) 300px,
+    rgba(255,255,255,.3) 345px,
+    rgba(255,255,255,.12) 390px,
+    rgba(255,255,255,.035) 430px,
+    transparent 465px,
+    transparent 660px);
+  filter:drop-shadow(0 0 7px rgba(255,255,255,.2)) drop-shadow(0 0 18px rgba(255,255,255,.1));
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 130px,
+    rgba(255,255,255,.04) 165px,
+    rgba(255,255,255,.18) 205px,
+    rgba(255,255,255,.42) 255px,
+    rgba(255,255,255,.68) 300px,
+    rgba(255,255,255,.44) 345px,
+    rgba(255,255,255,.18) 390px,
+    rgba(255,255,255,.04) 430px,
+    transparent 465px,
+    transparent 660px);
+  filter:drop-shadow(0 0 7px rgba(255,255,255,.24)) drop-shadow(0 0 16px rgba(255,255,255,.12));
+}
+
+/* The create-payment-order card uses a repeating 760px track. Moving exactly
+   one full repeat per cycle makes the linear sweep seamless at the loop point. */
+.store-create-order::after{
+  background-image:
+    repeating-linear-gradient(112deg,
+      transparent 0,
+      transparent 205px,
+      rgba(255,255,255,.035) 230px,
+      rgba(255,255,255,.12) 270px,
+      rgba(255,255,255,.32) 315px,
+      rgba(255,255,255,.58) 360px,
+      rgba(255,255,255,.32) 405px,
+      rgba(255,255,255,.12) 450px,
+      rgba(255,255,255,.035) 490px,
+      transparent 535px,
+      transparent 760px),
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.09),transparent 42%);
+  background-size:760px 100%,100% 100%;
+  background-position:0 0,0 0;
+  animation:storeCreateOrderWhiteSweep 4.6s linear infinite,storeOrderCardEdge 3.4s ease-in-out infinite;
+  opacity:.78;
+  mix-blend-mode:screen;
+}
+@keyframes storeCreateOrderWhiteSweep{
+  from{background-position:0 0,0 0}
+  to{background-position:-760px 0,0 0}
+}
+body.light .store-create-order::after{
+  opacity:.62;
+  mix-blend-mode:normal;
+  background-image:
+    repeating-linear-gradient(112deg,
+      transparent 0,
+      transparent 205px,
+      rgba(255,255,255,.05) 230px,
+      rgba(255,255,255,.18) 270px,
+      rgba(255,255,255,.48) 315px,
+      rgba(255,255,255,.78) 360px,
+      rgba(255,255,255,.48) 405px,
+      rgba(255,255,255,.18) 450px,
+      rgba(255,255,255,.05) 490px,
+      transparent 535px,
+      transparent 760px),
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.12),transparent 42%);
+}
+
+/* A real, separate paper-plane graphic flies into the payment card.
+   It is not clipped by the scrollable modal and does not rely on an emoji glyph. */
+.store-paper-plane-flight{
+  position:fixed;
+  z-index:10002;
+  left:50%;
+  top:50%;
+  width:76px;
+  height:54px;
+  margin-left:35px;
+  margin-top:-145px;
+  pointer-events:none;
+  opacity:0;
+  filter:drop-shadow(0 0 8px rgba(255,255,255,.85)) drop-shadow(0 0 20px rgba(198,224,255,.42));
+  animation:storePlaneFlightAcross 1.42s cubic-bezier(.16,.82,.24,1) .08s both;
+}
+.store-paper-plane-flight span{
+  position:absolute;
+  inset:7px 9px 8px 8px;
+  display:block;
+  clip-path:polygon(0 35%,100% 0,62% 100%,47% 59%);
+  background:linear-gradient(145deg,#fff 0%,#f4f7ff 48%,#b8c9df 100%);
+  transform:rotate(-8deg);
+}
+.store-paper-plane-flight::after{
+  content:"";
+  position:absolute;
+  width:112px;
+  height:3px;
+  left:-100px;
+  top:27px;
+  border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),rgba(255,255,255,.82));
+  transform:rotate(-15deg);
+  transform-origin:right center;
+  filter:blur(.35px);
+}
+@keyframes storePlaneFlightAcross{
+  0%{opacity:0;transform:translate3d(205px,-185px,0) rotate(24deg) scale(.42)}
+  16%{opacity:1}
+  62%{opacity:1;transform:translate3d(65px,-70px,0) rotate(2deg) scale(1.08)}
+  86%{opacity:.95;transform:translate3d(-10px,4px,0) rotate(-9deg) scale(.92)}
+  100%{opacity:0;transform:translate3d(-34px,28px,0) rotate(-15deg) scale(.72)}
+}
+
+/* Stronger ion explosion: bright core flash, expanding ring, and 32 radial sparks.
+   Keep the particle layer visible longer than the dialog/backdrop dissolve. */
+.store-modal-backdrop .store-ion-burst{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw;
+  height:100dvh;
+  z-index:10003!important;
+  overflow:visible!important;
+  pointer-events:none!important;
+  contain:none!important;
+}
+.store-modal-backdrop .store-ion-burst::before{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:18px;
+  height:18px;
+  border:2px solid rgba(255,255,255,.95);
+  border-radius:50%;
+  box-shadow:0 0 18px rgba(255,255,255,.9),0 0 42px rgba(184,214,255,.55),inset 0 0 12px rgba(255,255,255,.6);
+  transform:translate(-50%,-50%) scale(.1);
+  animation:storeIonCoreRing .78s cubic-bezier(.08,.72,.16,1) both;
+}
+.store-modal-backdrop .store-ion-burst i{
+  left:50%!important;
+  top:50%!important;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,rgba(255,255,255,.98) 26%,rgba(210,229,255,.88) 52%,rgba(154,190,235,.15) 78%,transparent 100%);
+  box-shadow:0 0 12px rgba(255,255,255,.95),0 0 28px rgba(174,211,255,.55);
+  animation:storeIonParticle .82s cubic-bezier(.08,.76,.18,1) var(--particle-delay,0ms) both!important;
+  will-change:transform,opacity;
+}
+.store-modal-backdrop .store-ion-burst i:nth-child(3n){
+  width:4px;height:4px;
+  box-shadow:0 0 9px rgba(255,255,255,.98),0 0 20px rgba(190,218,255,.8);
+}
+.store-modal-backdrop .store-ion-burst i:nth-child(4n){
+  width:11px;height:11px;
+  box-shadow:0 0 16px rgba(255,255,255,1),0 0 34px rgba(176,211,255,.72);
+}
+@keyframes storeIonParticle{
+  0%{opacity:0;transform:rotate(var(--particle-angle)) translateX(3px) scale(.12)}
+  10%{opacity:1}
+  66%{opacity:.96}
+  100%{opacity:0;transform:rotate(var(--particle-angle)) translateX(var(--particle-distance)) scale(.015)}
+}
+@keyframes storeIonCoreRing{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}
+  14%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(15)}
+}
+.store-modal-backdrop.is-dismissing{
+  animation:storeBackdropIonFade .98s ease .08s both!important;
+}
+.store-payment-modal.is-dismissing{
+  animation:storeCardIonDissolve .72s cubic-bezier(.4,0,.8,.35) both!important;
+}
+@keyframes storeBackdropIonFade{
+  0%,22%{opacity:1;backdrop-filter:blur(10px)}
+  100%{opacity:0;backdrop-filter:blur(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-paper-plane-flight{animation:storePlaneFlightAcross 1.42s ease-out .08s both!important}
+  .store-modal-backdrop .store-ion-burst i{animation:storeIonParticle .82s ease-out var(--particle-delay,0ms) both!important}
+  .store-modal-backdrop .store-ion-burst::before{animation:storeIonCoreRing .78s ease-out both!important}
+  .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
+}
