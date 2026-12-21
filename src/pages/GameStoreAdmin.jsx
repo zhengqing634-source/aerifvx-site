@@ -157,16 +157,30 @@ export default function GameStoreAdmin() {
     setBusy(true)
     setNotice('')
     try {
+      if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少8位密码。')
+      if (username.trim() !== ADMIN_USERNAME) {
+        const merchantResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: username.trim().toLowerCase() + '@merchant.aerifvx.com', password })
+        })
+        const merchantData = await merchantResponse.json()
+        if (!merchantResponse.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确，请使用已注册的商家账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
+        setMerchantSession(merchantData)
+        setPassword('')
+        await loadMerchantAccount(merchantData)
+        setNotice('商家登录成功，仅显示本商家订单。')
+        return
+      }
       const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: ADMIN_EMAIL, password })
       })
       const data = await response.json()
-      if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。首次使用请点击“首次注册管理员”，注册并完成邮箱验证后再登录。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
-      if (data.user?.email?.toLowerCase() !== 'zhengqing634@gmail.com' || !data.user?.email_confirmed_at) {
-        throw new Error('此页面仅允许已验证的 zhengqing634@gmail.com 管理员账户登录。')
-      }
+      if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
+      if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) throw new Error('管理员身份验证失败。')
       localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
       setSession(data)
       setPassword('')
