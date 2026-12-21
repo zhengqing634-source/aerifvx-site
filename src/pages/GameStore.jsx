@@ -36,6 +36,7 @@ export default function GameStore() {
   const [message, setMessage] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [confirmFlip, setConfirmFlip] = useState(false)
   const [currentOrder, setCurrentOrder] = useState(() => {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
@@ -163,6 +164,21 @@ export default function GameStore() {
     setMessage('本设备的订单查询凭证已清除。')
   }
 
+  function triggerCardFeedback(target) {
+    const grid = target.closest('.store-grid')
+    if (!grid) return
+    grid.querySelectorAll('.store-plan').forEach(card => {
+      card.classList.remove('is-selecting', 'is-deselecting')
+      if (card === target) {
+        void card.offsetWidth
+        card.classList.add('is-selecting')
+      } else if (card.classList.contains('selected')) {
+        card.classList.add('is-deselecting')
+        window.setTimeout(() => card.classList.remove('is-deselecting'), 620)
+      }
+    })
+  }
+
   function quickLogout() {
     localStorage.removeItem('aerifvx_merchant_session')
     localStorage.removeItem('aerifvx_store_session')
@@ -187,14 +203,14 @@ export default function GameStore() {
         <small className="store-filter-count">显示 {visibleProducts.length} 个方案</small>
       </div>
       <div className="store-grid">
-        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id && !customSelected ? ' selected' : ''}`} onClick={() => { setCustomSelected(false); setProductId(item.id) }}>
+        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={`store-plan${productId === item.id && !customSelected ? ' selected' : ''}`} onClick={event => { triggerCardFeedback(event.currentTarget); setCustomSelected(false); setProductId(item.id) }}>
           <span className="plan-index">0{index + 1} / {item.game}</span><h3>{item.name}</h3>
           <div className="plan-price">¥{item.price.toFixed(2)}<small> / {item.duration}</small></div>
           <p>{item.expiryType === 'fixed' ? '按购买时间自动计算有效期' : '按该赛季 / 版本实际结束日期到期'}</p>
           <div className="plan-games"><span>{item.game}</span></div>
           <span className="plan-select">{productId === item.id ? '已选择方案 ✓' : '选择此方案 →'}</span>
         </button>)}
-        <button type="button" className={`store-plan store-custom-plan${customSelected ? ' selected' : ''}`} aria-label="选择专属定制服务" aria-pressed={customSelected} onClick={() => { setCustomSelected(true); setProductId(null) }}>
+        <button type="button" className={`store-plan store-custom-plan${customSelected ? ' selected' : ''}`} aria-label="选择专属定制服务" aria-pressed={customSelected} onClick={event => { triggerCardFeedback(event.currentTarget); setCustomSelected(true); setProductId(null) }}>
           <span className="plan-index">定制服务 / CUSTOM</span><h3>专属定制</h3>
           <div className="plan-price">¥268<small> 起</small></div>
           <p>根据需求沟通报价，暂不在此页面直接创建发卡订单。</p>
@@ -248,8 +264,9 @@ export default function GameStore() {
       {message && <div className="store-message" role="status">{message}</div>}
     </div></section>
     {showPaymentModal && currentOrder && <div className="store-modal-backdrop" role="presentation" onClick={() => setShowPaymentModal(false)}>
-      <section className="store-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
+      <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={() => setShowPaymentModal(false)}>×</button>
+        <div className="store-paper-plane" aria-hidden="true">✈</div>
         <span className="index-no">— SECURE CHECKOUT</span>
         <h2 id="store-payment-title" className="display-s">订单支付</h2>
         <p className="muted">请使用{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}扫描下方收款码完成付款。</p>
@@ -300,7 +317,7 @@ export default function GameStore() {
             <p>付款完成后，请在{currentOrder.payment_method === 'alipay' ? '支付宝' : '微信'}账单详情中复制对应的交易订单号，提交后由 AeRifvX 管理员审核。</p>
             <label htmlFor="store-payment-reference">支付工具订单号</label>
             <input id="store-payment-reference" className="store-input" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder="粘贴微信 / 支付宝交易订单号" autoComplete="off" maxLength={100} />
-            <button type="button" className="btn btn--primary store-reference-confirm" disabled={referenceBusy || !paymentReference.trim()} onClick={confirmPayment}>
+            <button type="button" className="btn btn--primary store-reference-confirm" disabled={referenceBusy || !paymentReference.trim()} onClick={() => { setConfirmFlip(true); window.setTimeout(() => setConfirmFlip(false), 950); confirmPayment() }}>
               {referenceBusy ? '正在提交…' : '确认付款并提交审核'}
             </button>
           </div>
