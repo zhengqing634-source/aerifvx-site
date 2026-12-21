@@ -979,3 +979,159 @@ body.light .store-checkout::after{
     transparent 440px);
   filter:drop-shadow(0 0 4px rgba(38,161,154,.18)) drop-shadow(0 0 9px rgba(111,105,190,.09));
 }
+
+
+/* User-side order reveal: paper plane arrival, 3D unfold, then staggered detail reveal.
+   The modal only animates on mount; existing payment requests and status polling are unchanged. */
+.store-modal-backdrop{
+  animation:storeBackdropReveal .48s ease both;
+}
+.store-payment-modal{
+  transform-origin:50% 12%;
+  transform-style:preserve-3d;
+  backface-visibility:visible;
+  animation:storeOrderUnfold .92s cubic-bezier(.16,1,.3,1) both;
+  box-shadow:0 34px 100px rgba(0,0,0,.42),0 0 0 1px rgba(225,184,111,.24),0 0 42px rgba(220,157,76,.13);
+}
+.store-paper-plane{
+  position:absolute;
+  z-index:4;
+  top:18px;
+  right:22px;
+  width:54px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+  color:#f6c978;
+  font-size:27px;
+  filter:drop-shadow(0 0 7px rgba(255,190,93,.72));
+  animation:storePlaneArrival 1.05s cubic-bezier(.16,1,.3,1) both;
+}
+.store-paper-plane::after{
+  content:"";
+  position:absolute;
+  width:62px;
+  height:2px;
+  right:28px;
+  top:22px;
+  border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(255,198,112,.75),rgba(255,240,205,.9));
+  transform:rotate(-16deg);
+  transform-origin:right center;
+  animation:storePlaneTrail .72s ease-out both;
+}
+.store-order-details,
+.store-order-detail-item,
+.store-modal-amount,
+.store-modal-qr-wrap,
+.store-qr-download,
+.store-qr-download-hint,
+.store-modal-payee,
+.store-modal-actions,
+.store-modal-query{
+  animation:storeOrderDetailReveal .62s cubic-bezier(.22,1,.36,1) both;
+}
+.store-modal-amount{animation-delay:.24s}
+.store-modal-methods{animation:storeOrderDetailReveal .62s ease .3s both}
+.store-modal-qr-wrap{animation-delay:.36s}
+.store-qr-download,.store-qr-download-hint{animation-delay:.44s}
+.store-modal-payee{animation-delay:.5s}
+.store-order-details{animation-delay:.56s}
+.store-order-detail-item{animation-delay:.68s}
+.store-review-state.store-order-detail-item,
+.store-reference-submit.store-order-detail-item{animation-delay:.76s}
+.store-modal-actions{animation-delay:.84s}
+.store-modal-query{animation-delay:.9s}
+.store-payment-modal.is-confirming .store-reference-submit{
+  animation:storeConfirmCardFlip .9s cubic-bezier(.2,.8,.2,1) both;
+  transform-style:preserve-3d;
+}
+@keyframes storeBackdropReveal{
+  from{opacity:0;backdrop-filter:blur(0)}
+  to{opacity:1;backdrop-filter:blur(10px)}
+}
+@keyframes storeOrderUnfold{
+  0%{opacity:0;transform:perspective(1200px) translate3d(0,34px,0) rotateX(-16deg) rotateY(5deg) scale(.88);clip-path:inset(0 0 82% 0 round 22px)}
+  48%{opacity:1;clip-path:inset(0 0 8% 0 round 22px)}
+  72%{transform:perspective(1200px) translate3d(0,-4px,0) rotateX(2deg) rotateY(-1deg) scale(1.012);clip-path:inset(0 round 22px)}
+  100%{opacity:1;transform:perspective(1200px) translate3d(0,0,0) rotateX(0) rotateY(0) scale(1);clip-path:inset(0 round 22px)}
+}
+@keyframes storePlaneArrival{
+  0%{opacity:0;transform:translate3d(190px,-115px,0) rotate(-34deg) scale(.42)}
+  52%{opacity:1;transform:translate3d(-18px,8px,0) rotate(8deg) scale(1.14)}
+  76%{transform:translate3d(5px,-2px,0) rotate(-4deg) scale(.96)}
+  100%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1)}
+}
+@keyframes storePlaneTrail{
+  0%{opacity:0;transform:scaleX(.05) rotate(-16deg)}
+  42%{opacity:.95;transform:scaleX(1) rotate(-16deg)}
+  100%{opacity:0;transform:scaleX(.18) rotate(-16deg)}
+}
+@keyframes storeOrderDetailReveal{
+  from{opacity:0;transform:translate3d(0,16px,0) scale(.985);filter:blur(5px)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@keyframes storeConfirmCardFlip{
+  0%{transform:perspective(900px) rotateY(0) scale(1)}
+  42%{transform:perspective(900px) rotateY(180deg) scale(1.025)}
+  100%{transform:perspective(900px) rotateY(360deg) scale(1)}
+}
+/* Product selection and deselection feedback on the customer storefront. */
+.store-grid .store-plan.is-selecting{animation:storeProductSelectFeedback .62s cubic-bezier(.2,.9,.25,1) both}
+.store-grid .store-plan.is-deselecting{animation:storeProductDeselectFeedback .56s cubic-bezier(.2,.9,.25,1) both}
+@keyframes storeProductSelectFeedback{
+  0%{transform:scale(.97) rotateX(0)}
+  42%{transform:scale(1.035) rotateX(3deg);box-shadow:0 0 0 2px rgba(232,178,96,.38),0 18px 42px rgba(198,130,52,.2)}
+  72%{transform:scale(.992) rotateX(-1deg)}
+  100%{transform:scale(1) rotateX(0)}
+}
+@keyframes storeProductDeselectFeedback{
+  0%{transform:scale(1);filter:brightness(1)}
+  36%{transform:translateY(-3px) rotate(-.7deg);filter:brightness(1.18)}
+  70%{transform:translateY(1px) rotate(.4deg);filter:brightness(.94)}
+  100%{transform:translateY(0) rotate(0);filter:brightness(1)}
+}
+
+/* Warm scan beam: no blue hues; width of the luminous band is increased by 99.2%.
+   Only gradient stops and glow are changed; the existing animation duration/phase remain intact. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 150px,
+    rgba(255,185,94,.035) 178px,
+    rgba(255,158,73,.22) 205px,
+    rgba(255,239,202,.96) 235px,
+    rgba(255,190,112,.72) 265px,
+    rgba(239,111,82,.34) 292px,
+    rgba(255,205,137,.12) 320px,
+    transparent 350px,
+    transparent 440px);
+  filter:drop-shadow(0 0 6px rgba(255,170,82,.48)) drop-shadow(0 0 16px rgba(232,111,72,.22));
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:repeating-linear-gradient(115deg,
+    transparent 0,
+    transparent 150px,
+    rgba(184,117,48,.035) 178px,
+    rgba(211,132,58,.2) 205px,
+    rgba(255,255,247,.98) 235px,
+    rgba(230,169,91,.68) 265px,
+    rgba(205,94,70,.3) 292px,
+    rgba(195,139,77,.1) 320px,
+    transparent 350px,
+    transparent 440px);
+  filter:drop-shadow(0 0 6px rgba(177,123,54,.34)) drop-shadow(0 0 14px rgba(205,94,70,.16));
+}
+@media(prefers-reduced-motion:reduce){
+  .store-modal-backdrop,.store-payment-modal,.store-paper-plane,
+  .store-paper-plane::after,.store-order-details,.store-order-detail-item,
+  .store-modal-amount,.store-modal-methods,.store-modal-qr-wrap,
+  .store-qr-download,.store-qr-download-hint,.store-modal-payee,
+  .store-modal-actions,.store-modal-query,.store-grid .store-plan.is-selecting,
+  .store-grid .store-plan.is-deselecting,.store-payment-modal.is-confirming .store-reference-submit{
+    animation:none!important;filter:none!important;clip-path:none!important;
+  }
+}
