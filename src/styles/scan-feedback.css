@@ -60,11 +60,11 @@
   color: transparent !important;
   background-image: linear-gradient(
     100deg,
-    #438bd0 0%,
-    #78b9f0 22%,
-    #a8d9ff 48%,
-    #69ace8 72%,
-    #438bd0 100%
+    rgba(67, 139, 208, .08) 0%,
+    rgba(120, 185, 240, .08) 22%,
+    rgba(168, 217, 255, .08) 48%,
+    rgba(105, 172, 232, .08) 72%,
+    rgba(67, 139, 208, .08) 100%
   ) !important;
   background-size: 100% 100% !important;
   background-position: 50% 50% !important;
@@ -72,9 +72,7 @@
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  text-shadow:
-    0 0 1px rgba(91, 169, 238, .16),
-    0 0 2px rgba(73, 145, 220, .08) !important;
+  text-shadow: none !important;
   transition: none !important;
   animation: none !important;
   filter: none !important;
@@ -85,15 +83,13 @@ body.light .store-plan [data-scan-state='hit'],
 body.light .store-checkout [data-scan-state='hit'] {
   background-image: linear-gradient(
     100deg,
-    #286da9 0%,
-    #438bd0 24%,
-    #75b9eb 50%,
-    #397fb8 76%,
-    #286da9 100%
+    rgba(40, 109, 169, .08) 0%,
+    rgba(67, 139, 208, .08) 24%,
+    rgba(117, 185, 235, .08) 50%,
+    rgba(57, 127, 184, .08) 76%,
+    rgba(40, 109, 169, .08) 100%
   ) !important;
-  text-shadow:
-    0 0 1px rgba(61, 143, 212, .12),
-    0 0 2px rgba(61, 143, 212, .06) !important;
+  text-shadow: none !important;
 }
 
 /* Retain static card atmosphere; the scan beam remains the only moving highlight. */
