@@ -174,7 +174,7 @@ export default function GameStore() {
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   return <>
     <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<div className="store-title-actions"><a className="store-merchant-entry" href="#/game-store-merchant">商家入驻 <span aria-hidden="true">↗</span></a><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a><button type="button" className="store-quick-logout" onClick={quickLogout}>一键退出登录 <span aria-hidden="true">↗</span></button></div>} />
-    <section className="section"><div className="container">
+    <section className="section store-cosmos-section"><div className="container">
       <div className="store-intro">
         <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权绑定对应游戏；赛季卡 / 版本卡按实际赛季或版本结束日期到期。</p></div>
         <div className="store-status"><span className="status-dot" /> 订单数据库已连接<br/><small>扫码收款 · 管理员核实到账后发卡</small></div>
