@@ -106,7 +106,6 @@ body.light .store-checkout::after {
   width: 2px;
   transform-origin: center center;
   will-change: transform;
-  contain: strict;
 }
 .store-plan [data-scan-state],
 .store-checkout [data-scan-state] {
