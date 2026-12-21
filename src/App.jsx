@@ -56,8 +56,15 @@ const Contact = lazyWithRetry(() => import('./pages/Contact'))
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 
 /** 路由切换：平滑回到顶部 + 页面加载状态 */
+function exitStoreSession() {
+  localStorage.removeItem('aerifvx_merchant_session')
+  localStorage.removeItem('aerifvx_store_session')
+  window.dispatchEvent(new Event('aerifvx-merchant-session'))
+  window.location.hash = '#/'
+}
+
 function NoMerchantPermission() {
-  return <section className="section"><div className="container merchant-denied"><span className="index-no">403 / ACCESS DENIED</span><h1 className="display-s">无权限</h1><p>该商家账号仅允许访问自己的商家平台，仅允许访问自己的商家平台和管理员网址中的商家专属订单页，无法访问开发商商品网站、其他商家平台或系统管理功能。</p></div></section>
+  return <section className="section"><div className="container merchant-denied"><span className="index-no">403 / ACCESS DENIED</span><h1 className="display-s">无权限</h1><p>当前账号无法访问此商品页面。你可以退出当前登录并返回 AeRifvX 主站。</p><button type="button" className="btn btn--primary store-quick-logout" onClick={exitStoreSession}>一键退出登录 <span aria-hidden="true">↗</span></button></div></section>
 }
 
 function RouteShell() {
