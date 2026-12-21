@@ -1,9 +1,10 @@
-const CYCLE_MS = 4600
+const PRODUCT_CYCLE_MS = 2600
+const CHECKOUT_CYCLE_MS = 4600
 const CARD_SELECTOR = '.store-plan.selected, .store-checkout'
-const ALL_CARD_SELECTOR = '.store-plan, .store-checkout'
 const TARGET_SELECTOR = '.plan-index, h3, .plan-price, p, .plan-games span, .plan-select, h2, .store-label, .checkout-summary strong, .checkout-summary small, .store-create-order-copy strong, .store-create-order-copy span, .store-create-order-hint, .store-note, .store-account h3, .store-account p'
 const ANGLE_DEG = 20
 const SLOPE = Math.tan(ANGLE_DEG * Math.PI / 180)
+const BEAM_HALF_WIDTH = 1.5
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
 
 if (!reduceMotion?.matches) {
@@ -14,7 +15,7 @@ if (!reduceMotion?.matches) {
   function clearRecord(card, record) {
     record.beam.remove()
     for (const target of record.targets) {
-      if (target.dataset.scanState) delete target.dataset.scanState
+      if (target.el.dataset.scanState) delete target.el.dataset.scanState
     }
     tracked.delete(card)
   }
@@ -34,7 +35,12 @@ if (!reduceMotion?.matches) {
         beam.className = 'aerifvx-scan-beam'
         beam.setAttribute('aria-hidden', 'true')
         card.appendChild(beam)
-        record = { beam, bounds: null, targets: [] }
+        record = {
+          beam,
+          bounds: null,
+          targets: [],
+          cycleMs: card.matches('.store-plan') ? PRODUCT_CYCLE_MS : CHECKOUT_CYCLE_MS
+        }
         tracked.set(card, record)
         resizeObserver.observe(card)
       }
@@ -48,7 +54,9 @@ if (!reduceMotion?.matches) {
           return {
             el,
             x: rect.left + rect.width / 2 - bounds.left,
-            y: rect.top + rect.height / 2 - bounds.top
+            y: rect.top + rect.height / 2 - bounds.top,
+            halfWidth: rect.width / 2,
+            halfHeight: rect.height / 2
           }
         })
     }
@@ -68,27 +76,24 @@ if (!reduceMotion?.matches) {
   })
 
   function tick(now) {
-    const phase = ((now - startedAt) % CYCLE_MS) / CYCLE_MS
-
     for (const [card, record] of tracked) {
       const { width, height } = record.bounds || {}
       if (!width || !height) continue
 
+      const phase = ((now - startedAt) % record.cycleMs) / record.cycleMs
       const margin = height * SLOPE * 0.75 + 18
       const x = -margin + phase * (width + margin * 2)
       record.beam.style.transform = `translate3d(${x}px,0,0) rotate(${ANGLE_DEG}deg)`
 
-      const hitRange = 8
-      const approachRange = Math.max(34, width * 0.13)
-      const passedRange = Math.max(30, width * 0.11)
-
       for (const target of record.targets) {
-        const projectedX = x + (record.bounds.height / 2 - target.y) * SLOPE
+        const projectedX = x + (height / 2 - target.y) * SLOPE
         const delta = projectedX - target.x
+        const extent = target.halfWidth + target.halfHeight * SLOPE + BEAM_HALF_WIDTH
         let state = ''
-        if (Math.abs(delta) <= hitRange) state = 'hit'
-        else if (delta < -hitRange && delta >= -approachRange) state = 'approach'
-        else if (delta > hitRange && delta <= passedRange) state = 'passed'
+
+        if (delta >= -extent && delta < -BEAM_HALF_WIDTH) state = 'approach'
+        else if (Math.abs(delta) <= BEAM_HALF_WIDTH) state = 'hit'
+        else if (delta > BEAM_HALF_WIDTH && delta <= extent) state = 'passed'
 
         if (target.el.dataset.scanState !== state) {
           if (state) target.el.dataset.scanState = state
