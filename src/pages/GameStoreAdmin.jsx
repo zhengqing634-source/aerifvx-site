@@ -9,6 +9,7 @@ const ADMIN_EMAIL = 'zhengqing634@gmail.com'
 export default function GameStoreAdmin() {
   const [username, setUsername] = useState(ADMIN_USERNAME)
   const [password, setPassword] = useState('')
+  const [merchantSession, setMerchantSession] = useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
@@ -87,8 +88,18 @@ export default function GameStoreAdmin() {
     setBusy(true)
     setNotice('')
     try {
-      if (username.trim() !== ADMIN_USERNAME) throw new Error('管理员账号不正确。')
-      if (password.length < 8) throw new Error('请设置至少 8 位的管理员密码。')
+      if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
+      if (username.trim() !== ADMIN_USERNAME) {
+        const merchantAuth = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: username.trim().toLowerCase() + '@merchant.aerifvx.com', password }) })
+        const merchantData = await merchantAuth.json()
+        if (!merchantAuth.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确。请使用商家平台已注册的账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
+        setMerchantSession(merchantData)
+        setPassword('')
+        await loadMerchantAccount(merchantData)
+        setNotice('商家登录成功，仅显示本商家订单。')
+        return
+      }
       const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -243,12 +254,12 @@ export default function GameStoreAdmin() {
 
         {!session ? (
           <div className="store-account">
-            <label className="store-label" htmlFor="admin-username">管理员账号</label>
+            <label className="store-label" htmlFor="admin-username">管理员 / 商家账号</label>
             <input id="admin-username" className="store-input" type="text" value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" />
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
               <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
             <p className="store-note">首次注册仍通过绑定邮箱 zhengqing634@gmail.com 接收验证邮件；注册时自行设置新密码。日常登录只需输入管理员账号 202636915fuip 和密码。密码由 Supabase Auth 安全哈希保存，不写入网页源码。</p>
