@@ -164,3 +164,13 @@ body.light .store-plan:hover,body.light .store-plan:focus-visible{border-color:v
 .store-admin-entry{min-height:40px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 @media (hover:none),(pointer:coarse){.store-plan:hover{transform:none;box-shadow:inherit}.store-plan:active{transform:scale(.985)}}
 @media (prefers-reduced-motion:reduce){.store-plan{transition:none;will-change:auto}}
+
+/* True 3D depth interaction for store product cards */
+.store-plan{transform-style:preserve-3d;backface-visibility:hidden;transform:perspective(900px) translateZ(0) rotateX(0) rotateY(0);transition:transform .38s cubic-bezier(.2,.75,.25,1),box-shadow .38s,border-color .38s;will-change:transform}
+.store-plan::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 20%,rgba(255,255,255,.2) 45%,rgba(120,190,255,.13) 52%,transparent 75%);transform:translateZ(28px);transition:opacity .35s}
+.store-plan:hover,.store-plan:focus-visible{transform:perspective(900px) translateY(-8px) translateZ(28px) rotateX(4deg) rotateY(-3deg) scale(1.025);box-shadow:0 28px 55px rgba(0,0,0,.24),0 10px 26px rgba(60,145,220,.2);border-color:rgba(125,190,255,.8)}
+.store-plan:hover::after,.store-plan:focus-visible::after{opacity:1}
+body.light .store-plan:hover,body.light .store-plan:focus-visible{box-shadow:0 26px 48px rgba(31,77,120,.18),0 8px 24px rgba(61,143,212,.16)}
+.store-admin-entry-wrap{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.75rem;margin:.55rem 0 0;padding:.45rem clamp(1rem,5vw,4rem) 0;position:relative;z-index:3}
+@media (hover:none),(pointer:coarse){.store-plan:hover{transform:none;box-shadow:inherit}.store-plan:active{transform:perspective(700px) translateZ(8px) scale(.985)}}
+@media (prefers-reduced-motion:reduce){.store-plan,.store-plan::after{transition:none;will-change:auto}}
