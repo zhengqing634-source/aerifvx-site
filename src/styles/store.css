@@ -847,3 +847,71 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
 .store-custom-plan{width:100%;min-width:0;appearance:none;-webkit-appearance:none}
 .store-custom-plan:focus-visible{outline:2px solid var(--ice-400);outline-offset:4px}
 .store-custom-plan.selected .plan-select{color:var(--ice-400);font-weight:800}
+
+ 
+/* Cosmic atmosphere for the game-store main view */
+.store-cosmos-section{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(54,105,174,.13),transparent 42%),
+    radial-gradient(ellipse at 86% 38%,rgba(79,91,174,.10),transparent 38%);
+}
+.store-cosmos-section>.container{position:relative;z-index:1}
+.store-cosmos{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  contain:layout paint;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(54,92,151,.09),transparent 62%),
+    linear-gradient(180deg,rgba(4,10,23,.10),transparent 68%);
+}
+.store-cosmos-star{
+  position:absolute;
+  left:var(--star-x);
+  top:var(--star-y);
+  width:var(--star-size);
+  height:var(--star-size);
+  border-radius:50%;
+  opacity:var(--star-opacity);
+  background:#d9eaff;
+  box-shadow:0 0 5px rgba(157,201,255,.72),0 0 12px rgba(113,165,255,.28);
+  animation:storeStarTwinkle var(--twinkle-duration) ease-in-out var(--twinkle-delay) infinite;
+}
+.store-cosmos-meteor{
+  position:absolute;
+  left:var(--meteor-left);
+  top:var(--meteor-top);
+  display:block;
+  width:var(--meteor-length);
+  height:2px;
+  border-radius:999px;
+  opacity:0;
+  transform:rotate(135deg);
+  transform-origin:right center;
+  background:linear-gradient(90deg,transparent 0%,rgba(151,198,255,.18) 48%,rgba(222,240,255,.98) 100%);
+  filter:drop-shadow(0 0 4px rgba(133,190,255,.95)) drop-shadow(0 0 10px rgba(90,151,255,.58));
+  animation:storeMeteorPass var(--meteor-duration) linear var(--meteor-delay) infinite;
+}
+@keyframes storeStarTwinkle{
+  0%,100%{opacity:calc(var(--star-opacity)*.52);transform:scale(.78)}
+  50%{opacity:var(--star-opacity);transform:scale(1.22)}
+}
+@keyframes storeMeteorPass{
+  0%,82%{opacity:0;transform:rotate(135deg) translate3d(0,0,0)}
+  84%{opacity:1}
+  90%{opacity:0;transform:rotate(135deg) translate3d(-250px,250px,0)}
+  100%{opacity:0;transform:rotate(135deg) translate3d(-250px,250px,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-cosmos-star,.store-cosmos-meteor{animation:none}
+  .store-cosmos-meteor{display:none}
+}
+@media(max-width:520px){
+  .store-cosmos-star{box-shadow:0 0 4px rgba(157,201,255,.58)}
+  .store-cosmos-meteor{filter:drop-shadow(0 0 3px rgba(133,190,255,.75))}
+}
