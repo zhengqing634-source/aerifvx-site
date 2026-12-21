@@ -266,7 +266,7 @@ export default function GameStore() {
     {showPaymentModal && currentOrder && <div className="store-modal-backdrop" role="presentation" onClick={() => setShowPaymentModal(false)}>
       <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={() => setShowPaymentModal(false)}>×</button>
-        <div className="store-paper-plane" aria-hidden="true">✈</div>
+        <div className="store-paper-plane" aria-hidden="true"><span>✈</span></div>
         <span className="index-no">— SECURE CHECKOUT</span>
         <h2 id="store-payment-title" className="display-s">订单支付</h2>
         <p className="muted">请使用{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}扫描下方收款码完成付款。</p>
@@ -280,7 +280,7 @@ export default function GameStore() {
         </button>
         <small className="store-qr-download-hint">可保存到手机相册或文件，付款前请核对收款码及金额。</small>
         <p className="store-modal-payee">{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信扫码付款' : '支付宝扫码付款'}</p>
-        <div className="store-modal-order">
+        <div className="store-modal-order store-order-details">
           <span>订单号</span><code>{currentOrder.id}</code>
           <span>游戏 / 套餐</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong>
           <span>联系邮箱</span><strong>{currentOrder.email}</strong>
@@ -292,27 +292,27 @@ export default function GameStore() {
             <p>该订单对应的授权已由 AeRifvX 管理员撤销，当前授权不可继续使用。</p>
           </div>
         ) : currentOrder.payment_review_status === 'pending' ? (
-          <div className="store-review-state is-pending" key="pending">
+          <div className="store-review-state store-order-detail-item is-pending" key="pending">
             <div className="review-orbit"><span></span><i></i><b></b></div>
             <strong>付款审核中</strong>
             <p>AeRifvX 管理员正在核验支付订单号，请耐心等待。</p>
             <small>系统将自动刷新审核状态</small>
           </div>
         ) : currentOrder.payment_review_status === 'rejected' ? (
-          <div className="store-review-state is-rejected" key="rejected">
+          <div className="store-review-state store-order-detail-item is-rejected" key="rejected">
             <div className="review-reject-mark">×</div>
             <strong>被AeRifvX拒绝</strong>
             <p>{currentOrder.payment_rejection_reason || '该笔付款信息未通过审核。'}</p>
             <small>如仍需购买，请重新创建订单。</small>
           </div>
         ) : currentOrder.payment_status === 'paid' && currentOrder.license ? (
-          <div className="store-review-state is-approved" key="approved">
+          <div className="store-review-state store-order-detail-item is-approved" key="approved">
             <div className="review-approved-mark">✓</div>
             <strong>审核通过 · 自动发卡成功</strong>
             <p>付款已核验，授权密钥已生成。</p>
           </div>
         ) : (
-          <div className="store-reference-submit">
+          <div className="store-reference-submit store-order-detail-item">
             <strong>确认付款</strong>
             <p>付款完成后，请在{currentOrder.payment_method === 'alipay' ? '支付宝' : '微信'}账单详情中复制对应的交易订单号，提交后由 AeRifvX 管理员审核。</p>
             <label htmlFor="store-payment-reference">支付工具订单号</label>
