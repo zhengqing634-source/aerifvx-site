@@ -1,7 +1,7 @@
 const PRODUCT_CYCLE_MS = 2600
 const CHECKOUT_CYCLE_MS = 4600
 const CARD_SELECTOR = '.store-plan.selected, .store-checkout'
-const TARGET_SELECTOR = '.plan-index, h3, .plan-price, p, .plan-games span, .plan-select, h2, .store-label, .checkout-summary strong, .checkout-summary small, .store-create-order-copy strong, .store-create-order-copy span, .store-create-order-hint, .store-note, .store-account h3, .store-account p'
+const TARGET_SELECTOR = '.plan-index, .plan-price, .plan-select, .store-label, .checkout-summary strong, .store-create-order-copy strong, .store-create-order-hint'
 const ANGLE_DEG = 20
 const SLOPE = Math.tan(ANGLE_DEG * Math.PI / 180)
 const BEAM_HALF_WIDTH = 1
