@@ -13,6 +13,7 @@ export default function GameStoreAdmin() {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
   const [orders, setOrders] = useState([])
+  const [merchants, setMerchants] = useState([])
   const [licenses, setLicenses] = useState([])
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -137,6 +138,8 @@ export default function GameStoreAdmin() {
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
       await loadActivationProjects(activeSession)
+      const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
+      setMerchants(merchantData.merchants || [])
       setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
@@ -149,6 +152,19 @@ export default function GameStoreAdmin() {
     }
   }
 
+  async function reviewMerchant(merchant, status) {
+    const label = status === 'approved' ? '通过' : status === 'rejected' ? '拒绝' : '暂停';
+    const note = window.prompt('请填写商家审核意见（' + label + '）', status === 'approved' ? '审核通过，店铺已开通。' : '');
+    if (note === null) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'review_merchant', merchant_id: merchant.id, status, review_note: note });
+      setNotice('已将商家「' + merchant.store_name + '」设置为：' + label + '。');
+      const data = await callAdmin({ action: 'list_merchants' });
+      setMerchants(data.merchants || []);
+    } catch (error) { setNotice(error.message || '商家审核失败。'); }
+    finally { setBusy(false); }
+  }
   async function confirmPaid(order) {
     const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id)
     const expiryDate = expiryDates[order.id] || ''
@@ -277,6 +293,24 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">当前没有待核验订单。</p>}
 
 
+            <h3 style={{ marginTop: '2rem' }}>商家入驻审核</h3>
+            <p className="store-note">商家注册后默认处于待审核状态。只有管理员通过后才正式开通；拒绝或暂停会同步显示在商家工作台。</p>
+            {merchants.length ? merchants.map(merchant => (
+              <article key={merchant.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.45rem' }}>
+                <strong>{merchant.store_name} · {merchant.status === 'pending' ? '待审核' : merchant.status === 'approved' ? '已通过' : merchant.status === 'rejected' ? '已拒绝' : '已暂停'}</strong>
+                <small>登录方式：{merchant.login_mode === 'email_otp' ? '邮箱验证码' : '账号密码'}</small>
+                <small>商家账号：{merchant.username || merchant.email || '—'}</small>
+                <small>联系方式：{merchant.contact || '未填写'}</small>
+                <small>店铺简介：{merchant.description || '未填写'}</small>
+                <small>申请时间：{new Date(merchant.created_at).toLocaleString()}</small>
+                {merchant.review_note && <small>上次审核意见：{merchant.review_note}</small>}
+                <div className="admin-review-actions">
+                  <button className="btn btn--primary" disabled={busy || merchant.status === 'approved'} onClick={() => reviewMerchant(merchant, 'approved')}>审核通过 / 开通</button>
+                  <button className="btn btn--ghost admin-reject-button" disabled={busy || merchant.status === 'rejected'} onClick={() => reviewMerchant(merchant, 'rejected')}>拒绝入驻</button>
+                  <button className="btn btn--ghost" disabled={busy || merchant.status === 'suspended'} onClick={() => reviewMerchant(merchant, 'suspended')}>暂停店铺</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无商家入驻申请。</p>}
             <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
             <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
             <div className="activation-project-form">
