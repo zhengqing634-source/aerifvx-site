@@ -675,3 +675,81 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   .admin-review-result,.merchant-link-status,.store-payment-modal,.merchant-link-modal,
   .merchant-public-product,.merchant-product-row,.merchant-order-row,.order-row,.license-row{transition:none!important;animation:none!important}
 }
+
+
+/* Ambient particles: drifting leaves on product cards, falling banknotes on order configuration. */
+.aerifvx-atmosphere{
+  position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  border-radius:inherit;contain:paint;isolation:isolate;
+}
+.aerifvx-falling-leaf{
+  position:absolute;left:var(--fall-x);top:-18%;
+  width:13px;height:21px;display:block;opacity:0;
+  border-radius:100% 0 100% 0;
+  background:linear-gradient(135deg,rgba(213,232,124,.92) 0%,rgba(125,174,75,.88) 42%,rgba(66,124,69,.82) 100%);
+  border:1px solid rgba(222,239,157,.5);
+  box-shadow:0 2px 9px rgba(111,157,68,.18),inset 1px 1px 2px rgba(255,255,220,.42);
+  transform:scale(var(--leaf-scale)) rotate(-25deg);
+  transform-origin:center;
+  animation:aerifvxLeafFall var(--fall-duration) var(--fall-delay) ease-in-out infinite;
+  will-change:top,transform,opacity;
+}
+.aerifvx-falling-leaf::after{
+  content:"";position:absolute;left:48%;top:12%;height:78%;width:1px;
+  background:linear-gradient(180deg,rgba(255,255,210,.7),rgba(235,240,175,.18));
+  transform:rotate(-12deg);transform-origin:center;border-radius:2px;
+}
+@keyframes aerifvxLeafFall{
+  0%{top:-18%;opacity:0;transform:translate3d(0,0,0) scale(var(--leaf-scale)) rotate(-25deg)}
+  9%{opacity:.78}
+  48%{transform:translate3d(calc(var(--fall-drift)*-.42),0,0) scale(var(--leaf-scale)) rotate(calc(var(--fall-spin)*.48))}
+  90%{opacity:.68}
+  100%{top:118%;opacity:0;transform:translate3d(var(--fall-drift),0,0) scale(var(--leaf-scale)) rotate(var(--fall-spin))}
+}
+.aerifvx-falling-note{
+  position:absolute;left:var(--fall-x);top:-20%;
+  display:block;width:52px;height:27px;opacity:0;
+  border:1px solid rgba(224,205,132,.76);border-radius:3px;
+  background:
+    linear-gradient(135deg,rgba(235,222,165,.94),rgba(177,188,123,.88) 48%,rgba(223,211,151,.92));
+  box-shadow:0 3px 12px rgba(0,0,0,.16),inset 0 0 0 2px rgba(255,255,230,.23);
+  transform:rotate(var(--note-tilt)) scale(var(--note-scale));
+  animation:aerifvxNoteFall var(--fall-duration) var(--fall-delay) cubic-bezier(.38,.05,.62,.95) infinite;
+  will-change:top,transform,opacity;
+}
+.aerifvx-falling-note::before{
+  content:"";position:absolute;inset:3px;border:1px solid rgba(104,122,76,.48);
+  border-radius:2px;pointer-events:none;
+}
+.aerifvx-note-seal{
+  position:absolute;left:50%;top:50%;width:15px;height:15px;
+  display:grid;place-items:center;transform:translate(-50%,-50%);
+  border:1px solid rgba(94,116,72,.62);border-radius:50%;
+  color:rgba(77,99,62,.9);font:700 9px/1 Georgia,serif;
+  background:rgba(246,239,197,.36);
+}
+.aerifvx-note-line{
+  position:absolute;left:5px;top:7px;width:8px;height:1px;
+  background:rgba(91,112,72,.56);box-shadow:0 4px 0 rgba(91,112,72,.42),0 8px 0 rgba(91,112,72,.32);
+}
+.aerifvx-note-corner{
+  position:absolute;right:5px;bottom:5px;width:5px;height:5px;
+  border-right:1px solid rgba(91,112,72,.56);border-bottom:1px solid rgba(91,112,72,.56);
+}
+@keyframes aerifvxNoteFall{
+  0%{top:-20%;opacity:0;transform:translate3d(0,0,0) rotate(var(--note-tilt)) scale(var(--note-scale))}
+  8%{opacity:.68}
+  45%{transform:translate3d(calc(var(--fall-drift)*-.35),0,0) rotate(calc(var(--note-tilt) + 65deg)) scale(var(--note-scale))}
+  88%{opacity:.62}
+  100%{top:120%;opacity:0;transform:translate3d(var(--fall-drift),0,0) rotate(calc(var(--note-tilt) + 155deg)) scale(var(--note-scale))}
+}
+.store-grid button.store-plan{position:relative;isolation:isolate;overflow:hidden}
+.store-checkout{position:relative;isolation:isolate;overflow:hidden}
+@media(max-width:800px){
+  .aerifvx-falling-leaf{width:11px;height:18px}
+  .aerifvx-falling-note{width:43px;height:23px}
+}
+@media(prefers-reduced-motion:reduce){
+  .aerifvx-atmosphere{display:none!important}
+  .aerifvx-falling-leaf,.aerifvx-falling-note{animation:none!important}
+}
