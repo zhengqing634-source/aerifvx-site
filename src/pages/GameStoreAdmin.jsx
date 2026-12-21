@@ -59,6 +59,10 @@ export default function GameStoreAdmin() {
     const profileData = await callMerchant({ action: 'profile' }, activeSession)
     const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
     setMerchantProfile(profileData.merchant)
+    const syncedSession = { ...activeSession, merchant_slug: profileData.merchant?.slug }
+    localStorage.setItem('aerifvx_merchant_session', JSON.stringify(syncedSession))
+    setMerchantSession(syncedSession)
+    window.dispatchEvent(new Event('aerifvx-merchant-session'))
     setMaintenance(maintenanceData.maintenance)
     if (maintenanceData.maintenance.active) {
       const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
@@ -313,7 +317,7 @@ export default function GameStoreAdmin() {
         <div className="store-account">
           <div className="auth-actions">
             <button className="btn btn--ghost" disabled={busy} onClick={() => loadMerchantAccount()}>刷新</button>
-            <button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_merchant_session'); setMerchantSession(null); setMerchantProfile(null); setMerchantOrders([]); setMaintenance(null); setNotice('已退出商家账号。') }}>退出登录</button>
+            <button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_merchant_session'); localStorage.removeItem('aerifvx_store_session'); setMerchantSession(null); setMerchantProfile(null); setMerchantOrders([]); setMaintenance(null); window.dispatchEvent(new Event('aerifvx-merchant-session')); window.location.hash = '#/'; }}>退出登录</button>
           </div>
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
