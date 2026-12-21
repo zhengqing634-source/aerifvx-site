@@ -57,15 +57,11 @@
 /* Text changes only during actual beam intersection; no transition/easing delay. */
 .store-plan [data-scan-state='hit'],
 .store-checkout [data-scan-state='hit'] {
-  color: transparent !important;
-  background-image: linear-gradient(
-    100deg,
-    rgba(67, 139, 208, .08) 0%,
-    rgba(120, 185, 240, .08) 22%,
-    rgba(168, 217, 255, .08) 48%,
-    rgba(105, 172, 232, .08) 72%,
-    rgba(67, 139, 208, .08) 100%
-  ) !important;
+  /* Keep the original text color and blend in only an 8% blue tint. */
+  color: inherit !important;
+  background-image: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  background-size: 100% 100% !important;
   background-size: 100% 100% !important;
   background-position: 50% 50% !important;
   background-repeat: no-repeat !important;
@@ -81,15 +77,26 @@
 
 body.light .store-plan [data-scan-state='hit'],
 body.light .store-checkout [data-scan-state='hit'] {
-  background-image: linear-gradient(
-    100deg,
-    rgba(40, 109, 169, .08) 0%,
-    rgba(67, 139, 208, .08) 24%,
-    rgba(117, 185, 235, .08) 50%,
-    rgba(57, 127, 184, .08) 76%,
-    rgba(40, 109, 169, .08) 100%
-  ) !important;
   text-shadow: none !important;
+}
+
+/* A subtle 8% tint preserves each element's own text color and legibility. */
+@supports (background-clip: text) and (color: color-mix(in srgb, currentColor 92%, #438bd0 8%)) {
+  .store-plan [data-scan-state='hit'],
+  .store-checkout [data-scan-state='hit'] {
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, currentColor 92%, #438bd0 8%) 0%,
+      color-mix(in srgb, currentColor 92%, #78b9f0 8%) 24%,
+      color-mix(in srgb, currentColor 92%, #a8d9ff 8%) 50%,
+      color-mix(in srgb, currentColor 92%, #69ace8 8%) 76%,
+      color-mix(in srgb, currentColor 92%, #438bd0 8%) 100%
+    ) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: transparent !important;
+  }
 }
 
 /* Retain static card atmosphere; the scan beam remains the only moving highlight. */
