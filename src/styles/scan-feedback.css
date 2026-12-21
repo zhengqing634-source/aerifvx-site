@@ -15,10 +15,10 @@
 .aerifvx-scan-beam {
   position: absolute;
   z-index: 4;
-  top: -25%;
+  top: -42.25%;
   left: 0;
-  width: 1px;
-  height: 150%;
+  width: 1.23px;
+  height: 184.5%;
   pointer-events: none;
   border-radius: 999px;
   transform-origin: center center;
@@ -33,9 +33,9 @@
     transparent 100%
   );
   box-shadow:
-    0 0 1px rgba(91, 169, 238, .48),
-    0 0 3px 1px rgba(73, 145, 220, .24),
-    0 0 5px 1px rgba(73, 145, 220, .10);
+    0 0 1.23px rgba(91, 169, 238, .48),
+    0 0 3.69px 1.23px rgba(73, 145, 220, .24),
+    0 0 6.15px 1.23px rgba(73, 145, 220, .10);
   will-change: transform;
 }
 
@@ -44,8 +44,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -1px;
-  width: 2px;
+  left: -1.23px;
+  width: 2.46px;
   background: linear-gradient(90deg, transparent, rgba(91, 169, 238, .10), transparent);
 }
 
@@ -54,48 +54,87 @@
   display: none !important;
 }
 
-/* Text changes only during actual beam intersection; no transition/easing delay. */
+/* Three synchronized text feedback states: approaching, hit, and passed. */
+.store-plan [data-scan-state],
+.store-checkout [data-scan-state] {
+  transition: none !important;
+  text-shadow: none !important;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.store-plan [data-scan-state='approach'],
+.store-checkout [data-scan-state='approach'] {
+  animation: aerifvx-text-approach .32s ease-out both !important;
+}
+
 .store-plan [data-scan-state='hit'],
 .store-checkout [data-scan-state='hit'] {
-  /* Keep the original text color and blend in only an 8% blue tint. */
-  color: inherit !important;
-  background-image: none !important;
-  -webkit-text-fill-color: currentColor !important;
-  background-size: 100% 100% !important;
-  background-size: 100% 100% !important;
-  background-position: 50% 50% !important;
-  background-repeat: no-repeat !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  text-shadow: none !important;
-  transition: none !important;
-  animation: none !important;
-  filter: none !important;
-  transform: none !important;
+  animation: aerifvx-text-hit .38s ease-out both !important;
 }
 
-body.light .store-plan [data-scan-state='hit'],
-body.light .store-checkout [data-scan-state='hit'] {
-  text-shadow: none !important;
+.store-plan [data-scan-state='passed'],
+.store-checkout [data-scan-state='passed'] {
+  animation: aerifvx-text-passed .42s ease-out both !important;
 }
 
-/* A subtle 8% tint preserves each element's own text color and legibility. */
 @supports (background-clip: text) and (color: color-mix(in srgb, currentColor 92%, #438bd0 8%)) {
-  .store-plan [data-scan-state='hit'],
-  .store-checkout [data-scan-state='hit'] {
+  .store-plan [data-scan-state],
+  .store-checkout [data-scan-state] {
     background-image: linear-gradient(
       100deg,
-      color-mix(in srgb, currentColor 92%, #438bd0 8%) 0%,
-      color-mix(in srgb, currentColor 92%, #78b9f0 8%) 24%,
-      color-mix(in srgb, currentColor 92%, #a8d9ff 8%) 50%,
-      color-mix(in srgb, currentColor 92%, #69ace8 8%) 76%,
-      color-mix(in srgb, currentColor 92%, #438bd0 8%) 100%
+      color-mix(in srgb, currentColor 90%, #438bd0 10%) 0%,
+      color-mix(in srgb, currentColor 90%, #78b9f0 10%) 25%,
+      color-mix(in srgb, currentColor 90%, #a8d9ff 10%) 50%,
+      color-mix(in srgb, currentColor 90%, #69ace8 10%) 75%,
+      color-mix(in srgb, currentColor 90%, #438bd0 10%) 100%
     ) !important;
+    background-size: 100% 100% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
     -webkit-text-fill-color: transparent !important;
     color: transparent !important;
+  }
+
+  .store-plan [data-scan-state='hit'],
+  .store-checkout [data-scan-state='hit'] {
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, currentColor 82%, #438bd0 18%) 0%,
+      color-mix(in srgb, currentColor 82%, #78b9f0 18%) 25%,
+      color-mix(in srgb, currentColor 82%, #a8d9ff 18%) 50%,
+      color-mix(in srgb, currentColor 82%, #69ace8 18%) 75%,
+      color-mix(in srgb, currentColor 82%, #438bd0 18%) 100%
+    ) !important;
+  }
+}
+
+@keyframes aerifvx-text-approach {
+  0% { transform: translate3d(0, 1px, 0); }
+  65% { transform: translate3d(0, -1px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes aerifvx-text-hit {
+  0% { transform: translate3d(0, 1px, 0) scale(.995); }
+  55% { transform: translate3d(0, -2px, 0) scale(1.008); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes aerifvx-text-passed {
+  0% { transform: translate3d(0, -1px, 0); }
+  60% { transform: translate3d(0, -2px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-plan [data-scan-state],
+  .store-checkout [data-scan-state] {
+    animation: none !important;
+    transform: none !important;
+    background-image: none !important;
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor !important;
   }
 }
 
