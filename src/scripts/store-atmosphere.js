@@ -38,14 +38,29 @@ if (!REDUCED_MOTION?.matches) {
     card.prepend(layer)
   }
 
+  function syncProductLeaves() {
+    document.querySelectorAll(PRODUCT_CARD_SELECTOR).forEach(card => {
+      if (card.classList.contains('selected')) {
+        // Only the currently selected product animates: 39 leaves, never all cards at once.
+        addLayer(card, 'leaves', 39)
+      } else {
+        card.querySelector('.aerifvx-atmosphere--leaves')?.remove()
+      }
+    })
+  }
+
   function decorate() {
-    // 39 leaves = 457% more than the original 7 per product card.
-    document.querySelectorAll(PRODUCT_CARD_SELECTOR).forEach(card => addLayer(card, 'leaves', 39))
-    // 66 notes = 450% more than the original 12 on the checkout panel.
+    syncProductLeaves()
+    // Keep the checkout panel's 66 multicolor banknotes independent of product selection.
     document.querySelectorAll(CHECKOUT_SELECTOR).forEach(card => addLayer(card, 'notes', 66))
   }
 
   decorate()
   const observer = new MutationObserver(decorate)
-  observer.observe(document.documentElement, { childList: true, subtree: true })
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class']
+  })
 }
