@@ -1511,3 +1511,55 @@ body.light .store-checkout::after{
   opacity:.86;
   mix-blend-mode:screen;
 }
+
+
+/* 2026-12-22 FIX: replace the narrow stripe with a genuinely broad white haze.
+   Keep the existing 2.6s shared sweep clock; only the rendered light field changes. */
+.store-plan.selected::after,
+.store-checkout::after{
+  background-image:
+    repeating-linear-gradient(115deg,
+      transparent 0,
+      transparent 52px,
+      rgba(255,255,255,.025) 92px,
+      rgba(255,255,255,.07) 142px,
+      rgba(255,255,255,.13) 192px,
+      rgba(255,255,255,.19) 242px,
+      rgba(255,255,255,.23) 292px,
+      rgba(255,255,255,.19) 342px,
+      rgba(255,255,255,.13) 392px,
+      rgba(255,255,255,.07) 442px,
+      rgba(255,255,255,.025) 492px,
+      transparent 552px,
+      transparent 760px),
+    radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.10) 0%,rgba(255,255,255,.045) 42%,transparent 76%);
+  background-size:760px 100%,100% 100%;
+  background-position:0 0,50% 50%;
+  filter:blur(12px) drop-shadow(0 0 22px rgba(255,255,255,.22)) drop-shadow(0 0 48px rgba(255,255,255,.12));
+  opacity:1;
+  mix-blend-mode:screen;
+}
+body.light .store-plan.selected::after,
+body.light .store-checkout::after{
+  background-image:
+    repeating-linear-gradient(115deg,
+      transparent 0,
+      transparent 52px,
+      rgba(255,255,255,.045) 92px,
+      rgba(255,255,255,.10) 142px,
+      rgba(255,255,255,.17) 192px,
+      rgba(255,255,255,.24) 242px,
+      rgba(255,255,255,.29) 292px,
+      rgba(255,255,255,.24) 342px,
+      rgba(255,255,255,.17) 392px,
+      rgba(255,255,255,.10) 442px,
+      rgba(255,255,255,.045) 492px,
+      transparent 552px,
+      transparent 760px),
+    radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.14) 0%,rgba(255,255,255,.07) 42%,transparent 76%);
+  background-size:760px 100%,100% 100%;
+  background-position:0 0,50% 50%;
+  filter:blur(13px) drop-shadow(0 0 24px rgba(255,255,255,.25)) drop-shadow(0 0 52px rgba(255,255,255,.14));
+  opacity:.96;
+  mix-blend-mode:screen;
+}
