@@ -103,8 +103,12 @@ function RouteShell() {
 
 function AppChrome() {
   const location = useLocation()
-  let merchantSession = null
-  try { merchantSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch {}
+  const [merchantSession, setMerchantSession] = React.useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
+  useEffect(() => {
+    const sync = () => { try { setMerchantSession(JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')) } catch { setMerchantSession(null) } }
+    window.addEventListener('aerifvx-merchant-session', sync)
+    return () => window.removeEventListener('aerifvx-merchant-session', sync)
+  }, [])
   const isolatedMode = location.pathname.startsWith('/merchant/') || !!merchantSession?.access_token
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
