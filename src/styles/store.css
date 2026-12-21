@@ -260,3 +260,55 @@ body:not(.light) .store-create-order::before{background:linear-gradient(118deg,t
   body:not(.light) .store-plan:active{transform:perspective(700px) translateZ(8px) scale(.985);border-color:rgba(145,205,255,.75);box-shadow:0 12px 28px rgba(0,0,0,.3),0 0 20px rgba(60,145,220,.16)}
   body:not(.light) .store-create-order:active{transform:scale(.992);box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 20px rgba(35,120,201,.18)}
 }
+
+
+/* Visible edge shadows in both themes: subtle perimeter depth at rest,
+   stronger layered edge shadow on hover and selected cards. */
+.store-plan{
+  box-shadow:
+    0 5px 14px rgba(0,0,0,.16),
+    0 1px 0 rgba(255,255,255,.055) inset,
+    0 0 0 1px rgba(120,170,220,.055);
+}
+.store-plan.selected{
+  box-shadow:
+    0 8px 22px rgba(0,0,0,.2),
+    0 0 0 1px rgba(125,190,255,.22),
+    0 0 18px rgba(85,155,225,.12),
+    0 1px 0 rgba(255,255,255,.07) inset;
+}
+body.light .store-plan{
+  box-shadow:
+    0 5px 16px rgba(26,55,86,.12),
+    0 1px 0 rgba(255,255,255,.95) inset,
+    0 0 0 1px rgba(48,105,160,.07);
+}
+body.light .store-plan.selected{
+  box-shadow:
+    0 9px 24px rgba(31,77,120,.14),
+    0 0 0 1px rgba(61,143,212,.2),
+    0 0 18px rgba(61,143,212,.1),
+    0 1px 0 rgba(255,255,255,.95) inset;
+}
+body:not(.light) .store-plan{
+  box-shadow:
+    0 6px 18px rgba(0,0,0,.34),
+    0 0 0 1px rgba(145,190,235,.09),
+    0 1px 0 rgba(255,255,255,.06) inset;
+}
+body:not(.light) .store-plan.selected{
+  box-shadow:
+    0 10px 26px rgba(0,0,0,.38),
+    0 0 0 1px rgba(125,190,255,.28),
+    0 0 20px rgba(65,145,220,.16),
+    0 1px 0 rgba(255,255,255,.075) inset;
+}
+.store-create-order{
+  box-shadow:0 9px 26px rgba(0,0,0,.2),0 0 0 1px rgba(125,190,255,.1);
+}
+body.light .store-create-order{
+  box-shadow:0 9px 26px rgba(31,77,120,.13),0 0 0 1px rgba(61,143,212,.1);
+}
+body:not(.light) .store-create-order{
+  box-shadow:0 10px 30px rgba(0,0,0,.34),0 0 0 1px rgba(145,190,235,.12);
+}
