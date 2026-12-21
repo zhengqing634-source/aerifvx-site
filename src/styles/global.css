@@ -2025,3 +2025,12 @@ body.light .glow-card.crypto-featured-project:hover{border-color:rgba(61,143,212
 .glow-card.crypto-featured-project:hover .biz-card h3{color:var(--ice-400);transform:translateX(2px)}
 @media (hover:none),(pointer:coarse){.glow-card.crypto-featured-project:hover{transform:none;box-shadow:inherit}}
 @media (prefers-reduced-motion:reduce){.glow-card.crypto-project-card,.glow-card.crypto-featured-project,.glow-card.crypto-featured-project .biz-card h3{transition:none}}
+
+/* Premium 3D tilt and light-sheen for LIT / MINC project cards */
+.glow-card.crypto-featured-project{position:relative;transform-style:preserve-3d;backface-visibility:hidden;transition:transform .48s cubic-bezier(.2,.75,.25,1),border-color .48s,box-shadow .48s;will-change:transform}
+.glow-card.crypto-featured-project::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(120deg,transparent 18%,rgba(255,255,255,.2) 43%,rgba(103,183,255,.2) 52%,transparent 78%);transform:translateZ(34px);transition:opacity .4s}
+.glow-card.crypto-featured-project:hover{transform:perspective(1100px) translateY(-12px) translateZ(38px) rotateX(5deg) rotateY(-4deg) scale(1.025);border-color:rgba(143,205,255,.9);box-shadow:0 34px 72px -24px rgba(35,130,220,.42),0 12px 28px rgba(0,0,0,.2),0 0 28px rgba(90,175,255,.16)}
+.glow-card.crypto-featured-project:hover::after{opacity:1}
+body.light .glow-card.crypto-featured-project:hover{box-shadow:0 30px 65px -24px rgba(45,125,205,.3),0 12px 26px rgba(20,40,70,.12),0 0 24px rgba(90,160,225,.15)}
+@media (hover:none),(pointer:coarse){.glow-card.crypto-featured-project:hover{transform:none;box-shadow:inherit}.glow-card.crypto-featured-project:active{transform:perspective(800px) translateZ(8px) scale(.99)}}
+@media (prefers-reduced-motion:reduce){.glow-card.crypto-featured-project,.glow-card.crypto-featured-project::after{transition:none;will-change:auto}}
