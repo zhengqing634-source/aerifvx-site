@@ -389,3 +389,52 @@ body.light .store-plan.selected::after{
 .merchant-price-edit{display:flex;align-items:end;gap:.55rem;flex-wrap:wrap}.merchant-price-edit label{display:grid;gap:.3rem;font-size:.8rem;min-width:130px}.merchant-price-edit .store-input{max-width:150px}
 .merchant-denied{max-width:720px;padding:5rem 1rem;text-align:center}.merchant-denied p{color:var(--text-muted);line-height:1.8}
 @media(max-width:650px){.merchant-qr-grid{grid-template-columns:1fr}.merchant-price-edit{align-items:stretch}.merchant-price-edit .store-input{max-width:none}.merchant-public{padding:1.5rem .9rem}.merchant-public-head{padding:1.5rem 0 2rem}}
+
+
+/* 2026-12 store interaction polish: quick logout + layered ambient motion */
+.store-quick-logout{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+  min-height:40px;padding:.68rem 1rem;border:1px solid rgba(255,150,150,.42);
+  border-radius:999px;background:linear-gradient(120deg,rgba(190,65,85,.16),rgba(110,45,65,.1));
+  color:var(--text-primary,var(--text-on-dark));font:inherit;font-size:.76rem;font-weight:750;
+  cursor:pointer;overflow:hidden;isolation:isolate;
+  transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease,background .28s ease;
+}
+.store-quick-logout::before{
+  content:'';position:absolute;inset:-2px;z-index:-1;transform:translateX(-120%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);
+  transition:transform .65s ease;
+}
+.store-quick-logout:hover{transform:translateY(-3px);border-color:rgba(255,135,150,.82);box-shadow:0 10px 28px rgba(190,65,85,.2);background:linear-gradient(120deg,rgba(190,65,85,.24),rgba(110,45,65,.16))}
+.store-quick-logout:hover::before{transform:translateX(120%) skewX(-18deg)}
+.store-quick-logout:active{transform:translateY(0) scale(.97)}
+.store-title-actions .store-quick-logout{white-space:nowrap}
+.merchant-denied .store-quick-logout{margin-top:1.25rem;min-height:48px;padding:.85rem 1.35rem;font-size:.86rem}
+body.light .store-quick-logout{color:#8d293b;border-color:rgba(190,65,85,.34);background:linear-gradient(120deg,rgba(220,90,110,.1),rgba(190,65,85,.055))}
+body.light .store-quick-logout:hover{background:linear-gradient(120deg,rgba(220,90,110,.18),rgba(190,65,85,.1))}
+
+/* Ambient status pulse and premium selection feedback */
+.store-status{position:relative;isolation:isolate}
+.store-status::after{content:'';position:absolute;inset:-.65rem -1rem;border:1px solid rgba(72,199,142,.18);border-radius:14px;pointer-events:none;animation:storeStatusHalo 3.2s ease-in-out infinite}
+.status-dot{animation:storeStatusDot 2s ease-in-out infinite}
+@keyframes storeStatusHalo{0%,100%{opacity:.25;transform:scale(.985)}50%{opacity:.8;transform:scale(1.015)}}
+@keyframes storeStatusDot{0%,100%{box-shadow:0 0 7px #48c78e;transform:scale(1)}50%{box-shadow:0 0 18px #48c78e,0 0 28px rgba(72,199,142,.35);transform:scale(1.18)}}
+.store-plan .plan-price{transition:transform .35s cubic-bezier(.2,.8,.2,1),text-shadow .35s ease}
+.store-plan:hover .plan-price,.store-plan:focus-visible .plan-price{transform:translateY(-2px) scale(1.035);text-shadow:0 0 22px rgba(125,190,255,.24)}
+.store-plan.selected{animation:storeSelectedBreath 3.8s ease-in-out infinite}
+@keyframes storeSelectedBreath{0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.28),0 0 0 1px rgba(125,190,255,.2),0 0 12px rgba(65,145,220,.1)}50%{box-shadow:0 13px 32px rgba(0,0,0,.3),0 0 0 2px rgba(125,190,255,.32),0 0 26px rgba(65,145,220,.22)}}
+.store-filter-bar{background-size:220% 100%;animation:storeFilterGlow 12s ease-in-out infinite}
+@keyframes storeFilterGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.store-checkout{position:relative;isolation:isolate;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.16),0 0 0 1px rgba(125,190,255,.07)}
+.store-checkout::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 8% 0%,rgba(90,165,230,.12),transparent 42%),radial-gradient(ellipse at 100% 100%,rgba(70,130,205,.09),transparent 40%);opacity:.8;animation:storeCheckoutAura 8s ease-in-out infinite alternate}
+@keyframes storeCheckoutAura{from{opacity:.45;transform:scale(.98)}to{opacity:1;transform:scale(1.02)}}
+.store-create-order .store-create-order-button{position:relative;overflow:hidden;isolation:isolate}
+.store-create-order .store-create-order-button::after{content:'';position:absolute;inset:-40% auto -40% -45%;width:32%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:storeBuyShine 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes storeBuyShine{0%,58%{left:-45%;opacity:0}68%{opacity:1}100%{left:125%;opacity:0}}
+@media(max-width:600px){.store-title-actions{width:100%}.store-title-actions .store-quick-logout{flex:1;min-height:38px;padding:.58rem .65rem;font-size:.67rem}}
+@media(hover:none),(pointer:coarse){.store-quick-logout:hover{transform:none;box-shadow:none}.store-quick-logout:active{transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){
+  .store-status::after,.status-dot,.store-plan.selected,.store-filter-bar,.store-checkout::before,.store-create-order .store-create-order-button::after{animation:none}
+  .store-quick-logout,.store-plan .plan-price{transition:none}
+  .store-quick-logout::before{display:none}
+}
