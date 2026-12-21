@@ -191,6 +191,8 @@ export default function GameStoreAdmin() {
       await loadActivationProjects(activeSession)
       const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
       setMerchants(merchantData.merchants || [])
+      const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
+      setMaintenancePayments(maintenanceData.payments || [])
       setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
@@ -283,6 +285,7 @@ export default function GameStoreAdmin() {
 
   useEffect(() => {
     if (session?.access_token) loadOrders(session)
+    else if (merchantSession?.access_token) loadMerchantAccount(merchantSession).catch(error => setNotice(error.message || '商家账户读取失败'))
   }, [])
 
   if (merchantSession?.access_token) {
@@ -339,7 +342,7 @@ export default function GameStoreAdmin() {
       <div className="container" style={{ maxWidth: 900 }}>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
-        <p className="muted">管理员账户：zhengqing634@gmail.com。请核验微信 / 支付宝交易订单号及真实到账后，再通过或拒绝。</p>
+        <p className="muted">管理员或商家均可登录。商家登录后仅能查看本商家订单；管理员可审核全部订单与维护费。</p>
 
         {!session ? (
           <div className="store-account">
@@ -351,7 +354,7 @@ export default function GameStoreAdmin() {
               <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '管理员登录'}</button>
               <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
-            <p className="store-note">首次注册仍通过绑定邮箱 zhengqing634@gmail.com 接收验证邮件；注册时自行设置新密码。日常登录只需输入管理员账号 202636915fuip 和密码。密码由 Supabase Auth 安全哈希保存，不写入网页源码。</p>
+            <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
           </div>
         ) : (
           <div className="store-account">
@@ -411,6 +414,21 @@ export default function GameStoreAdmin() {
                 </div>
               </article>
             )) : <p className="muted">暂无商家入驻申请。</p>}
+            <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
+            <p className="store-note">商家维护费 ¥2.50 / 24小时。请先核实开发商微信 / 支付宝账单真实到账；通过后自动续期24小时并恢复服务。</p>
+            {maintenancePayments.length ? maintenancePayments.map(payment => (
+              <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
+                <strong>{payment.store_merchants?.store_name || '商家'} · ¥2.50</strong>
+                <small>账号：{payment.store_merchants?.username || payment.user_id}</small>
+                <small>方式：{payment.payment_method === 'wechat' ? '微信支付' : '支付宝'} · 交易订单号：{payment.payment_reference}</small>
+                <small>提交：{new Date(payment.created_at).toLocaleString()}</small>
+                <div className="admin-review-actions">
+                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥2.50。审核通过将自动续期24小时并恢复服务。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，商家服务器已恢复并续期24小时。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并恢复24小时</button>
+                  <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={async () => { if (!window.confirm('确定拒绝该笔维护费申请？')) return; setBusy(true); try { await callAdmin({action:'reject_maintenance_payment',payment_id:payment.id,review_note:'未核实到账'}); await loadOrders(); setNotice('维护费申请已拒绝。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>拒绝申请</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无待审核维护费申请。</p>}
+
             <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
             <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
             <div className="activation-project-form">
