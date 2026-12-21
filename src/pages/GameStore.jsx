@@ -274,10 +274,10 @@ export default function GameStore() {
       {message && <div className="store-message" role="status">{message}</div>}
     </div></section>
     {showPaymentModal && currentOrder && <div className={`store-modal-backdrop${closingPaymentModal ? ' is-dismissing' : ''}`} role="presentation" onClick={closePaymentModal}>
+      {closingPaymentModal && <div className="store-ion-burst" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => <i key={index} style={{ '--particle-angle': `${index * 11.25}deg`, '--particle-distance': `${110 + (index % 5) * 26}px`, '--particle-delay': `${(index % 4) * 18}ms` }} />)}</div>}
       <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}${closingPaymentModal ? ' is-dismissing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button className="store-modal-close" type="button" aria-label="关闭支付窗口" onClick={closePaymentModal} disabled={closingPaymentModal}>×</button>
         <div className="store-paper-plane" aria-hidden="true"><span>✈</span></div>
-        {closingPaymentModal && <div className="store-ion-burst" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <i key={index} style={{ '--particle-angle': `${index * 18}deg`, '--particle-distance': `${88 + (index % 4) * 24}px` }} />)}</div>}
         <span className="index-no">— SECURE CHECKOUT</span>
         <h2 id="store-payment-title" className="display-s">订单支付</h2>
         <p className="muted">请使用{(currentOrder.payment_method || paymentMethod) === 'wechat' ? '微信' : '支付宝'}扫描下方收款码完成付款。</p>
