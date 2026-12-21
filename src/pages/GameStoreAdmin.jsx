@@ -307,6 +307,7 @@ export default function GameStoreAdmin() {
   }, [])
 
   if (merchantSession?.access_token) {
+    const trialRunning = !!maintenance?.server_enabled && !!maintenance?.server_expires_at && new Date(maintenance.server_expires_at).getTime() > Date.now()
     const active = !!maintenance?.active
     const latest = maintenance?.latest_payment
     return (
@@ -321,11 +322,12 @@ export default function GameStoreAdmin() {
           </div>
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
-            <strong>{active ? '服务器运行中' : '账号服务器欠费，请前往交费激活'}</strong>
+            <strong>{merchantProfile?.status !== 'approved' ? '入驻审核中 · 赠送维护时长已开始计时' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
             <p>维护费用：¥2.50 / 24小时</p>
-            <p>{maintenance?.server_expires_at ? '服务到期时间：' + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
+            <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
+            {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
           </div>
-          {!active && <div className="merchant-manage-block">
+          {merchantProfile?.status === 'approved' && !active && <div className="merchant-manage-block">
             <h3>缴纳服务器维护费</h3>
             <p className="store-note">请支付 ¥2.50，并填写支付工具订单号。开发商核实真实到账、审核通过后，服务器自动恢复24小时。</p>
             <div className="merchant-qr-grid">
@@ -424,6 +426,7 @@ export default function GameStoreAdmin() {
                 <small>联系方式：{merchant.contact || '未填写'}</small>
                 <small>店铺简介：{merchant.description || '未填写'}</small>
                 <small>申请时间：{new Date(merchant.created_at).toLocaleString()}</small>
+                <small>服务器状态：{merchant.status === 'rejected' || merchant.status === 'suspended' ? '开发商人工暂停' : merchant.server_enabled && merchant.server_expires_at && new Date(merchant.server_expires_at).getTime() > Date.now() ? '运行中 · 剩余维护期至 ' + new Date(merchant.server_expires_at).toLocaleString() : '欠费暂停 · 已被开发商暂停服务'} · 维护费 ¥{((merchant.server_fee_cents || 250) / 100).toFixed(2)} / 24小时</small>
                 {merchant.review_note && <small>上次审核意见：{merchant.review_note}</small>}
                 <div className="admin-review-actions">
                   <button className="btn btn--primary" disabled={busy || merchant.status === 'approved'} onClick={() => reviewMerchant(merchant, 'approved')}>审核通过 / 开通</button>
