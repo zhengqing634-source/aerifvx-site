@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import '../styles/store.css'
+import '../scripts/store-atmosphere.js'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
