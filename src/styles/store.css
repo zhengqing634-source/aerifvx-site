@@ -233,3 +233,28 @@
 .store-v2-actionbar a.store-v2-action-download{background:linear-gradient(100deg,#d9efff,#8fc9f4);color:#101923;border-color:transparent}
 .store-v2-brand{display:flex;align-items:center;gap:12px;text-decoration:none}
 @media(max-width:620px){.store-v2-topbar{min-height:64px}.store-v2-actionbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px;margin-bottom:16px}.store-v2-actionbar a{min-height:50px;padding:8px 5px;font-size:12px}.store-v2-actionbar a.store-v2-action-download{grid-column:1/-1}}
+
+
+/* ARX ACCESS hero emblem — continuous, independent motion layers */
+.store-v2-hero-art{isolation:isolate;overflow:visible;contain:layout paint;transform:translateZ(0)}
+.store-v2-orbit{transform-origin:50% 50%;will-change:transform}
+.store-v2-orbit.orbit-a{animation:arxOrbitA 34s linear infinite}
+.store-v2-orbit.orbit-b{animation:arxOrbitB 46s linear infinite}
+.store-v2-orbit:after{animation:arxOrbitNode 4.8s ease-in-out infinite}
+.store-v2-orbit.orbit-b:after{top:78%;left:72%;width:5px;height:5px;animation-delay:-2.1s}
+.store-v2-core{position:relative;z-index:2;will-change:transform,box-shadow;animation:arxCoreBreath 5.2s ease-in-out infinite}
+.store-v2-core:before{content:"";position:absolute;inset:-9%;border:1px solid rgba(167,221,255,.16);border-radius:50%;box-shadow:0 0 25px rgba(110,190,242,.08);animation:arxCoreHalo 5.2s ease-in-out infinite;pointer-events:none}
+.store-v2-star{z-index:3;will-change:opacity,transform;animation:arxStarPulse 3.8s ease-in-out infinite}
+.store-v2-star.star-a{animation-delay:-.8s}
+.store-v2-star.star-b{animation-delay:-2.2s}
+.store-v2-star.star-c{animation-delay:-1.4s}
+@keyframes arxOrbitA{from{transform:rotate(-28deg) scaleY(.72)}to{transform:rotate(332deg) scaleY(.72)}}
+@keyframes arxOrbitB{from{transform:rotate(54deg) scaleY(.72)}to{transform:rotate(-306deg) scaleY(.72)}}
+@keyframes arxOrbitNode{0%,100%{opacity:.62;filter:brightness(.9);box-shadow:0 0 12px 3px rgba(149,220,255,.38)}50%{opacity:1;filter:brightness(1.5);box-shadow:0 0 24px 7px rgba(149,220,255,.82)}}
+@keyframes arxCoreBreath{0%,100%{transform:scale(1);box-shadow:0 0 56px rgba(77,159,217,.14),inset 0 0 30px rgba(146,210,255,.10)}50%{transform:scale(1.035);box-shadow:0 0 88px rgba(77,159,217,.28),inset 0 0 42px rgba(146,210,255,.18)}}
+@keyframes arxCoreHalo{0%,100%{opacity:.35;transform:scale(.985)}50%{opacity:.9;transform:scale(1.045)}}
+@keyframes arxStarPulse{0%,100%{opacity:.48;transform:scale(.78)}50%{opacity:1;transform:scale(1.35)}}
+@media(max-width:620px){.store-v2-hero-art{width:min(76vw,320px);margin:18px auto 8px}}
+@media(prefers-reduced-motion:reduce){
+ .store-v2-orbit,.store-v2-orbit:after,.store-v2-core,.store-v2-core:before,.store-v2-star{animation:none!important;will-change:auto}
+}
