@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
@@ -28,7 +28,6 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 const CATEGORIES = ['全部', '射击竞技', '动作冒险', '开放世界']
 
 export default function GameStore() {
-  const navigate = useNavigate()
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
   const [customSelected, setCustomSelected] = useState(false)
@@ -187,14 +186,14 @@ export default function GameStore() {
 
   return <main className="store-v2">
     <div className="store-v2-topbar">
-      <button type="button" className="store-v2-brand" onClick={() => navigate('/game-store')} aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></button>
+      <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
       <nav className="store-v2-nav" aria-label="商城导航">
-        <button type="button" onClick={() => navigate('/game-store')}>商城首页</button>
-        <button type="button" onClick={() => navigate('/game-store-downloads')}>项目下载</button>
-        <button type="button" onClick={() => navigate('/game-store-merchant')}>商家入驻</button>
-        <button type="button" onClick={() => navigate('/game-store-admin')}>管理入口</button>
+        <Link to="/game-store">商城首页</Link>
+        <Link to="/game-store-downloads">项目下载</Link>
+        <Link to="/game-store-merchant">商家入驻</Link>
+        <Link to="/game-store-admin">管理入口</Link>
       </nav>
-      <div className="store-v2-tools"><button type="button" onClick={() => navigate('/game-store-downloads')}>前往下载 <span>↗</span></button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><Link className="store-v2-download-link" to="/game-store-downloads">前往下载 <span>↗</span></Link><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
 
     <section className="store-v2-hero">
