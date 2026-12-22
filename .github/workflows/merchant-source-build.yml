@@ -35,10 +35,10 @@ jobs:
           import os, pathlib, re
           raw = os.environ["ARCHIVE_INPUT"]
           p = pathlib.PurePosixPath(raw)
-          if not re.fullmatch(r"incoming-merchant-source/[A-Za-z0-9._/-]+\\.zip", raw, re.I) or p.is_absolute() or ".." in p.parts:
+          if not re.fullmatch(r"incoming-merchant-source/[A-Za-z0-9._/-]+\.zip", raw, re.I) or p.is_absolute() or ".." in p.parts:
               raise SystemExit("只允许 incoming-merchant-source/ 下使用安全文件名 ZIP")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"archive={raw}\\n")
+              f.write(f"archive={raw}\n")
           PY
 
       - name: Prepare and validate source archive
@@ -55,8 +55,6 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build inside network-isolated container
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           docker pull node:20-bookworm-slim
           sudo chown -R 10001:10001 "$PROJECT_DIR"\n          chmod -R u+rwX "$PROJECT_DIR"
