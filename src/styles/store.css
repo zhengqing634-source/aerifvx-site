@@ -700,3 +700,129 @@ body.light .merchant-store-head-actions .store-theme-toggle{color:#24577d}
 .store-v2-card-effects.effect-aurora i:nth-child(3n){animation-duration:6.4s}
 @media(hover:none),(pointer:coarse){.store-v2-card-effects{opacity:.62}.store-v2-card-effects.effect-meteor i{height:35px}}
 @media(prefers-reduced-motion:reduce){.store-v2-idle-leaves i,.store-v2-card-effects i{animation:none!important;will-change:auto}.store-v2-idle-leaves{opacity:.22}.store-v2-card-effects{opacity:.12}}
+
+
+/* Developer store LIGHT theme — deliberately art-directed, not a dark-theme
+   filter. Scoped to the developer storefront so merchant/admin and public site
+   retain their independent appearance. */
+body.light .store-v2{
+  --sv-bg:#f2f6fb;--sv-panel:#ffffff;--sv-panel-2:#eaf1f8;
+  --sv-line:rgba(51,91,130,.17);--sv-text:#172d43;--sv-muted:#60778d;
+  --sv-blue:#286fa8;--sv-cyan:#278d91;
+  --sv-shadow:0 22px 58px rgba(48,83,116,.13);
+  background:
+    radial-gradient(ellipse at 82% 2%,rgba(93,169,222,.22),transparent 34%),
+    radial-gradient(ellipse at 8% 28%,rgba(130,190,184,.17),transparent 32%),
+    linear-gradient(155deg,#f8fbff 0%,#edf4fa 54%,#e7f0f8 100%);
+  color:var(--sv-text)
+}
+body.light .store-v2:before{opacity:.32;background-image:radial-gradient(rgba(54,105,148,.25) .7px,transparent .7px)}
+body.light .store-v2-topbar{border-color:rgba(55,101,143,.18)}
+body.light .store-v2-mark{color:#1c5f91;border-color:rgba(54,129,184,.38);background:linear-gradient(145deg,rgba(114,185,232,.26),rgba(124,207,195,.13));box-shadow:0 8px 24px rgba(63,133,184,.13)}
+body.light .store-v2-brand small{color:#66839d}
+body.light .store-v2-tools button{color:#31536f;border-color:rgba(55,101,143,.2);background:rgba(255,255,255,.72)}
+body.light .store-v2-tools button:first-child{background:linear-gradient(105deg,#245f91,#438fba);color:#fff}
+body.light .store-v2-actionbar{background:rgba(250,253,255,.82);border-color:rgba(57,105,148,.2);box-shadow:0 12px 30px rgba(57,96,130,.1);backdrop-filter:blur(16px)}
+body.light .store-v2-actionbar a{color:#315875;border-color:rgba(57,105,148,.15);background:rgba(255,255,255,.72)}
+body.light .store-v2-actionbar a.store-v2-action-download{background:linear-gradient(105deg,#2b6e9f,#64a9ce);color:#fff}
+body.light .store-v2-eyebrow,body.light .store-v2-kicker{color:#397ca7}
+body.light .store-v2-eyebrow i{background:#3ba99a;box-shadow:0 0 12px rgba(59,169,154,.55)}
+body.light .store-v2-hero h1{color:#183a56}
+body.light .store-v2-hero h1 span{color:#527894}
+body.light .store-v2-hero-copy>p{color:#5f778c}
+body.light .store-v2-hero-meta{color:#57738a}
+body.light .store-v2-hero-meta b{color:#347eae}
+body.light .store-v2-hero-foot{color:#6d879c}
+body.light .store-v2-hero-foot b{color:#278d79}
+body.light .store-v2-orbit{border-color:rgba(56,130,180,.28)}
+body.light .store-v2-orbit:after,body.light .store-v2-star{background:#4b9bc8;box-shadow:0 0 18px 4px rgba(75,155,200,.34)}
+body.light .store-v2-core{border-color:rgba(64,139,184,.42);background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.98),rgba(190,224,242,.92) 48%,rgba(107,162,195,.9));box-shadow:0 0 58px rgba(75,145,190,.2),inset 0 0 32px rgba(255,255,255,.72)}
+body.light .store-v2-core span{color:#22577b}
+body.light .store-v2-core b{color:#397da2}
+body.light .store-v2-core small{color:#5e849d}
+body.light .store-v2-count{color:#67839a}
+body.light .store-v2-count strong{color:#2a638c}
+body.light .store-v2-filter{background:rgba(255,255,255,.62);border-color:rgba(57,105,148,.17)}
+body.light .store-v2-filter button{color:#5b748a}
+body.light .store-v2-filter button.active{background:linear-gradient(120deg,rgba(83,157,205,.18),rgba(100,183,169,.13));border-color:rgba(57,133,180,.34);color:#225d85;box-shadow:inset 0 0 16px rgba(79,151,192,.06)}
+body.light .store-v2-card{border-color:rgba(64,105,143,.2);background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(234,243,250,.98));color:#19364f;box-shadow:0 10px 28px rgba(48,86,119,.1)}
+body.light .store-v2-card:hover{border-color:rgba(var(--accent),.68);box-shadow:0 18px 38px rgba(48,86,119,.16)}
+body.light .store-v2-card.is-selected{border-color:rgba(var(--accent),.92);background:linear-gradient(145deg,#fff 0%,rgba(var(--accent),.13) 100%);box-shadow:0 0 0 1px rgba(var(--accent),.22),0 18px 40px rgba(48,86,119,.15),0 0 30px rgba(var(--accent),.16)}
+body.light .store-v2-card:before{mix-blend-mode:multiply;opacity:0}
+body.light .store-v2-card.is-selected:before{opacity:.58}
+body.light .store-v2-card:after{background:linear-gradient(115deg,transparent 12%,rgba(var(--accent),.12) 48%,transparent 82%)}
+body.light .store-v2-card-top{color:#67839a}
+body.light .store-v2-card-top em{color:#287e72;border-color:rgba(55,151,131,.25);background:rgba(91,185,157,.08)}
+body.light .store-v2-card-symbol{background:rgba(var(--accent),.12);border-color:rgba(var(--accent),.38)}
+body.light .store-v2-card-title{color:#1b3b56}
+body.light .store-v2-card-title small{color:#69839a}
+body.light .store-v2-price b{color:#1d5278}
+body.light .store-v2-price small,body.light .store-v2-card-note{color:#668096}
+body.light .store-v2-card-action{color:#286f9d}
+body.light .store-v2-custom{background:linear-gradient(145deg,#fff,#e7f1f8)}
+body.light .store-v2-checkout{border-color:rgba(64,105,143,.2);background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(232,241,248,.98));box-shadow:var(--sv-shadow)}
+body.light .store-v2-checkout-head h2,body.light .store-v2-section-head h2,body.light .store-v2-order-head h2{color:#1b3b56}
+body.light .store-v2-step{color:#6c8499}
+body.light .store-v2-step b{color:#2c6d99}
+body.light .store-v2-selected-line{border-color:var(--sv-line)}
+body.light .store-v2-selected-icon{background:rgba(66,145,193,.13);color:#2c78a7}
+body.light .store-v2-selected-line small,body.light .store-v2-summary-grid small{color:#71889c}
+body.light .store-v2-selected-line strong,body.light .store-v2-summary-grid strong{color:#24445f}
+body.light .store-v2-selected-line>b{color:#245e87}
+body.light .store-v2-summary-grid div{border-color:var(--sv-line)}
+body.light .store-v2-label{color:#365873}
+body.light .store-v2-label small{color:#7890a4}
+body.light .store-v2-input{background:rgba(255,255,255,.9);border-color:rgba(67,112,151,.24);color:#1c3a54}
+body.light .store-v2-input::placeholder{color:#91a4b4}
+body.light .store-v2-input:focus{border-color:rgba(54,133,184,.72);box-shadow:0 0 0 3px rgba(70,145,193,.12)}
+body.light .store-v2-methods button{background:rgba(255,255,255,.72);color:#567187;border-color:rgba(67,112,151,.2)}
+body.light .store-v2-methods button.active{background:rgba(77,157,205,.13);border-color:rgba(54,133,184,.55);color:#235d83}
+body.light .store-v2-methods button span{background:rgba(66,145,193,.13);color:#286d98}
+body.light .store-v2-submit{background:linear-gradient(105deg,#245f91,#4c9bc1 58%,#62b7a7);color:#fff;box-shadow:0 12px 28px rgba(58,128,174,.2)}
+body.light .store-v2-secure-note,body.light .store-v2-checkout-aside p{color:#71889b}
+body.light .store-v2-checkout-aside{border-color:var(--sv-line);background:linear-gradient(180deg,rgba(108,167,205,.1),rgba(255,255,255,.42))}
+body.light .store-v2-checkout-aside h3{color:#234967}
+body.light .store-v2-checkout-aside li{color:#55738b}
+body.light .store-v2-checkout-aside li b{color:#2c7da6}
+body.light .store-v2-checkout-aside>a,body.light .store-v2-custom-note a{color:#286f9d}
+body.light .store-v2-custom-note{color:#617b91}
+body.light .store-v2-order-card{background:rgba(255,255,255,.88);border-color:rgba(64,105,143,.2)}
+body.light .store-v2-status{color:#557187;border-color:rgba(67,112,151,.22)}
+body.light .store-v2-order-meta{border-color:var(--sv-line)}
+body.light .store-v2-order-meta small{color:#71899d}
+body.light .store-v2-order-meta strong,body.light .store-v2-order-meta code{color:#274862}
+body.light .store-v2-license{color:#55738a}
+body.light .store-v2-license code{color:#24658e}
+body.light .store-v2-order-actions button,body.light .store-v2-files>button{background:rgba(235,244,250,.9);color:#3f617b;border-color:rgba(67,112,151,.2)}
+body.light .store-v2-order-actions button.primary{background:#286f9f;color:#fff}
+body.light .store-v2-order-actions button.subtle{color:#71899c}
+body.light .store-v2-files>a{color:#286b95;border-color:rgba(67,112,151,.2);background:rgba(241,247,251,.8)}
+body.light .store-v2-files>a small{color:#72899d}
+body.light .store-v2-footer{border-color:var(--sv-line);color:#71899d}
+body.light .store-v2-footer>span{color:#4f718b}
+body.light .store-v2-footer a,body.light .store-v2-footer a:hover,body.light .store-v2-checkout-aside>a:hover{color:#1d6696}
+body.light .store-v2-toast{background:rgba(249,253,255,.97);color:#24445f;border-color:rgba(65,135,181,.3);box-shadow:0 18px 45px rgba(40,82,119,.18)}
+body.light .store-v2-payment-modal{background:linear-gradient(145deg,#fff,#eaf3fa);color:#1c3851;border-color:rgba(65,135,181,.3);box-shadow:0 30px 85px rgba(31,67,99,.28)}
+body.light .store-v2-payment-modal h2{color:#1e4563}
+body.light .store-v2-payment-modal>p,body.light .store-v2-review p{color:#617b91}
+body.light .store-v2-payment-amount{color:#245f87}
+body.light .store-v2-modal-close{color:#315a76;background:rgba(224,238,248,.8)}
+body.light .store-v2-modal-order{border-color:var(--sv-line)}
+body.light .store-v2-modal-order span{color:#6c8499}
+body.light .store-v2-modal-order code{color:#285d82}
+body.light .store-v2-reference label{color:#355a76}
+body.light .store-v2-reference input{background:#fff;color:#1c3851;border-color:rgba(65,135,181,.28)}
+body.light .store-v2-modal-actions button{color:#456780;border-color:rgba(65,135,181,.24)}
+/* Light-mode effects are recolored for contrast against pale glass cards. */
+body.light .store-v2-idle-leaves{opacity:.82}
+body.light .store-v2-idle-leaves i{background:linear-gradient(135deg,rgba(82,157,105,.96),rgba(41,123,91,.82));box-shadow:0 1px 7px rgba(42,119,86,.22)}
+body.light .store-v2-card-effects{opacity:.9}
+body.light .store-v2-card-effects.effect-leaves i{background:linear-gradient(135deg,rgba(218,157,61,.95),rgba(57,143,101,.9));box-shadow:0 1px 9px rgba(55,126,92,.24)}
+body.light .store-v2-card-effects.effect-cash i{border-color:rgba(161,124,48,.72);background:linear-gradient(145deg,rgba(255,230,153,.82),rgba(116,190,153,.58));box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 3px 9px rgba(66,107,85,.16)}
+body.light .store-v2-card-effects.effect-cash i:after{border-color:rgba(137,105,42,.55)}
+body.light .store-v2-card-effects.effect-meteor i{background:linear-gradient(to bottom,rgba(44,120,174,0),rgba(47,139,193,.98) 48%,rgba(89,176,199,.04));box-shadow:0 0 8px rgba(59,142,190,.58)}
+body.light .store-v2-card-effects.effect-aurora i{background:radial-gradient(circle,rgba(75,178,157,.42),rgba(83,155,215,.2) 42%,transparent 72%)}
+body.light .store-v2-card-effects.effect-meteor{opacity:1}
+@media(max-width:620px){
+ body.light .store-v2{background:radial-gradient(ellipse at 85% 0%,rgba(93,169,222,.2),transparent 38%),linear-gradient(155deg,#f8fbff,#eaf2f9)}
+}
