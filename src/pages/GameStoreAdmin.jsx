@@ -332,13 +332,17 @@ export default function GameStoreAdmin() {
     if (variableExpiry && !expiryDate) { setNotice('请先填写该赛季 / 版本的实际结束日期。'); return }
     const expiresAt = variableExpiry ? new Date(`${expiryDate}T23:59:59`).toISOString() : null
     const amount = (order.amount_cents / 100).toFixed(2)
-    if (!window.confirm(`请先在微信/支付宝账单中核实真实到账。确认到账 ¥${amount}（订单 ${order.id}）后，系统将立即发放授权密钥。继续？`)) return
+    if (!window.confirm(`请先在微信/支付宝账单中核实真实到账。确认到账 ¥${amount}（订单 ${order.id}）后，系统将按商品已识别的授权模式处理：商家原有授权不重复发卡，已完成中央授权适配的商品才签发 AeRifvX 密钥。继续？`)) return
     setBusy(true)
     setNotice('')
     try {
       const data = await callAdmin({ action: 'confirm_paid', order_id: order.id, ...(expiresAt ? { expires_at: expiresAt } : {}) })
       const result = data.result
-      setNotice(`已核验并发卡。密钥：${result.license_key}；游戏：${result.game}；到期：${new Date(result.expires_at).toLocaleString()}`)
+      if (result.authorization_mode === 'merchant') {
+        setNotice(`已核验到账并完成订单。该商品保留商家原有卡密/授权机制，未重复签发 AeRifvX 密钥。商品：${result.game}；买家可在订单下载中心获取运行文件。`)
+      } else {
+        setNotice(`已核验并发放 AeRifvX 授权密钥。密钥：${result.license_key}；游戏：${result.game}；到期：${new Date(result.expires_at).toLocaleString()}`)
+      }
       const [orderData, licenseData] = await Promise.all([
         callAdmin({ action: 'list_pending' }),
         callAdmin({ action: 'list_licenses' })
@@ -346,7 +350,7 @@ export default function GameStoreAdmin() {
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
     } catch (error) {
-      setNotice(error.message || '发卡失败。')
+      setNotice(error.message || '付款核验/授权处理失败。')
     } finally {
       setBusy(false)
     }
