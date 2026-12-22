@@ -59,8 +59,8 @@ export default function MerchantPortal(){
  <div className="merchant-manage-block"><h4>项目文件上传</h4><p className="store-note">将项目安装包、资源包、文档等关联到已上架商品。单个文件最大200MB。用户付款审核通过后，才会在订单文件详情中获得限时下载链接。</p>
  {[...catalog.filter(item=>offers.some(offer=>offer.product_id===item.product_id&&offer.active)).map(item=>({...item,display_name:item.game+' · '+item.product_name})),...customProducts.map(item=>({...item,display_name:item.game+' · '+item.product_name}))].map(item=><div className="merchant-file-product" key={item.product_id}><strong>{item.display_name}</strong><label className="btn btn--ghost">上传项目文件<input type="file" hidden onChange={e=>{uploadProjectFile(item,e.target.files?.[0]);e.target.value=''}}/></label>{fileUploading===item.product_id&&<small>上传中…</small>}{productFiles.filter(f=>f.product_id===item.product_id).map(file=><div className="merchant-file-row" key={file.id}><span>{file.file_name} · {(file.file_size/1024/1024).toFixed(2)}MB</span><button className="btn btn--ghost" disabled={busy} onClick={()=>deleteProjectFile(file)}>删除</button></div>)}</div>)}
  </div>
- </div>
  </>}
+ </div>
  <div className="merchant-manage-block"><span className="index-no">— STORE ORDERS</span><h3>本店订单</h3>{orders.length?orders.map(o=><div className="merchant-order-row" key={o.id}><strong>{o.selected_game} · {o.product_id} · ¥{(o.amount_cents/100).toFixed(2)}</strong><small>{o.customer_email} · {new Date(o.created_at).toLocaleString()}</small><small>支付：{o.payment_method==='wechat'?'微信':'支付宝'} · 状态：{o.payment_review_status==='pending'?'审核中':o.payment_review_status==='approved'?'已通过':o.payment_review_status==='rejected'?'已拒绝':'未提交'}</small></div>):<p className="store-note">暂无订单。</p>}</div>
 </div>}
  {notice&&<div className="store-message" role="status">{notice}</div>}<p className="merchant-back"><a href="#/game-store">← 返回游戏工具商城</a></p></div></section>
