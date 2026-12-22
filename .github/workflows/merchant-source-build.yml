@@ -1,6 +1,8 @@
 name: Merchant source isolated build pilot
 
 on:
+  push:
+    branches: ['worker/merchant-source-build']
   workflow_dispatch:
     inputs:
       source_archive:
@@ -16,7 +18,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validator-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run ZIP safety regression tests
+        run: python3 scripts/test_merchant_source_build.py
+
   isolated-node-build:
+    if: github.event_name == 'workflow_dispatch'
+    needs: validator-tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -39,9 +54,6 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"archive={raw}\n")
           PY
-
-      - name: Test ZIP intake validator
-        run: python3 scripts/test_merchant_source_build.py
 
       - name: Prepare and validate source archive
         run: |
