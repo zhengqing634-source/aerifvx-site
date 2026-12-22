@@ -1,0 +1,203 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+
+const PRODUCTS: Record<string, { amount: number; game: string }> = {
+  // Legacy product IDs remain valid for orders created before this catalog update.
+  day: { amount: 500, game: "原神" },
+  week: { amount: 2500, game: "三角洲" },
+  month: { amount: 4500, game: "原神" },
+  delta_day: { amount: 1200, game: "三角洲" },
+  delta_week: { amount: 4000, game: "三角洲" },
+  delta_month: { amount: 9900, game: "三角洲" },
+  pubg_day: { amount: 500, game: "和平精英" },
+  pubg_week: { amount: 2200, game: "和平精英" },
+  pubg_month: { amount: 6500, game: "和平精英" },
+  zzz_season: { amount: 550, game: "绝区零" },
+  genshin_season: { amount: 650, game: "原神" },
+  yihuan_version: { amount: 1250, game: "异环" },
+  silvercity_version: { amount: 1600, game: "白银之城" },
+  yihuan_version_5: { amount: 500, game: "异环" },
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: corsHeaders });
+}
+
+function randomToken(bytes = 32) {
+  const value = new Uint8Array(bytes);
+  crypto.getRandomValues(value);
+  return Array.from(value, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "仅支持 POST 请求" }, 405);
+
+  try {
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !serviceKey) return json({ error: "服务器配置不完整" }, 500);
+
+    const supabase = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const body = await req.json();
+
+    if (body.action === "submit_payment_reference") {
+      const orderId = String(body.order_id || "");
+      const guestToken = String(body.guest_token || "");
+      const reference = String(body.payment_reference || "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[0-9a-f]{64}$/i.test(guestToken)) {
+        return json({ error: "订单凭证无效" }, 400);
+      }
+      if (reference.length < 4 || reference.length > 100 || !/^[A-Za-z0-9-]+$/.test(reference)) {
+        return json({ error: "请输入有效的微信或支付宝支付订单号（4–100位字母、数字或连字符）" }, 400);
+      }
+      const tokenHash = await sha256(guestToken);
+      const { data: order, error: orderError } = await supabase
+        .from("store_orders")
+        .select("id, payment_status, payment_review_status")
+        .eq("id", orderId)
+        .eq("guest_token_hash", tokenHash)
+        .maybeSingle();
+      if (orderError) throw orderError;
+      if (!order) return json({ error: "订单不存在或查询凭证不正确" }, 404);
+      if (order.payment_status !== "pending") return json({ error: "此订单已处理，不能重复提交" }, 409);
+      if (order.payment_review_status === "pending" || order.payment_review_status === "approved") return json({ error: "该订单已提交审核，请勿重复提交" }, 409);
+      if (order.payment_review_status === "rejected") return json({ error: "该订单审核已拒绝，请重新创建订单后提交" }, 409);
+
+      const { error: updateError } = await supabase
+        .from("store_orders")
+        .update({
+          payment_reference: reference,
+          payment_review_status: "pending",
+          payment_proof_status: "not_submitted",
+          payment_reviewed_at: null,
+          payment_rejection_reason: null
+        })
+        .eq("id", orderId)
+        .eq("guest_token_hash", tokenHash)
+        .eq("payment_status", "pending");
+      if (updateError) throw updateError;
+      return json({ success: true, payment_review_status: "pending" });
+    }
+
+    if (body.action === "cancel_order") {
+      const orderId = String(body.order_id || "");
+      const guestToken = String(body.guest_token || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[0-9a-f]{64}$/i.test(guestToken)) return json({ error: "订单凭证无效" }, 400);
+      const tokenHash = await sha256(guestToken);
+      const { data: cancelled, error: cancelError } = await supabase.from("store_orders")
+        .update({ payment_status: "cancelled", delivery_status: "failed" })
+        .eq("id", orderId).eq("guest_token_hash", tokenHash).eq("payment_status", "pending")
+        .neq("payment_review_status", "pending").neq("payment_review_status", "approved")
+        .select("id, payment_status, payment_review_status").maybeSingle();
+      if (cancelError) throw cancelError;
+      if (!cancelled) return json({ error: "订单已提交审核、已付款、已取消或查询凭证无效，当前不能取消。" }, 409);
+      return json({ success: true, order: cancelled });
+    }
+
+    if (body.action === "lookup") {
+      const orderId = String(body.order_id || "");
+      const guestToken = String(body.guest_token || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[0-9a-f]{64}$/i.test(guestToken)) {
+        return json({ error: "订单凭证无效" }, 400);
+      }
+      const tokenHash = await sha256(guestToken);
+      const { data: order, error } = await supabase
+        .from("store_orders")
+        .select("id, customer_email, product_id, selected_game, merchant_id, payment_method, amount_cents, payment_status, created_at, paid_at, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason")
+        .eq("id", orderId)
+        .eq("guest_token_hash", tokenHash)
+        .maybeSingle();
+      if (error) throw error;
+      if (!order) return json({ error: "订单不存在或查询凭证不正确" }, 404);
+
+      const { data: licenseRecord, error: licenseError } = await supabase
+        .from("store_licenses")
+        .select("id, game, status, starts_at, expires_at")
+        .eq("order_id", orderId)
+        .maybeSingle();
+      if (licenseError) throw licenseError;
+      let license: any = licenseRecord || null;
+      if (license?.id && order.payment_status === "paid" && order.payment_review_status === "approved") {
+        const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", {
+          p_license_ids: [license.id]
+        });
+        if (keyError) throw keyError;
+        license = { ...license, license_key: keyRows?.[0]?.license_key || null };
+      }
+      let files: any[] = [];
+      if (order.payment_status === "paid" && order.payment_review_status === "approved") {
+        const { data: rows, error: filesError } = await supabase.from("store_product_files")
+          .select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path")
+          .eq("product_id", order.product_id).eq("status", "active")
+          .order("created_at", { ascending: false });
+        if (filesError) throw filesError;
+        const availableFiles = (rows || []).filter((file: any) =>
+          file.owner_type === "developer" ||
+          (file.owner_type === "merchant" && order.merchant_id && file.merchant_id === order.merchant_id)
+        );
+        files = await Promise.all(availableFiles.map(async (file: any) => {
+          const { data: signed, error: signedError } = await supabase.storage.from("store-project-files").createSignedUrl(file.storage_path, 600, { download: true });
+          if (signedError) { console.error("developer file signed URL failed", signedError); return null; }
+          const { storage_path, ...safe } = file;
+          return { ...safe, download_url: signed.signedUrl, expires_in: 600 };
+        }));
+        files = files.filter(Boolean);
+      }
+      return json({ order, license: license || null, files });
+    }
+
+    const email = String(body.email || "").trim().toLowerCase();
+    const productId = String(body.product_id || "");
+    const selectedGame = String(body.selected_game || "");
+    const paymentMethod = String(body.payment_method || "wechat");
+    if (!["wechat", "alipay"].includes(paymentMethod)) return json({ error: "无效支付方式" }, 400);
+    const product = PRODUCTS[productId];
+    if (!product) return json({ error: "无效套餐" }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return json({ error: "请填写有效邮箱" }, 400);
+    }
+    if (product.game !== selectedGame) return json({ error: "所选游戏与套餐不匹配" }, 400);
+
+    const guestToken = randomToken(32);
+    const tokenHash = await sha256(guestToken);
+    const { data: order, error } = await supabase
+      .from("store_orders")
+      .insert({
+        customer_email: email,
+        product_id: productId,
+        selected_game: selectedGame,
+        payment_method: paymentMethod,
+        amount_cents: product.amount,
+        payment_status: "pending",
+        guest_token_hash: tokenHash,
+      })
+      .select("id, customer_email, product_id, selected_game, payment_method, amount_cents, payment_status, created_at")
+      .single();
+    if (error) throw error;
+
+    return json({
+      order_id: order.id,
+      guest_token: guestToken,
+      amount_cents: order.amount_cents,
+      order,
+    }, 201);
+  } catch (error) {
+    console.error("create-store-order error", error);
+    return json({ error: "订单服务暂时不可用，请稍后重试" }, 500);
+  }
+});
