@@ -44,6 +44,7 @@ const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
 const Shop = lazyWithRetry(() => import('./pages/Shop'))
 const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
 const MerchantPortal = lazyWithRetry(() => import('./pages/MerchantPortal'))
+const StoreDownloads = lazyWithRetry(() => import('./pages/StoreDownloads'))
 const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
@@ -88,6 +89,7 @@ function RouteShell() {
           <Route path="/crypto/:slug" element={<CryptoProject />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/game-store" element={<GameStore />} />
+          <Route path="/game-store-downloads" element={<StoreDownloads />} />
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
           <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
