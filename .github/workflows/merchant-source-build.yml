@@ -55,8 +55,10 @@ jobs:
     permissions:
       id-token: write
     outputs:
-      source_url: ${{ steps.claim.outputs.source_url }}
-      task_id: ${{ steps.input.outputs.task_id }}
+      source_url_b64: ${{ steps.claim.outputs.source_url_b64 }}
+      artifact_upload_url_b64: ${{ steps.claim.outputs.artifact_upload_url_b64 }}
+      artifact_storage_path: ${{ steps.claim.outputs.artifact_storage_path }}
+      task_id: ${{ steps.claim.outputs.task_id }}
     steps:
       - name: Validate task identifier
         id: input
@@ -85,7 +87,12 @@ jobs:
             -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" \
             --data "$(jq -cn --arg id "$TASK_ID" '{action:"claim",task_id:$id}')")"
           SOURCE_URL="$(printf '%s' "$RESPONSE" | jq -er '.source_url')"
-          echo "source_url=$SOURCE_URL" >> "$GITHUB_OUTPUT"
+          UPLOAD_URL="$(printf '%s' "$RESPONSE" | jq -er '.artifact_upload_url')"
+          ARTIFACT_PATH="$(printf '%s' "$RESPONSE" | jq -er '.artifact_storage_path')"
+          printf 'source_url_b64=%s\\n' "$(printf '%s' "$SOURCE_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          printf 'artifact_upload_url_b64=%s\\n' "$(printf '%s' "$UPLOAD_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "artifact_storage_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
+          echo "task_id=$TASK_ID" >> "$GITHUB_OUTPUT"
 
   build-private-source:
     if: github.event_name == 'workflow_dispatch'
@@ -97,6 +104,7 @@ jobs:
     outputs:
       artifact_sha256: ${{ steps.verify.outputs.artifact_sha256 }}
       artifact_size_bytes: ${{ steps.verify.outputs.artifact_size_bytes }}
+      artifact_storage_path: ${{ needs.claim-private-source.outputs.artifact_storage_path }}
     steps:
       - name: Checkout build validator
         uses: actions/checkout@v4
@@ -105,9 +113,10 @@ jobs:
 
       - name: Download private source directly to ephemeral runner
         env:
-          SOURCE_URL: ${{ needs.claim-private-source.outputs.source_url }}
+          SOURCE_URL_B64: ${{ needs.claim-private-source.outputs.source_url_b64 }}
         run: |
           set -euo pipefail
+          SOURCE_URL="$(printf '%s' "$SOURCE_URL_B64" | base64 -d)"
           mkdir -p "${{ runner.temp }}/merchant-source-download"
           curl -fL --retry 2 --max-time 120 "$SOURCE_URL" -o "${{ runner.temp }}/merchant-source-download/source.zip"
           test -s "${{ runner.temp }}/merchant-source-download/source.zip"
@@ -144,19 +153,45 @@ jobs:
             -e CI=true -e NODE_ENV=production \
             node:20-bookworm-slim npm run build
 
-      - name: Verify output and calculate digest
+      - name: Verify and package quarantined build output
         id: verify
+        env:
+          ARTIFACT_UPLOAD_URL_B64: ${{ needs.claim-private-source.outputs.artifact_upload_url_b64 }}
         run: |
           set -euo pipefail
           test -d "$PROJECT_DIR/dist"
-          test -n "$(find "$PROJECT_DIR/dist" -type f -print -quit)"
-          DIGEST="$(find "$PROJECT_DIR/dist" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
-          SIZE="$(du -sb "$PROJECT_DIR/dist" | cut -f1)"
-          test "$SIZE" -le 209715200
+          python3 - "$PROJECT_DIR/dist" <<'PY'
+          import os, stat, sys
+          root = sys.argv[1]
+          total = 0
+          count = 0
+          for base, dirs, files in os.walk(root, followlinks=False):
+              for name in list(dirs):
+                  p = os.path.join(base, name)
+                  if stat.S_ISLNK(os.lstat(p).st_mode):
+                      raise SystemExit("拒绝构建输出中的符号链接")
+              for name in files:
+                  p = os.path.join(base, name)
+                  st = os.lstat(p)
+                  if not stat.S_ISREG(st.st_mode):
+                      raise SystemExit("拒绝构建输出中的非普通文件")
+                  count += 1
+                  total += st.st_size
+                  if count > 10000 or total > 180 * 1024 * 1024:
+                      raise SystemExit("构建输出文件数或解压体积超限")
+          if count < 1:
+              raise SystemExit("dist 目录为空")
+          PY
+          ARTIFACT="${{ runner.temp }}/merchant-build-output.tar.gz"
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -czf "$ARTIFACT" -C "$PROJECT_DIR" dist
+          SIZE="$(stat -c%s "$ARTIFACT")"
+          test "$SIZE" -le 200000000
+          DIGEST="$(sha256sum "$ARTIFACT" | cut -d' ' -f1)"
+          UPLOAD_URL="$(printf '%s' "$ARTIFACT_UPLOAD_URL_B64" | base64 -d)"
+          curl -fsS --max-time 600 -X PUT "$UPLOAD_URL" -H "Content-Type: application/gzip" --data-binary "@$ARTIFACT" -o /dev/null
           echo "artifact_sha256=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "artifact_size_bytes=$SIZE" >> "$GITHUB_OUTPUT"
-          echo "Node.js build succeeded. Output digest: $DIGEST; size: $SIZE bytes."
-          echo "Output remains ephemeral on this runner and is not published or persisted."
+          echo "隔离构建产物已上传到 Supabase 私有隔离存储；摘要：$DIGEST；大小：$SIZE bytes。"
 
   report-build-result:
     if: always() && needs.claim-private-source.result == 'success'
@@ -172,13 +207,14 @@ jobs:
           BUILD_OUTCOME: ${{ needs.build-private-source.result }}
           ARTIFACT_SHA: ${{ needs.build-private-source.outputs.artifact_sha256 }}
           ARTIFACT_SIZE: ${{ needs.build-private-source.outputs.artifact_size_bytes }}
+          ARTIFACT_PATH: ${{ needs.build-private-source.outputs.artifact_storage_path }}
         run: |
           set -euo pipefail
           AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
           OIDC_JSON="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$AUDIENCE")"
           OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
           if [ "$BUILD_OUTCOME" = "success" ]; then
-            BODY="$(jq -cn --arg id "$TASK_ID" --arg sha "$ARTIFACT_SHA" --argjson size "$ARTIFACT_SIZE" '{action:"complete",task_id:$id,result:"succeeded_quarantined",artifact_sha256:$sha,artifact_size_bytes:$size,summary:"Node.js build verified in a network-disabled container; output was not persisted or published."}')"
+            BODY="$(jq -cn --arg id "$TASK_ID" --arg sha "$ARTIFACT_SHA" --argjson size "$ARTIFACT_SIZE" '{action:"complete",task_id:$id,result:"succeeded_quarantined",artifact_sha256:$sha,artifact_size_bytes:$size,artifact_storage_path:env.ARTIFACT_PATH,summary:"Node.js build verified in a network-disabled container and uploaded to private quarantine storage; not published or authorized."}')"
           else
             BODY="$(jq -cn --arg id "$TASK_ID" '{action:"complete",task_id:$id,result:"failed",error_code:"BUILD_OR_VALIDATION_FAILED",summary:"Isolated Node.js build did not complete; original private source remains unchanged."}')"
           fi
