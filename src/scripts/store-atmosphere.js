@@ -28,6 +28,7 @@ if (!REDUCED_MOTION?.matches) {
         particle.innerHTML = '<span class="aerifvx-note-seal">¥</span><span class="aerifvx-note-line"></span><span class="aerifvx-note-corner"></span>'
       }
       particle.style.setProperty('--fall-x', `${random(2, 98).toFixed(2)}%`)
+      particle.style.setProperty('--fall-distance', `${Math.max(card.getBoundingClientRect().height + 48, 320).toFixed(0)}px`)
       particle.style.setProperty('--fall-duration', `${random(kind === 'leaves' ? 8.5 : 9, kind === 'leaves' ? 16 : 17).toFixed(2)}s`)
       particle.style.setProperty('--fall-delay', `-${random(0, 17).toFixed(2)}s`)
       particle.style.setProperty('--fall-drift', `${random(-76, 76).toFixed(0)}px`)
@@ -39,10 +40,9 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   function syncProductLeaves() {
-    // Restore the seasonal leaf atmosphere on every product card, not only the selected one.
-    // 220 leaves per card preserves the previously requested dense, varied falling effect.
+    // Restore the original dense seasonal atmosphere: 39 varied leaves on every product card.
     document.querySelectorAll(PRODUCT_CARD_SELECTOR).forEach(card => {
-      addLayer(card, 'leaves', 220)
+      addLayer(card, 'leaves', 39)
     })
   }
 
