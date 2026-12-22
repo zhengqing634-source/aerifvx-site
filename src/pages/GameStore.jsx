@@ -164,6 +164,20 @@ export default function GameStore() {
   }
 
   function goToAccountDownloads() { window.location.hash = '#/game-store-downloads' }
+  async function copyDeveloperStoreUrl() {
+    const url = window.location.origin + window.location.pathname + '#/game-store'
+    try {
+      await navigator.clipboard.writeText(url)
+      setMessage('开发商商城网址已复制，可以分享给用户。')
+    } catch {
+      const area = document.createElement('textarea')
+      area.value = url; area.style.position = 'fixed'; area.style.opacity = '0'
+      document.body.appendChild(area); area.select()
+      const copied = document.execCommand('copy'); area.remove()
+      setMessage(copied ? '开发商商城网址已复制，可以分享给用户。' : '复制失败，请长按网址手动复制。')
+    }
+  }
+
   function quickLogout() {
     localStorage.removeItem('aerifvx_merchant_session')
     localStorage.removeItem('aerifvx_store_session')
@@ -182,7 +196,7 @@ export default function GameStore() {
   return <main className="store-v2">
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
