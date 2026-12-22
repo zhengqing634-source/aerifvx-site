@@ -239,3 +239,8 @@
  .store-v2-nav{width:100%;min-height:48px;gap:4px;justify-content:space-between;overflow:visible}
  .store-v2-nav a,.store-v2-nav button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:10px;white-space:nowrap;text-align:center;min-height:44px}
 }
+
+/* 使用原生链接语义，确保触屏点击、长按与浏览器状态均可用 */
+.store-v2-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;position:relative;z-index:40;pointer-events:auto;text-decoration:none;touch-action:manipulation}
+.store-v2-brand{display:flex;align-items:center;text-decoration:none;cursor:pointer}
+.store-v2-tools .store-v2-download-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border:1px solid transparent;border-radius:999px;background:linear-gradient(100deg,#d9efff,#8fc9f4);color:#101923;font-size:11px;font-weight:700;text-decoration:none;position:relative;z-index:40;pointer-events:auto;touch-action:manipulation}
