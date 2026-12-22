@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8')
 const gameStore = read('../src/pages/GameStore.jsx')
+const merchantStore = read('../src/pages/MerchantStorefront.jsx')
+const storeCss = read('../src/styles/store.css')
 const adminPage = read('../src/pages/GameStoreAdmin.jsx')
 const downloads = read('../src/pages/StoreDownloads.jsx')
 const app = read('../src/App.jsx')
@@ -18,6 +20,7 @@ for (const id of productIds) {
 }
 for (const id of blockedProductIds) {
   assert.ok(gameStore.includes("product.id === '" + id + "'"), 'unsupported product must be blocked before order creation: ' + id)
+  assert.ok(gameStore.includes("product.id === '" + id + "' ? '该商品暂不可下单'"), 'unsupported product must be visibly disabled: ' + id)
 }
 for (const id of ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version']) {
   assert.ok(adminPage.includes("'" + id + "'"), 'admin review UI missing variable-expiry product: ' + id)
@@ -27,4 +30,8 @@ for (const route of ['/game-store', '/game-store-downloads', '/game-store-mercha
   assert.ok(app.includes('path="' + route + '"'), 'missing route: ' + route)
 }
 assert.ok(!gameStore.includes("action: 'cancel_order'"), 'do not advertise server cancellation while backend is frozen')
+assert.ok(storeCss.includes('storeV2PearlFlow 4.6s'), 'scanline must use the requested 4.6 second cycle')
+assert.ok(storeCss.includes('storeLeafFall') && gameStore.includes('store-v2-leaf-field') && merchantStore.includes('merchant-public-leaf-field'), 'falling leaves missing from product cards')
+assert.ok(storeCss.includes('storeMoneyFall') && gameStore.includes('store-v2-money-field') && merchantStore.includes('merchant-public-money-field'), 'falling banknotes missing from checkout panels')
+assert.ok(storeCss.includes('storePaperPlaneLaunch') && storeCss.includes('storeCloseParticle') && gameStore.includes('store-v2-close-plane'), 'close-button paper plane / particle effect missing')
 console.log('AeRifvX project verification passed: routes, server catalog, expiry rules and unsupported-product guard.')
