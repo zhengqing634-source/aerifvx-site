@@ -22,7 +22,7 @@
 - 当前只支持 `package.json`、`package-lock.json`、`scripts.build` 的 npm/Node.js 项目；构建输出目录要求为 `dist/`。
 - ZIP 限制：压缩文件最大 50 MB、最多 500 个条目、解压总量最大 25 MB、单文件最大 2 MB；拒绝目录穿越、绝对路径、重复路径、符号链接、加密 ZIP 和 ZIP64。
 - 安装依赖阶段容器需要网络访问 npm registry，但不挂载任何密钥/宿主凭证，禁用 npm 生命周期脚本并限制容器权限。真正执行 `npm run build` 时容器网络为 none。
-- 构建输出会回传到 `store-project-files` 私有桶的 `merchant-build-artifacts/<merchant>/<product>/<task>.tar.gz` 隔离路径。服务端通过 Storage authenticated object API 流式读取对象，不把整个文件载入内存；使用 Node.js `node:crypto` 增量计算 SHA-256，逐块限制最大 200 MB，并将实际字节数、服务端摘要与 Runner 上报值逐项比对。下载失败、大小不符或摘要不符均拒绝回写；只有复核成功才写入 `artifact_verified_at`。产物不在公开仓库，也不发布到商品下载中心。
+- 构建输出在上传前先使用更新后的 ClamAV 病毒特征库进行目录扫描；扫描失败或命中即停止上传。该扫描仅作为已知特征拦截，不代表能证明代码无恶意行为。随后产物才回传到 `store-project-files` 私有桶的 `merchant-build-artifacts/<merchant>/<product>/<task>.tar.gz` 隔离路径。服务端通过 Storage authenticated object API 流式读取对象，不把整个文件载入内存；使用 Node.js `node:crypto` 增量计算 SHA-256，逐块限制最大 200 MB，并将实际字节数、服务端摘要与 Runner 上报值逐项比对。下载失败、大小不符或摘要不符均拒绝回写；只有复核成功才写入 `artifact_verified_at`。产物不在公开仓库，也不发布到商品下载中心。
 - 目前没有注入 AeRifvX 授权 SDK，没有对构建产物做运行行为测试、签名发布或买家端验收。
 - 即使隔离构建验证成功，也**不会**把 `source_build_status` 设为可购买的 `success`，不会开放购买，不会发卡，不会替换商家原运行文件。
 - 商家原有授权模式不会进入中央改造队列。
