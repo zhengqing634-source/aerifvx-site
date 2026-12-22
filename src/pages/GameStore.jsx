@@ -34,6 +34,13 @@ export default function GameStore() {
   const [paymentReference, setPaymentReference] = useState('')
   const [referenceBusy, setReferenceBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [accountDownloadTarget, setAccountDownloadTarget] = useState(() => {
+    try {
+      if (localStorage.getItem('aerifvx_store_session')) return 'developer'
+      if (localStorage.getItem('aerifvx_merchant_session')) return 'merchant'
+    } catch {}
+    return ''
+  })
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [confirmFlip, setConfirmFlip] = useState(false)
@@ -198,6 +205,28 @@ export default function GameStore() {
     })
   }
 
+  useEffect(() => {
+    const syncAccount = () => {
+      let target = ''
+      try {
+        if (localStorage.getItem('aerifvx_store_session')) target = 'developer'
+        else if (localStorage.getItem('aerifvx_merchant_session')) target = 'merchant'
+      } catch {}
+      setAccountDownloadTarget(target)
+    }
+    window.addEventListener('aerifvx-merchant-session', syncAccount)
+    window.addEventListener('storage', syncAccount)
+    syncAccount()
+    return () => {
+      window.removeEventListener('aerifvx-merchant-session', syncAccount)
+      window.removeEventListener('storage', syncAccount)
+    }
+  }, [])
+
+  function goToAccountDownloads() {
+    window.location.hash = accountDownloadTarget === 'developer' ? '#/game-store-admin' : '#/game-store-merchant'
+  }
+
   function quickLogout() {
     localStorage.removeItem('aerifvx_merchant_session')
     localStorage.removeItem('aerifvx_store_session')
@@ -208,7 +237,7 @@ export default function GameStore() {
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   return <>
-    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<div className="store-title-actions"><a className="store-merchant-entry" href="#/game-store-merchant">商家入驻 <span aria-hidden="true">↗</span></a><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a><button type="button" className="store-quick-logout" onClick={quickLogout}>一键退出登录 <span aria-hidden="true">↗</span></button></div>} />
+    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<div className="store-title-actions"><a className="store-merchant-entry" href="#/game-store-merchant">商家入驻 <span aria-hidden="true">↗</span></a><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a>{accountDownloadTarget && <button type="button" className="store-header-download" onClick={goToAccountDownloads}>前往下载 ↓</button>}<button type="button" className="store-quick-logout" onClick={quickLogout}>一键退出登录 <span aria-hidden="true">↗</span></button></div>} />
     <section className="section store-cosmos-section"><div className="container">
       <div className="store-intro">
         <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权绑定对应游戏；赛季卡 / 版本卡按实际赛季或版本结束日期到期。</p></div>
