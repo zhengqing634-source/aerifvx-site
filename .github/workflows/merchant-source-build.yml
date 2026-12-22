@@ -1,0 +1,92 @@
+name: Merchant source isolated build pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_archive:
+        description: "仓库中 incoming-merchant-source/ 下的源码 ZIP 相对路径"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merchant-source-build-pilot
+  cancel-in-progress: true
+
+jobs:
+  isolated-node-build:
+    # 手动运行；只使用临时 GitHub-hosted runner，不运行在部署工作流中。
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate input path
+        id: input
+        env:
+          ARCHIVE_INPUT: ${{ inputs.source_archive }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          raw = os.environ["ARCHIVE_INPUT"]
+          p = pathlib.PurePosixPath(raw)
+          if not raw.startswith("incoming-merchant-source/") or p.is_absolute() or ".." in p.parts or "\\" in raw:
+              raise SystemExit("只允许 incoming-merchant-source/ 下的 ZIP")
+          if p.suffix.lower() != ".zip":
+              raise SystemExit("输入必须是 ZIP 文件")
+          print(f"archive={raw}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"archive={raw}\n")
+          PY
+
+      - name: Prepare and validate source archive
+        run: |
+          python3 scripts/merchant_source_build.py "${{ steps.input.outputs.archive }}" "${{ runner.temp }}/merchant-source"
+          PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies without lifecycle scripts
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build inside network-isolated container
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          docker pull node:20-bookworm-slim
+          chmod -R a+rwX "$PROJECT_DIR"
+          mkdir -p "${{ runner.temp }}/merchant-build-output"
+          chmod 0777 "${{ runner.temp }}/merchant-build-output"
+          docker run --rm --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+            -v "$PROJECT_DIR:/workspace:rw" \
+            -w /workspace \
+            -e CI=true -e NODE_ENV=production \
+            node:20-bookworm-slim npm run build
+
+      - name: Verify build output
+        env:
+          PROJECT_DIR: ${{ env.PROJECT_DIR }}
+        run: |
+          test -d "$PROJECT_DIR/dist"
+          test -n "$(find "$PROJECT_DIR/dist" -type f -print -quit)"
+          mkdir -p "${{ runner.temp }}/merchant-build-output"
+          cp -a "$PROJECT_DIR/dist/." "${{ runner.temp }}/merchant-build-output/"
+          echo "Build succeeded in isolated, network-disabled container."
+          echo "This artifact is quarantined and is NOT published to any storefront."
+
+      - name: Upload quarantined build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: merchant-node-build-quarantine
+          path: ${{ runner.temp }}/merchant-build-output
+          retention-days: 1
+          if-no-files-found: error
