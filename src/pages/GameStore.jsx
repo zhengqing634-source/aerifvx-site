@@ -6,9 +6,9 @@ import '../styles/store.css'
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const QR = {
-  // 微信二维码当前仓库中的旧 SVG 是示意图，并非真实收款码；禁止展示为可付款二维码。
-  wechat: null,
-  alipay: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'
+  // 从用户上传的真实收款码中解码得到的原始支付链接，按原始内容重新渲染二维码。
+  wechat: 'https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=18&data=wxp%3A%2F%2Ff2f0l1RzFbO9TFJRmLitaKqK2XE8J3A6Hm7VwvSlF3W8_8GBGW0SEDKHXXGudXrXfVoN',
+  alipay: 'https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=18&data=https%3A%2F%2Fqr.alipay.com%2Ffkx18107y7ihrjbn55eye7d'
 }
 const PRODUCTS = [
   { id: 'delta_day', game: '三角洲', name: '天卡', price: 12, duration: '24 小时', expiryType: 'fixed', category: '射击竞技', accent: 'ice' },
