@@ -168,6 +168,14 @@ export default function GameStore() {
     return () => clearInterval(timer)
   }, [currentOrder?.id, currentOrder?.payment_review_status, currentOrder?.payment_status, currentOrder?.license?.status])
 
+  function openOrderDownloads() {
+    setFilesOpen(true)
+    closePaymentModal()
+    window.setTimeout(() => {
+      document.getElementById('merchant-order-files')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 700)
+  }
+
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
     localStorage.removeItem(ORDER_STORAGE_KEY)
@@ -260,7 +268,8 @@ export default function GameStore() {
           {currentOrder && <div className="order-list">
             <strong>最近订单：{currentOrder.license?.status === 'revoked' ? '被撤销授权' : currentOrder.payment_review_status === 'pending' ? '审核中' : currentOrder.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : currentOrder.payment_status === 'paid' ? '审核通过 / 已发卡' : '等待确认付款'}</strong>
             {currentOrder.license && <div className={`license-row${currentOrder.license.status === 'revoked' ? ' license-revoked' : ''}`}><strong>{currentOrder.license.status === 'revoked' ? '被撤销授权' : currentOrder.license.game + ' · ' + (currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status)}</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
-            {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="merchant-order-files">
+            {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="store-order-download-entry"><button type="button" className="btn btn--primary" onClick={openOrderDownloads}>前往下载 ↓</button></div>}
+            currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="merchant-order-files" id="merchant-order-files"
               <button type="button" className="btn btn--primary" onClick={() => setFilesOpen(value => !value)}>{filesOpen ? '收起项目文件详情' : '查看项目文件详情'}</button>
               {filesOpen && <div className="merchant-file-detail"><h3>订单项目文件</h3><p className="store-note">文件下载链接限时有效；过期后点击“查询订单 / 授权”刷新。</p>
                 {currentOrder.files?.length ? currentOrder.files.map(file => <article className="merchant-download-file" key={file.id}><div><strong>{file.file_name}</strong><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.description || 'AeRifvX 项目文件'}</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer">下载文件 ↗</a></article>) : <p className="store-note">该商品暂未配置可下载项目文件。</p>}
@@ -328,6 +337,7 @@ export default function GameStore() {
             <div className="review-approved-mark">✓</div>
             <strong>审核通过 · 自动发卡成功</strong>
             <p>付款已核验，授权密钥已生成。</p>
+             <button type="button" className="btn btn--primary" onClick={openOrderDownloads}>前往下载 ↓</button>
           </div>
         ) : (
           <div className="store-reference-submit store-order-detail-item">
