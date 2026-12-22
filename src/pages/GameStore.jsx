@@ -152,11 +152,6 @@ export default function GameStore() {
     return () => window.clearInterval(timer)
   }, [currentOrder?.id, currentOrder?.payment_review_status, currentOrder?.payment_status, currentOrder?.license?.status])
 
-  function openOrderDownloads() {
-    setFilesOpen(true); closePaymentModal()
-    window.setTimeout(() => document.getElementById('merchant-order-files')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 620)
-  }
-
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
     localStorage.removeItem(ORDER_STORAGE_KEY); setCurrentOrder(null); setMessage('本设备的订单查询凭证已清除。')
@@ -190,13 +185,12 @@ export default function GameStore() {
       <div className="store-v2-tools"><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
-      <a href="#/game-store">商城首页</a>
-      <a href="#/game-store-downloads">项目下载</a>
-      <a href="#/game-store-merchant">商家入驻</a>
-      <a href="#/game-store-admin">管理入口</a>
-      <a className="store-v2-action-download" href="#/game-store-downloads">前往下载 ↗</a>
+      <Link to="/game-store">商城首页</Link>
+      <Link to="/game-store-downloads">项目下载</Link>
+      <Link to="/game-store-merchant">商家入驻</Link>
+      <Link to="/game-store-admin">管理入口</Link>
+      <Link className="store-v2-action-download" to="/game-store-downloads">前往下载 ↗</Link>
     </nav>
-    </div>
 
     <section className="store-v2-hero">
       <div className="store-v2-hero-copy">
