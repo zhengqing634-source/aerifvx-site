@@ -32,6 +32,8 @@ for (const route of ['/game-store', '/game-store-downloads', '/game-store-mercha
 }
 assert.ok(orderFunction.includes('body.action === "cancel_order"') && orderFunction.includes('.eq("payment_review_status", "not_submitted")'), 'developer cancellation must be guarded by server state')
 assert.ok(merchantFunction.includes('action==="cancel_order"') && merchantFunction.includes('.eq("payment_review_status","not_submitted")'), 'merchant cancellation must be guarded by server state')
+assert.ok(orderFunction.includes('if (!updated) return json({ error: "订单状态已变化，请刷新后重试。" }, 409)'), 'developer payment submission must be race-safe with cancellation')
+assert.ok(merchantFunction.includes('if(!updated)return json({error:"订单状态已变化，请刷新后重试。"},409)'), 'merchant payment submission must be race-safe with cancellation')
 assert.ok(gameStore.includes('async function cancelOrder()') && gameStore.includes('onClick={cancelOrder}'), 'developer store cancel action missing')
 assert.ok(merchantStore.includes('async function cancelOrder()') && merchantStore.includes('onClick={cancelOrder}'), 'merchant store cancel action missing')
 assert.ok(gameStore.includes("currentOrder.payment_status === 'cancelled'"), 'developer store cancelled status UI missing')
