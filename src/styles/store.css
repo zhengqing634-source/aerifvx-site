@@ -889,3 +889,24 @@ body.light .store-grid button.store-plan.selected::after{
   .store-grid button.store-plan.is-selecting,
   .store-grid button.store-plan.is-deselecting{animation:none!important}
 }
+
+
+/* Order configuration panel: replace the legacy beam with the same 2.4s
+   broad pearl-white diagonal sweep used by the selected price card. */
+.store-checkout::before{content:none!important;display:none!important;animation:none!important}
+.store-checkout::after{
+  content:""!important;display:block!important;position:absolute;z-index:1;
+  top:-62%;left:-58%;width:43%;height:224%;border:0;border-radius:50%;
+  pointer-events:none;opacity:0;transform:translate3d(-35%,0,0) rotate(19deg);
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.19) 48%,rgba(218,239,255,.34) 53%,rgba(255,255,255,.11) 72%,transparent 100%)!important;
+  box-shadow:none!important;filter:blur(5px);mix-blend-mode:screen;
+  animation:storeSelectedPriceSweep 2.4s cubic-bezier(.42,0,.28,1) infinite!important;
+  will-change:transform,opacity;
+}
+.store-checkout>.checkout-main,.store-checkout>.store-account{position:relative;z-index:2}
+.store-checkout>.aerifvx-atmosphere{z-index:1}
+body.light .store-checkout::after{
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.08) 22%,rgba(255,255,255,.48) 48%,rgba(215,235,255,.66) 53%,rgba(255,255,255,.28) 72%,transparent 100%)!important;
+  mix-blend-mode:normal;filter:blur(6px);
+}
+@media(prefers-reduced-motion:reduce){.store-checkout::after{animation:none!important;display:none!important}}
