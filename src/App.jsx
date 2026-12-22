@@ -119,7 +119,7 @@ function AppChrome() {
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
   }, [])
   const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname.startsWith('/merchant/')
-  const isolatedMode = location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
+  const isolatedMode = location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
     <main><RouteShell /></main>
