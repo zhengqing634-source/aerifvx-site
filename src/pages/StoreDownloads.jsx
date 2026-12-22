@@ -52,7 +52,7 @@ export default function StoreDownloads() {
   useEffect(() => { refresh() }, [refresh])
 
   const approved = order?.payment_status === 'paid' && order?.payment_review_status === 'approved'
-  const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved ? '已授权下载' : '等待付款确认'
+  const status = !order ? '尚无订单' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved ? '已授权下载' : '等待付款确认'
 
   return <section className="section store-download-page">
     <div className="container">
@@ -65,8 +65,8 @@ export default function StoreDownloads() {
       {!order?.id ? <div className="store-download-empty"><span className="index-no">NO ORDER CREDENTIAL</span><h3>暂时没有可显示的订单</h3><p>{error || '请先在商城创建订单。订单凭证会安全保存在当前设备。'}</p><a className="btn btn--primary" href="#/game-store">返回游戏工具商城</a></div> : <>
         <article className="store-download-order">
           <div className="store-download-order-top"><div><span className="index-no">ORDER / {String(order.id).slice(0, 8).toUpperCase()}</span><h3>{order.selected_game || 'AeRifvX 项目'} · 文件权限</h3></div><span className={approved ? 'store-download-status is-approved' : 'store-download-status'}>{status}</span></div>
-          <div className="store-download-meta"><div><small>订单编号</small><code>{order.id}</code></div><div><small>商品金额</small><strong>¥{((order.amount_cents || 0) / 100).toFixed(2)}</strong></div><div><small>联系邮箱</small><strong>{order.customer_email || order.email || '—'}</strong></div><div><small>付款审核</small><strong>{order.payment_status === 'cancelled' ? '已取消' : order.payment_review_status === 'approved' ? '已通过' : order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : '待提交'}</strong></div></div>
-          {!approved && <p className="store-download-lock">{order.payment_status === 'cancelled' ? '这笔订单已取消，文件下载权限不会开放。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回商城查看订单处理结果。' : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
+          <div className="store-download-meta"><div><small>订单编号</small><code>{order.id}</code></div><div><small>商品金额</small><strong>¥{((order.amount_cents || 0) / 100).toFixed(2)}</strong></div><div><small>联系邮箱</small><strong>{order.customer_email || order.email || '—'}</strong></div><div><small>付款审核</small><strong>{order.payment_review_status === 'approved' ? '已通过' : order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : '待提交'}</strong></div></div>
+          {!approved && <p className="store-download-lock">{order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回商城查看订单处理结果。' : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
         </article>
 
         <div className="store-download-list-head"><div><span className="index-no">AVAILABLE ASSETS</span><h3>可下载文件 <small>({approved ? files.length : 0})</small></h3></div>{updatedAt && <small>最近同步：{updatedAt}</small>}</div>
