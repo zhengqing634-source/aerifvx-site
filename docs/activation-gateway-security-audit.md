@@ -17,7 +17,8 @@
 - 限流通过数据库分钟窗口原子 UPSERT 计数；只存带服务端 pepper 的 SHA-256 指纹，不存原始 IP 或明文授权密钥。
 - 请求体最大 8 KB；超限返回 413；非 JSON 请求拒绝。
 - IP 来源优先使用 `cf-connecting-ip`，其次使用 `x-forwarded-for` 链末端。Supabase v5/v6 Edge Logs 已观察到 `cf_connecting_ip` 可用，`x_forwarded_for` 为空。
-- GitHub Actions 安全 HTTP smoke test 使用随机虚构密钥：10 次请求返回 404，第 11 次返回 429 且 Retry-After 为 60，超 8 KB 请求返回 413。测试不触碰真实客户密钥或订单。
+- GitHub Actions 安全 HTTP smoke test 使用随机虚构密钥：商品授权与旧项目两条路径各自 10 次请求返回预期未命中/未配置响应，第 11 次返回 429 且 Retry-After 为 60；超 8 KB 请求返回 413。测试不触碰真实客户密钥或订单。
+- SQL 回归脚本 `supabase/tests/activation_gateway_rate_limits.sql` 现已覆盖每密钥/项目凭证 10 次阈值，以及每 IP 60 次阈值；两组测试均在事务中回滚，执行通过。真实 HTTP 的每 IP 60 次压力测试未执行，以避免共享 GitHub runner 出口 IP 带来误伤/假失败。
 - 最近一次确认通过的记录：[GitHub Actions run 51040171671](https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51040171671)。后续分支运行继续重复该检查。
 
 ## Vault 授权密钥存储
@@ -34,8 +35,8 @@
 
 ## 尚需补齐的生产安全项
 
-1. **旧项目验证路径的独立 HTTP 覆盖。** 商品授权路径已有 HTTP smoke test；旧 `validate_project` 的凭证与密钥状态场景仍需独立测试。
-2. **每 IP 60 次/分钟上限的独立压力测试。** 目前已验证每密钥 10 次阈值与代理来源头可用；IP 阈值还未通过独立负载测试。
+1. **真实授权状态 HTTP 覆盖。** 商品授权和旧项目路径的虚构密钥限流 smoke test 已覆盖；使用受控测试授权记录验证真实有效、撤销、未开始和过期状态仍需独立端到端测试。
+2. **每 IP 60 次/分钟的真实 HTTP 压力测试。** 数据库原子限流 RPC 已通过 60/61 次 SQL 回归；尚未用专属固定出口 IP 做真实 HTTP 压测。
 3. **管理员/买家完整会话 HTTP 回归。** SQL RPC 和源代码路径已核对，但需要真实管理员 JWT 与 guest-token 测试订单完成端到端验证。不能使用真实客户密钥做测试。
 4. **异常尝试告警/封禁。** 当前有原子限流和指纹记录，尚未建立管理员可视化异常趋势、告警与动态封禁工作流。
 5. **Supabase Auth 泄露密码保护。** Security Advisor 仍报告此项 Disabled；当前可用连接器没有 Auth 项目设置写入能力，尚未开启。
