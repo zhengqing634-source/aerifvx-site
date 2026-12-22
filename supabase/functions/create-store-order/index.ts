@@ -54,6 +54,25 @@ Deno.serve(async (req: Request) => {
     });
     const body = await req.json();
 
+    if (body.action === "cancel_order") {
+      const orderId = String(body.order_id || "");
+      const guestToken = String(body.guest_token || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[0-9a-f]{64}$/i.test(guestToken)) return json({ error: "订单凭证无效" }, 400);
+      const tokenHash = await sha256(guestToken);
+      const { data: cancelled, error: cancelError } = await supabase.from("store_orders")
+        .update({ payment_status: "cancelled", delivery_note: "买家已取消尚未提交付款审核的订单。" })
+        .eq("id", orderId).eq("guest_token_hash", tokenHash)
+        .eq("payment_status", "pending").eq("payment_review_status", "not_submitted")
+        .select("id, payment_status, payment_review_status").maybeSingle();
+      if (cancelError) throw cancelError;
+      if (cancelled) return json({ success: true, order: cancelled });
+      const { data: existing, error: lookupError } = await supabase.from("store_orders")
+        .select("payment_status, payment_review_status").eq("id", orderId).eq("guest_token_hash", tokenHash).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!existing) return json({ error: "订单不存在或查询凭证不正确" }, 404);
+      return json({ error: existing.payment_status === "paid" ? "订单已付款，不能取消。" : existing.payment_review_status === "pending" || existing.payment_review_status === "approved" ? "订单已提交付款审核，不能取消。" : existing.payment_status === "cancelled" ? "该订单已经取消。" : "订单当前状态不允许取消。" }, 409);
+    }
+
     if (body.action === "submit_payment_reference") {
       const orderId = String(body.order_id || "");
       const guestToken = String(body.guest_token || "");
