@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: merchant-source-build-${{ inputs.task_id || github.run_id }}
@@ -30,17 +29,17 @@ jobs:
       - name: Run ZIP safety regression tests
         run: python3 scripts/test_merchant_source_build.py
 
-  isolated-node-build:
+  claim-private-source:
     if: github.event_name == 'workflow_dispatch'
     needs: validator-tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    outputs:
+      source_url: ${{ steps.claim.outputs.source_url }}
+      task_id: ${{ steps.input.outputs.task_id }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
       - name: Validate task identifier
         id: input
         env:
@@ -68,26 +67,36 @@ jobs:
             -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" \
             --data "$(jq -cn --arg id "$TASK_ID" '{action:"claim",task_id:$id}')")"
           SOURCE_URL="$(printf '%s' "$RESPONSE" | jq -er '.source_url')"
-          SOURCE_NAME="$(printf '%s' "$RESPONSE" | jq -er '.source_file_name')"
-          echo "::add-mask::$SOURCE_URL"
           echo "source_url=$SOURCE_URL" >> "$GITHUB_OUTPUT"
-          echo "source_file_name=$SOURCE_NAME" >> "$GITHUB_OUTPUT"
+
+  build-private-source:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [validator-tests, claim-private-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      artifact_sha256: ${{ steps.verify.outputs.artifact_sha256 }}
+      artifact_size_bytes: ${{ steps.verify.outputs.artifact_size_bytes }}
+    steps:
+      - name: Checkout build validator
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download private source directly to ephemeral runner
-        id: source
         env:
-          SOURCE_URL: ${{ steps.claim.outputs.source_url }}
+          SOURCE_URL: ${{ needs.claim-private-source.outputs.source_url }}
         run: |
           set -euo pipefail
           mkdir -p "${{ runner.temp }}/merchant-source-download"
           curl -fL --retry 2 --max-time 120 "$SOURCE_URL" -o "${{ runner.temp }}/merchant-source-download/source.zip"
           test -s "${{ runner.temp }}/merchant-source-download/source.zip"
-          echo "archive=${{ runner.temp }}/merchant-source-download/source.zip" >> "$GITHUB_OUTPUT"
 
       - name: Run strict ZIP intake and project validation
-        id: prepare
         run: |
-          python3 scripts/merchant_source_build.py "${{ steps.source.outputs.archive }}" "${{ runner.temp }}/merchant-source"
+          python3 scripts/merchant_source_build.py "${{ runner.temp }}/merchant-source-download/source.zip" "${{ runner.temp }}/merchant-source"
           PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
@@ -131,13 +140,20 @@ jobs:
           echo "Node.js build succeeded. Output digest: $DIGEST; size: $SIZE bytes."
           echo "Output remains ephemeral on this runner and is not published or persisted."
 
+  report-build-result:
+    if: always() && needs.claim-private-source.result == 'success'
+    needs: [claim-private-source, build-private-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
       - name: Record build result using GitHub OIDC
-        if: always() && steps.claim.outcome == 'success'
         env:
-          TASK_ID: ${{ steps.input.outputs.task_id }}
-          BUILD_OUTCOME: ${{ steps.verify.outcome }}
-          ARTIFACT_SHA: ${{ steps.verify.outputs.artifact_sha256 }}
-          ARTIFACT_SIZE: ${{ steps.verify.outputs.artifact_size_bytes }}
+          TASK_ID: ${{ needs.claim-private-source.outputs.task_id }}
+          BUILD_OUTCOME: ${{ needs.build-private-source.result }}
+          ARTIFACT_SHA: ${{ needs.build-private-source.outputs.artifact_sha256 }}
+          ARTIFACT_SIZE: ${{ needs.build-private-source.outputs.artifact_size_bytes }}
         run: |
           set -euo pipefail
           AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
@@ -150,4 +166,3 @@ jobs:
           fi
           curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
             -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY"
-
