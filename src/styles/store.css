@@ -826,3 +826,91 @@ body.light .store-v2-card-effects.effect-meteor{opacity:1}
 @media(max-width:620px){
  body.light .store-v2{background:radial-gradient(ellipse at 85% 0%,rgba(93,169,222,.2),transparent 38%),linear-gradient(155deg,#f8fbff,#eaf2f9)}
 }
+
+
+/* Visibility/trajectory correction for all non-meteor developer-card effects.
+   The earlier percentage translateY values were relative to each tiny particle,
+   not the card, so leaves and notes barely travelled and appeared clipped. */
+.store-v2-card-effects{
+  position:absolute!important;inset:0!important;z-index:0!important;
+  display:block!important;overflow:hidden!important;pointer-events:none!important;
+  contain:paint!important;opacity:1!important
+}
+.store-v2-card-effects i{
+  position:absolute!important;display:block!important;pointer-events:none!important;
+  top:-22px!important;left:var(--fx-left,50%);will-change:transform,opacity
+}
+.store-v2-card-effects.effect-leaves i{
+  width:12px;height:18px;border-radius:100% 0 100% 0;
+  background:linear-gradient(135deg,#f0d58b 0%,#9bc77d 52%,#4f9b78 100%);
+  box-shadow:0 1px 10px rgba(135,190,122,.42);
+  animation:storeCardLeafRainVisible 6.8s linear infinite!important
+}
+@keyframes storeCardLeafRainVisible{
+  0%{transform:translate3d(0,-12px,0) rotate(-18deg);opacity:0}
+  12%{opacity:.98}
+  52%{transform:translate3d(var(--fx-drift),118px,0) rotate(168deg);opacity:.9}
+  100%{transform:translate3d(calc(var(--fx-drift)*-1),260px,0) rotate(345deg);opacity:0}
+}
+.store-v2-card-effects.effect-cash i{
+  width:24px;height:34px;border:1.5px solid rgba(235,211,133,.95);
+  border-radius:4px;
+  background:linear-gradient(135deg,rgba(247,226,157,.95),rgba(91,169,126,.88));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.36),0 2px 12px rgba(45,119,85,.3);
+  animation:storeCardCashFallVisible 7.4s linear infinite!important
+}
+.store-v2-card-effects.effect-cash i:after{
+  content:"";position:absolute;inset:7px 5px;border:1.5px solid rgba(119,105,52,.75);
+  border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.32),transparent 70%)
+}
+@keyframes storeCardCashFallVisible{
+  0%{transform:translate3d(0,-24px,0) rotate(var(--fx-rotation));opacity:0}
+  13%{opacity:.96}
+  55%{transform:translate3d(var(--fx-drift),125px,0) rotate(calc(var(--fx-rotation) + 110deg));opacity:.92}
+  100%{transform:translate3d(calc(var(--fx-drift)*-1),265px,0) rotate(calc(var(--fx-rotation) + 230deg));opacity:0}
+}
+.store-v2-card-effects.effect-aurora i{
+  top:12%!important;width:96px;height:96px;border-radius:50%;
+  background:radial-gradient(circle,rgba(91,224,190,.58) 0%,rgba(88,166,235,.34) 38%,rgba(133,117,232,.13) 62%,transparent 74%);
+  filter:blur(2px);box-shadow:0 0 28px rgba(90,183,218,.24);
+  animation:storeCardAuroraVisible 5.8s ease-in-out infinite!important
+}
+.store-v2-card-effects.effect-aurora i:nth-child(2n){animation-duration:7.1s!important}
+.store-v2-card-effects.effect-aurora i:nth-child(3n){animation-duration:6.5s!important}
+@keyframes storeCardAuroraVisible{
+  0%,100%{transform:translate3d(-24px,-6px,0) scale(.62);opacity:.22}
+  50%{transform:translate3d(34px,112px,0) scale(1.28);opacity:.94}
+}
+.store-v2-idle-leaves{
+  position:absolute!important;inset:0 0 auto!important;height:32px!important;
+  z-index:0!important;display:block!important;overflow:hidden!important;
+  pointer-events:none!important;opacity:.9!important
+}
+.store-v2-idle-leaves i{
+  position:absolute!important;top:4px!important;width:9px!important;height:13px!important;
+  display:block!important;border-radius:100% 0 100% 0;
+  background:linear-gradient(135deg,#d9e9a5,#58a77b)!important;
+  box-shadow:0 1px 8px rgba(82,166,119,.32)!important;
+  animation:storeIdleLeafDriftVisible 8.5s ease-in-out infinite!important
+}
+@keyframes storeIdleLeafDriftVisible{
+  0%,100%{transform:translate3d(0,-8px,0) rotate(-20deg);opacity:0}
+  25%{opacity:.88}
+  65%{transform:translate3d(var(--idle-drift),16px,0) rotate(55deg);opacity:.72}
+  90%{opacity:.12}
+}
+body.light .store-v2-card-effects.effect-leaves i{background:linear-gradient(135deg,#e6a947,#78b86e 55%,#348b70)!important;box-shadow:0 2px 11px rgba(58,128,85,.35)!important}
+body.light .store-v2-card-effects.effect-cash i{border-color:#ad8537;background:linear-gradient(135deg,#ffe49a,#8dc9a0)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.52),0 3px 12px rgba(55,112,82,.22)!important}
+body.light .store-v2-card-effects.effect-cash i:after{border-color:#98752f}
+body.light .store-v2-card-effects.effect-aurora i{background:radial-gradient(circle,rgba(41,177,145,.48),rgba(74,157,224,.28) 42%,rgba(145,119,219,.12) 64%,transparent 76%)}
+body.light .store-v2-idle-leaves i{background:linear-gradient(135deg,#e2ae4e,#4b9d70)!important}
+@media(hover:none),(pointer:coarse){
+ .store-v2-card-effects{opacity:1!important}
+ .store-v2-card-effects.effect-leaves i{width:13px;height:19px}
+ .store-v2-card-effects.effect-cash i{width:22px;height:31px}
+}
+@media(prefers-reduced-motion:reduce){
+ .store-v2-card-effects i,.store-v2-idle-leaves i{animation:none!important;will-change:auto!important}
+ .store-v2-card-effects.effect-leaves i,.store-v2-card-effects.effect-cash i{opacity:.72!important;transform:none!important;top:18px!important}
+ .store-v2-card-effects.effect-aurora i{opacity:.55!important;transform:none!important}
+}
