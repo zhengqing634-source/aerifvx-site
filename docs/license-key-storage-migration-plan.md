@@ -4,7 +4,7 @@
 
 ## 当前结论
 
-授权密钥已进入 Vault-backed 加密双读阶段。新签发记录不再将明文写入 `store_licenses.license_key`；数据库保存 HMAC-SHA-256 摘要和 AES-256 对称加密密文。历史记录已完成加密回填，但旧明文列暂时保留，等待线上接口回归后再清理。
+授权密钥已完成 Vault-backed 加密切换。新签发记录和历史记录均只保存 HMAC-SHA-256 摘要与 AES-256 对称加密密文；历史 `store_licenses.license_key` 明文值已清空。旧列暂时保留为 NULL，待生产前端升级和观察期结束后再考虑删除。
 
 ## 数据库实施
 
@@ -16,6 +16,7 @@
   - `license_key_ciphertext`：pgcrypto PGP 对称加密密文；
   - `license_key_version`：密钥版本号。
 - 历史记录回填完成；核验确认密文可还原为原密钥、摘要一致、摘要查询命中正确授权。
+- Migration `20261222111140_license_key_plaintext_cutover` 已清空历史明文值，并移除 lookup/decrypt RPC 对明文列的回退；旧列仍保留但当前值全部为 NULL。
 - 新发卡 RPC `admin_confirm_store_order` 先生成随机密钥，写入密文和摘要，`license_key` 明文列写入 NULL；原始密钥只在经过管理员身份校验的签发响应中返回一次。
 - 已建立受限解密 RPC：`get_store_license_key`、`get_store_license_keys`；授权查询 RPC：`lookup_store_license`。
 - 所有密钥 RPC 均为 SECURITY DEFINER，search_path 固定；执行权限只授予 service_role，anon/authenticated 均无执行权限。
@@ -40,12 +41,12 @@
 - RPC 权限检查：anon_execute=false、authenticated_execute=false、service_role_execute=true。
 - `supabase/tests/license_key_encryption.sql` 已加入仓库，作为重复回归测试脚本。
 
-## 仍待完成的 cutover
+## 剩余生产验收
 
 1. 运行最新 GitHub Actions，确认前端构建与安全检查通过。
-2. 使用受控测试订单完成真实 Edge Function HTTP 流程：管理员列表不返回密钥、查看密钥返回正确值并写审计、买家订单查询在付款交付后返回密钥、未付款订单不返回密钥。
-3. 对 activation-gateway 的新摘要查询路径做真实 HTTP 验证（虚构密钥只验证 404/429；真实有效/撤销状态需使用受控测试授权，不使用真实客户密钥）。
-4. 确认所有已部署函数和前端均不再直接依赖 `license_key` 明文列后，执行单独 cutover：将历史 `license_key` 置空，并移除 lookup RPC 对明文列的回退。
-5. 观察生产流量、确认无旧版代码调用，再考虑删除旧列和旧唯一索引；保留 digest 唯一索引和密文列。
+2. 使用受控测试订单完成真实 Edge Function HTTP 流程：管理员列表不返回密钥、按需查看返回正确值并写审计、买家订单查询在付款交付后返回密钥、未付款订单不返回密钥。当前 SQL 回归和源码核对通过，但这些受 JWT/guest-token 保护的完整 HTTP 场景尚未从真实浏览器会话执行。
+3. 对 activation-gateway 新摘要查询路径做真实 HTTP 验证（虚构密钥只验证 404/429；真实有效/撤销状态需使用受控测试授权，不使用真实客户密钥）。
+4. 生产前端 Pages 尚未部署试点分支的按需查看 UI；API 继续兼容旧版管理员页面，等生产前端更新后关闭兼容分支。
+5. 观察期结束后，才考虑删除空的旧 `license_key` 列和旧唯一索引；保留 digest 唯一索引和密文列。
 
-不会批量重签发用户授权，不会重置现有密钥，也不会在未验证买家交付前清空历史明文。
+不会批量重签发用户授权，也不会重置现有密钥。
