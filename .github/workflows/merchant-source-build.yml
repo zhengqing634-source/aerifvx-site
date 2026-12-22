@@ -301,7 +301,7 @@ jobs:
             exit 1
           fi
           CODE="$(jq -r '.code // empty' "$BODY_FILE")"
-          RETRY="$(awk 'BEGIN{IGNORECASE=1} /^retry-after:/ {gsub("\r",""); print $2}' "$RUNNER_TEMP/gateway-headers.txt" | tail -n1)"
+          RETRY="$(grep -i '^retry-after:' "$RUNNER_TEMP/gateway-headers.txt" | tail -n1 | awk -F': *' '{gsub("\\r",""); print $2}')"
           if [ "$CODE" != "RATE_LIMITED" ] || [ "$RETRY" != "60" ]; then
             echo "限流响应内容不符合预期：code=$CODE Retry-After=$RETRY"
             cat "$BODY_FILE"
