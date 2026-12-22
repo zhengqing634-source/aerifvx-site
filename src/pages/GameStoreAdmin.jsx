@@ -28,6 +28,11 @@ export default function GameStoreAdmin() {
   const [activationProjects, setActivationProjects] = useState([])
   const [projectForm, setProjectForm] = useState({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
   const [newProjectKey, setNewProjectKey] = useState('')
+  const [fileProducts, setFileProducts] = useState([])
+  const [projectFiles, setProjectFiles] = useState([])
+  const [fileProductId, setFileProductId] = useState('')
+  const [fileDescription, setFileDescription] = useState('')
+  const [fileUploading, setFileUploading] = useState(false)
 
 
   async function callAdmin(payload, activeSession = session) {
@@ -78,6 +83,48 @@ export default function GameStoreAdmin() {
       await loadMerchantAccount()
       setNotice('维护费申请已提交，等待开发商核验真实到账。')
     } catch (error) { setNotice(error.message || '提交失败。') }
+    finally { setBusy(false) }
+  }
+
+
+  async function loadProjectFiles(activeSession = session) {
+    const data = await callAdmin({ action: 'list_product_files' }, activeSession)
+    setFileProducts(data.products || [])
+    setProjectFiles(data.files || [])
+    setFileProductId(current => current || data.products?.[0]?.product_id || '')
+  }
+
+  async function uploadDeveloperFile(file) {
+    if (!file) return
+    if (file.size < 1 || file.size > 200 * 1024 * 1024) { setNotice('文件大小必须在1字节至200MB之间。'); return }
+    if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
+    setFileUploading(true); setNotice('')
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'project-file'
+      const path = session.user.id + '/developer/' + crypto.randomUUID() + '-' + safeName
+      const upload = await fetch(SUPABASE_URL + '/storage/v1/object/store-project-files/' + path, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': '3600' },
+        body: file
+      })
+      const uploadData = await upload.json().catch(() => ({}))
+      if (!upload.ok) throw new Error(uploadData.message || uploadData.error || '开发商文件上传失败。')
+      await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: path, file_name: file.name, file_size: file.size, mime_type: file.type || 'application/octet-stream', description: fileDescription })
+      setFileDescription('')
+      await loadProjectFiles()
+      setNotice('开发商项目文件已上传并关联到商品。')
+    } catch (error) { setNotice(error.message || '文件上传失败。') }
+    finally { setFileUploading(false) }
+  }
+
+  async function deleteProjectFile(file) {
+    if (!window.confirm('确定删除文件「' + file.file_name + '」？删除后相关商家订单的文件详情也将立即失效，用户无法下载。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'delete_product_file', file_id: file.id })
+      await loadProjectFiles()
+      setNotice('文件已删除，相关订单详情不再提供下载。')
+    } catch (error) { setNotice(error.message || '删除文件失败。') }
     finally { setBusy(false) }
   }
 
@@ -211,6 +258,7 @@ export default function GameStoreAdmin() {
       setMerchants(merchantData.merchants || [])
       const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
       setMaintenancePayments(maintenanceData.payments || [])
+      await loadProjectFiles(activeSession)
       setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
@@ -477,6 +525,25 @@ export default function GameStoreAdmin() {
                 </div>
               </article>
             )) : <p className="muted">暂无激活项目。创建后将在此处管理。</p>}
+
+
+            <h3 style={{ marginTop: '2rem' }}>开发商项目文件管理</h3>
+            <p className="store-note">上传开发商项目安装包、补丁、资源和文档。文件使用私有存储；用户完成付款审核后才会获得限时下载入口。删除文件会同步撤销所有订单详情中的下载入口。</p>
+            <div className="developer-file-form">
+              <label className="store-label">关联商品</label>
+              <select className="store-input" value={fileProductId} onChange={event => setFileProductId(event.target.value)}>
+                {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
+              </select>
+              <label className="store-label">文件说明（选填）</label>
+              <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 最新补丁"/>
+              <label className="btn btn--ghost">{fileUploading ? '上传中…' : '上传开发商项目文件（最大200MB）'}<input type="file" hidden disabled={fileUploading || !fileProductId} onChange={event => { uploadDeveloperFile(event.target.files?.[0]); event.target.value = '' }} /></label>
+            </div>
+            {projectFiles.length ? projectFiles.map(file => (
+              <article className="developer-file-row" key={file.id}>
+                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
+                {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
+              </article>
+            )) : <p className="muted">暂无项目文件。</p>}
 
             <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
