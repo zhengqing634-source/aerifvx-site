@@ -340,7 +340,7 @@ export default function GameStoreAdmin() {
     finally { setBusy(false); }
   }
   async function confirmPaid(order) {
-    const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'yihuan_version_5', 'silvercity_version'].includes(order.product_id)
+    const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id)
     const expiryDate = expiryDates[order.id] || ''
     if (variableExpiry && !expiryDate) { setNotice('请先填写该赛季 / 版本的实际结束日期。'); return }
     const expiresAt = variableExpiry ? new Date(`${expiryDate}T23:59:59`).toISOString() : null
