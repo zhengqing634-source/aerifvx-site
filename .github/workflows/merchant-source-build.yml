@@ -64,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           TEST_FILE="$RUNNER_TEMP/eicar.com"
-          printf '%s' 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$TEST_FILE"
+          printf '%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$TEST_FILE"
           set +e
           clamscan --infected --no-summary "$TEST_FILE"
           RESULT=$?
