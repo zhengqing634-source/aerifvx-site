@@ -141,15 +141,16 @@ push 触发的 CI 使用同一分支并发组，新的 push 会取消旧的 push
 
 ### C. 最近隔离构建 CI 记录
 
-- 最新完整 CI：Run 51040171671，Commit `a9d0d73b2dfa83b110a1b0284c9ce3402b4932b3`，结论 success。
+- 最近完整 CI：Run 51044328019，Commit `26207614859582c0d89e2527abf2ec93a8d6e9df`，结论 success。
 - 通过：activation-gateway-http-smoke、frontend-build-check、validator-tests、clamav-validator。
-- 跳过：claim-private-source、build-private-source、report-build-result（因为本次是 push 触发，不是 workflow_dispatch）。
-- 记录：https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51040171671
-- 真实 HTTP 验证结果：10 次随机虚构密钥请求返回 404；第 11 次返回 429，且 Retry-After=60；超过 8 KB 的 POST 返回 413。
-- Supabase Edge Logs 同时记录 v5 部署的 POST 429/413；请求日志中 `cf_connecting_ip` 存在且 `x_forwarded_for` 为空，确认当前运行环境能取得 Cloudflare 提供的来源 IP。
-- 首次 smoke test 曾因请求跨过 UTC 分钟边界，11 次请求落入两个不同限流窗口而出现假失败；工作流现已改为在下一个 UTC 分钟窗口开始后运行，最新 run 通过。
+- 跳过：claim-private-source、build-private-source、report-build-result（本次为 push 触发，不是 workflow_dispatch）。
+- 记录：https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51044328019
+- 真实 HTTP 验证：商品授权与旧项目两条路径分别 10 次返回预期未命中/未配置响应，第 11 次返回 429 / Retry-After: 60；超过 8 KB 的 POST 返回 413。
+- Supabase Edge Logs 确认 `cf_connecting_ip` 可用，`x_forwarded_for` 为空。
+- SQL 回归脚本另验证每个密钥/项目凭证 10 次阈值及单 IP 60 次阈值，事务回滚无测试数据残留。
+- 首次 smoke test 曾因请求跨过 UTC 分钟边界而出现假失败；工作流已改为在下一 UTC 分钟窗口后执行，并将 push CI 串行化。
 
-该结果证明中央商品授权路径的 HTTP 限流与请求体限制已通过安全测试；旧 `validate_project` 路径、每 IP 60 次上限及真实授权成功/拒绝业务场景仍需单独覆盖。它也不是商家源码构建完成的证据。
+该结果证明两条授权验证路径的 per-key HTTP 限流与请求体限制、以及 per-IP 数据库原子限流回归均已通过；固定出口 IP 的真实 HTTP 压测和真实授权有效/撤销/过期场景仍需单独覆盖。该结果不是商家源码构建完成的证据。
 
 
 ## 3A. 授权密钥 Vault 加密迁移与明文切换
