@@ -293,7 +293,7 @@ export default function GameStoreAdmin() {
       }
       const [orderData, licenseData, deliveryData] = await Promise.all([
         callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses' }, activeSession),
+        callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession)
       ])
       setOrders(orderData.orders || [])
@@ -353,7 +353,7 @@ export default function GameStoreAdmin() {
       }
       const [orderData, licenseData] = await Promise.all([
         callAdmin({ action: 'list_pending' }),
-        callAdmin({ action: 'list_licenses' })
+        callAdmin({ action: 'list_licenses', secure_keys: true })
       ])
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
