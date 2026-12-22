@@ -7,7 +7,7 @@ import '../scripts/store-atmosphere.js'
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const QR = {
-  wechat: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',
+  wechat: 'https://raw.githubusercontent.com/zhengqing634-source/aerifvx-site/main/public/aerifvx-wechat-payment.svg',
   alipay: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'
 }
 const PRODUCTS = [
@@ -96,7 +96,7 @@ export default function GameStore() {
 
   async function downloadPaymentQr() {
     const method = paymentMethod
-    const filename = method === 'wechat' ? 'AeRifvX-微信收款码.png' : 'AeRifvX-支付宝收款码.jpg'
+    const filename = method === 'wechat' ? 'AeRifvX-微信收款码.svg' : 'AeRifvX-支付宝收款码.jpg'
     try {
       const response = await fetch(QR[method], { mode: 'cors', cache: 'no-cache' })
       if (!response.ok) throw new Error('收款码下载失败')
