@@ -38,6 +38,11 @@ export default function GameStoreAdmin() {
   const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
 
 
+  function sortMerchantRows(rows) {
+    const priority = { pending: 0, approved: 1, rejected: 2, suspended: 3 }
+    return [...(rows || [])].sort((a, b) => (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  }
+
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
     const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
@@ -280,7 +285,7 @@ export default function GameStoreAdmin() {
       // 商家入驻审核列表优先独立读取，不能被订单/项目配置/文件列表的异常阻断。
       try {
         const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
-        setMerchants(merchantData.merchants || [])
+        setMerchants(sortMerchantRows(merchantData.merchants || []))
       } catch (merchantError) {
         setNotice('商家审核列表读取失败：' + (merchantError.message || '请点击刷新审核列表重试。'))
       }
@@ -317,7 +322,7 @@ export default function GameStoreAdmin() {
       await callAdmin({ action: 'review_merchant', merchant_id: merchant.id, status, review_note: note });
       setNotice('已将商家「' + merchant.store_name + '」设置为：' + label + '。');
       const data = await callAdmin({ action: 'list_merchants' }, session);
-      setMerchants(data.merchants || []);
+      setMerchants(sortMerchantRows(data.merchants || []));
     } catch (error) { setNotice(error.message || '商家审核失败。'); }
     finally { setBusy(false); }
   }
@@ -502,7 +507,7 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">当前没有待核验订单。</p>}
 
 
-            <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
+            <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
             <p className="store-note">商家注册后默认处于待审核状态。管理员通过后，商家工作台刷新即可显示最新审核结果；拒绝或暂停也会同步显示。</p>
             {merchants.length ? merchants.map(merchant => (
               <article key={merchant.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.45rem' }}>
