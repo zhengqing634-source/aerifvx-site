@@ -11,7 +11,7 @@
 - 构建产物进入隔离 Artifact，保留 1 天；**不会自动上传到 Supabase、不会替换商品运行文件、不会自动开启购买或发卡**。
 
 ## 手动试跑方式
-1. 将一个测试用 Node.js 源码 ZIP 放入仓库的 `incoming-merchant-source/` 目录（不要放真实客户源码或密钥）。
+1. 仅将**虚构/公开的测试项目** ZIP 放入仓库的 `incoming-merchant-source/` 目录。仓库为公开仓库，任何文件都可能被公众读取；严禁放入商家真实源码、客户资料、密钥或私有文件。
 2. 在 GitHub Actions 手动运行 **Merchant source isolated build pilot**。
 3. 输入 ZIP 相对路径，例如 `incoming-merchant-source/sample.zip`。
 4. 查看 Build 结果；成功时仅生成隔离 Artifact。
