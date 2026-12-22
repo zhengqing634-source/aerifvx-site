@@ -274,7 +274,6 @@ export default function GameStore() {
           <p>{item.expiryType === 'fixed' ? '按购买时间自动计算有效期' : '按该赛季 / 版本实际结束日期到期'}</p>
           <div className="plan-games"><span>{item.game}</span></div>
           <span className="plan-select">{productId === item.id ? '已选择方案 ✓' : '选择此方案 →'}</span>
-          {productId === item.id && !customSelected && <span className="store-sweep-layer" aria-hidden="true" />}
         </button>)}
         <button type="button" className={`store-plan store-custom-plan${customSelected ? ' selected' : ''}`} aria-label="选择专属定制服务" aria-pressed={customSelected} onClick={event => { triggerCardFeedback(event.currentTarget); setCustomSelected(true); setProductId(null) }}>
           <span className="plan-index">定制服务 / CUSTOM</span><h3>专属定制</h3>
@@ -282,11 +281,9 @@ export default function GameStore() {
           <p>根据需求沟通报价，暂不在此页面直接创建发卡订单。</p>
           <div className="plan-games"><span>需求定制</span><span>专人沟通</span></div>
           <span className="plan-select">{customSelected ? '已选择定制服务 ✓' : '点击选择定制服务 →'}</span>
-          {customSelected && <span className="store-sweep-layer" aria-hidden="true" />}
         </button>
       </div>
       <div className={`store-checkout${customSelected ? '' : ' has-selection'}`}>
-        {!customSelected && <span className="store-sweep-layer" aria-hidden="true" />}
         <div className="checkout-main">
           <span className="index-no">— CONFIGURE ORDER</span><h2 className="display-s">配置订单</h2>
           <label className="store-label">授权游戏</label>
