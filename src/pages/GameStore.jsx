@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
+import StoreThemeToggle from '../components/StoreThemeToggle'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -196,7 +197,7 @@ export default function GameStore() {
   return <main className="store-v2">
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
