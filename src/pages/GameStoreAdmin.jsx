@@ -1,0 +1,653 @@
+import React, { useEffect, useState } from 'react'
+import '../styles/store.css'
+
+const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
+const ADMIN_USERNAME = '202636915fuip'
+const ADMIN_EMAIL = 'zhengqing634@gmail.com'
+
+export default function GameStoreAdmin() {
+  const [username, setUsername] = useState(ADMIN_USERNAME)
+  const [password, setPassword] = useState('')
+  const [merchantSession, setMerchantSession] = useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
+  const [merchantProfile, setMerchantProfile] = useState(null)
+  const [merchantOrders, setMerchantOrders] = useState([])
+  const [maintenance, setMaintenance] = useState(null)
+  const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
+  const [maintenanceReference, setMaintenanceReference] = useState('')
+  const [maintenancePayments, setMaintenancePayments] = useState([])
+  const [session, setSession] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
+  })
+  const [orders, setOrders] = useState([])
+  const [deliveryPending, setDeliveryPending] = useState([])
+  const [merchants, setMerchants] = useState([])
+  const [licenses, setLicenses] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [expiryDates, setExpiryDates] = useState({})
+  const [activationProjects, setActivationProjects] = useState([])
+  const [projectForm, setProjectForm] = useState({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
+  const [newProjectKey, setNewProjectKey] = useState('')
+  const [fileProducts, setFileProducts] = useState([])
+  const [projectFiles, setProjectFiles] = useState([])
+  const [fileProductId, setFileProductId] = useState('')
+  const [fileDescription, setFileDescription] = useState('')
+  const [fileUploading, setFileUploading] = useState(false)
+  const [developerSourceFile, setDeveloperSourceFile] = useState(null)
+  const [developerRuntimeFiles, setDeveloperRuntimeFiles] = useState([])
+  const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
+
+
+  function sortMerchantRows(rows) {
+    const priority = { pending: 0, approved: 1, rejected: 2, suspended: 3 }
+    return [...(rows || [])].sort((a, b) => (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  }
+
+  async function callAdmin(payload, activeSession = session) {
+    if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${activeSession.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '管理员请求失败')
+    return data
+  }
+
+
+  async function callMerchant(payload, activeSession = merchantSession) {
+    if (!activeSession?.access_token) throw new Error('请先登录商家账号。')
+    const response = await fetch(SUPABASE_URL + '/functions/v1/merchant-portal', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + activeSession.access_token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || '商家请求失败')
+    return data
+  }
+
+  async function loadMerchantAccount(activeSession = merchantSession) {
+    const profileData = await callMerchant({ action: 'profile' }, activeSession)
+    const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
+    setMerchantProfile(profileData.merchant)
+    const syncedSession = { ...activeSession, merchant_slug: profileData.merchant?.slug }
+    localStorage.setItem('aerifvx_merchant_session', JSON.stringify(syncedSession))
+    setMerchantSession(syncedSession)
+    window.dispatchEvent(new Event('aerifvx-merchant-session'))
+    setMaintenance(maintenanceData.maintenance)
+    if (maintenanceData.maintenance.active) {
+      const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
+      setMerchantOrders(orderData.orders || [])
+    } else setMerchantOrders([])
+  }
+
+  async function submitMaintenancePayment() {
+    setBusy(true); setNotice('')
+    try {
+      await callMerchant({ action: 'submit_maintenance_payment', payment_method: maintenanceMethod, payment_reference: maintenanceReference })
+      setMaintenanceReference('')
+      await loadMerchantAccount()
+      setNotice('维护费申请已提交，等待开发商核验真实到账。')
+    } catch (error) { setNotice(error.message || '提交失败。') }
+    finally { setBusy(false) }
+  }
+
+
+  async function loadProjectFiles(activeSession = session) {
+    const data = await callAdmin({ action: 'list_product_files' }, activeSession)
+    setFileProducts(data.products || [])
+    setProjectFiles(data.files || [])
+    setDeveloperSourceFiles(data.sources || [])
+    setFileProductId(current => current || data.products?.[0]?.product_id || '')
+  }
+
+  async function uploadDeveloperFiles() {
+    const runtimeFiles = developerRuntimeFiles
+    const sourceFile = developerSourceFile
+    if (!runtimeFiles.length || !sourceFile) { setNotice('请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
+    if (runtimeFiles.length > 20) { setNotice('单次最多批量上传20个运行文件。'); return }
+    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
+    const totalRuntimeBytes = runtimeFiles.reduce((sum, file) => sum + file.size, 0)
+    if (totalRuntimeBytes + sourceFile.size > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
+    if (!sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
+    if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
+    setFileUploading(true); setNotice('')
+    const uploadedPaths = []
+    try {
+      const uploadOne = async (file, folder) => {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'project-file'
+        const path = session.user.id + '/' + folder + '/' + crypto.randomUUID() + '-' + safeName
+        const upload = await fetch(SUPABASE_URL + '/storage/v1/object/store-project-files/' + path, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': '3600' },
+          body: file
+        })
+        const uploadData = await upload.json().catch(() => ({}))
+        if (!upload.ok) throw new Error(uploadData.message || uploadData.error || '开发商文件上传失败。')
+        uploadedPaths.push(path)
+        return path
+      }
+      const runtimeResults = []
+      for (const runtimeFile of runtimeFiles) {
+        const runtimePath = await uploadOne(runtimeFile, 'developer')
+        const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
+        runtimeResults.push(registered.file)
+      }
+      const sourcePath = await uploadOne(sourceFile, 'developer-source')
+      await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
+      setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
+      const scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
+      await loadProjectFiles()
+      const mode = scan.source?.authorization_mode
+      setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
+        ? '检测到开发商原有授权机制，已标记保留原逻辑。'
+        : mode === 'needs_review'
+        ? '发现疑似授权机制，需人工复核；未改写程序。'
+        : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
+    } catch (error) {
+      await loadProjectFiles().catch(() => {})
+      setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
+    } finally { setFileUploading(false) }
+  }
+  async function deleteProjectFile(file) {
+    if (!window.confirm('确定删除文件「' + file.file_name + '」？删除后相关商家订单的文件详情也将立即失效，用户无法下载。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'delete_product_file', file_id: file.id })
+      await loadProjectFiles()
+      setNotice('文件已删除，相关订单详情不再提供下载。')
+    } catch (error) { setNotice(error.message || '删除文件失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function loadActivationProjects(activeSession = session) {
+    const data = await callAdmin({ action: 'list_activation_projects' }, activeSession)
+    setActivationProjects(data.projects || [])
+  }
+
+  async function createActivationProject() {
+    setBusy(true); setNotice(''); setNewProjectKey('')
+    try {
+      const config = JSON.parse(projectForm.public_config || '{}')
+      if (!projectForm.project_code.trim() || !projectForm.game.trim()) throw new Error('请填写项目代码和对应游戏。')
+      const data = await callAdmin({
+        action: 'create_activation_project',
+        project_code: projectForm.project_code.trim().toLowerCase(),
+        game: projectForm.game.trim(),
+        adapter_type: projectForm.adapter_type,
+        public_config: config
+      })
+      setNewProjectKey(data.project_key || '')
+      setProjectForm({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
+      await loadActivationProjects()
+      setNotice('激活项目已创建。项目访问密钥只显示这一次，请立即复制并安全保存。')
+    } catch (error) { setNotice(error.message || '创建激活项目失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function setProjectEnabled(project, enabled) {
+    if (!window.confirm(`确定${enabled ? '启用' : '停用'}项目 ${project.project_code}？`)) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'set_activation_project', project_id: project.id, enabled })
+      await loadActivationProjects()
+      setNotice(`项目已${enabled ? '启用' : '停用'}。`)
+    } catch (error) { setNotice(error.message || '项目状态更新失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function rotateProjectKey(project) {
+    if (!window.confirm(`确定为 ${project.project_code} 重新生成访问密钥？旧密钥将立即失效。`)) return
+    setBusy(true); setNotice(''); setNewProjectKey('')
+    try {
+      const data = await callAdmin({ action: 'rotate_activation_project_key', project_id: project.id })
+      setNewProjectKey(data.project_key || '')
+      setNotice('项目密钥已轮换。请立即复制新密钥，旧密钥已失效。')
+    } catch (error) { setNotice(error.message || '密钥轮换失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function register() {
+    setBusy(true)
+    setNotice('')
+    try {
+      if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
+      if (username.trim() !== ADMIN_USERNAME) {
+        const merchantAuth = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password }) })
+        const merchantData = await merchantAuth.json()
+        if (!merchantAuth.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确。请使用商家平台已注册的账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
+        setMerchantSession(merchantData)
+        setPassword('')
+        await loadMerchantAccount(merchantData)
+        setNotice('商家登录成功，仅显示本商家订单。')
+        return
+      }
+      const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: ADMIN_EMAIL, password })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
+      setPassword('')
+      setNotice(data.access_token ? '管理员账户注册成功。' : '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
+    } catch (error) { setNotice(error.message || '注册失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function login() {
+    setBusy(true)
+    setNotice('')
+    try {
+      if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少8位密码。')
+      if (username.trim() !== ADMIN_USERNAME) {
+        const merchantResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password })
+        })
+        const merchantData = await merchantResponse.json()
+        if (!merchantResponse.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确，请使用已注册的商家账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
+        setMerchantSession(merchantData)
+        setPassword('')
+        await loadMerchantAccount(merchantData)
+        setNotice('商家登录成功，仅显示本商家订单。')
+        return
+      }
+      const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: ADMIN_EMAIL, password })
+      })
+      const data = await response.json()
+      if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
+      if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) throw new Error('管理员身份验证失败。')
+      localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
+      setSession(data)
+      setPassword('')
+      await loadOrders(data)
+    } catch (error) {
+      setNotice(error.message || '登录失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function loadOrders(activeSession = session) {
+    if (!activeSession?.access_token) return
+    setBusy(true)
+    const errors = []
+    try {
+      // 商家申请审核独立加载；即使订单或其他模块异常，也不能阻断申请管理界面。
+      try {
+        const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
+        setMerchants(sortMerchantRows(Array.isArray(merchantData.merchants) ? merchantData.merchants : []))
+      } catch (error) {
+        errors.push('商家申请列表：' + (error.message || '读取失败'))
+      }
+
+      const tasks = await Promise.allSettled([
+        callAdmin({ action: 'list_pending' }, activeSession),
+        callAdmin({ action: 'list_licenses' }, activeSession),
+        callAdmin({ action: 'list_delivery_pending' }, activeSession)
+      ])
+      const [orderResult, licenseResult, deliveryResult] = tasks
+      if (orderResult.status === 'fulfilled') setOrders(orderResult.value.orders || [])
+      else { setOrders([]); errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败')) }
+      if (licenseResult.status === 'fulfilled') setLicenses(licenseResult.value.licenses || [])
+      else { setLicenses([]); errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败')) }
+      if (deliveryResult.status === 'fulfilled') setDeliveryPending(deliveryResult.value.orders || [])
+      else { setDeliveryPending([]); errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败')) }
+
+      try { await loadActivationProjects(activeSession) } catch (e) { errors.push('激活项目：' + (e.message || '读取失败')) }
+      try {
+        const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
+        setMaintenancePayments(maintenanceData.payments || [])
+      } catch (e) { errors.push('维护费申请：' + (e.message || '读取失败')) }
+      try { await loadProjectFiles(activeSession) } catch (e) { errors.push('项目文件：' + (e.message || '读取失败')) }
+
+      if (errors.length) setNotice('管理界面已加载，部分数据暂不可用：' + errors.join('；'))
+      else setNotice('管理界面已加载：商家申请、订单、授权、维护费及项目文件均已同步。')
+    } catch (error) {
+      setNotice(error.message || '管理数据读取失败。')
+      if (/管理员|登录|验证|expired|JWT/i.test(error.message || '')) {
+        localStorage.removeItem('aerifvx_store_session')
+        setSession(null)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function reviewMerchant(merchant, status) {
+    const label = status === 'approved' ? '通过' : status === 'rejected' ? '拒绝' : '暂停';
+    const note = window.prompt('请填写商家审核意见（' + label + '）', status === 'approved' ? '审核通过，店铺已开通。' : '');
+    if (note === null) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'review_merchant', merchant_id: merchant.id, status, review_note: note });
+      setNotice('已将商家「' + merchant.store_name + '」设置为：' + label + '。');
+      const data = await callAdmin({ action: 'list_merchants' }, session);
+      setMerchants(sortMerchantRows(data.merchants || []));
+    } catch (error) { setNotice(error.message || '商家审核失败。'); }
+    finally { setBusy(false); }
+  }
+  async function confirmPaid(order) {
+    const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id)
+    const expiryDate = expiryDates[order.id] || ''
+    if (variableExpiry && !expiryDate) { setNotice('请先填写该赛季 / 版本的实际结束日期。'); return }
+    const expiresAt = variableExpiry ? new Date(`${expiryDate}T23:59:59`).toISOString() : null
+    const amount = (order.amount_cents / 100).toFixed(2)
+    if (!window.confirm(`请先在微信/支付宝账单中核实真实到账。确认到账 ¥${amount}（订单 ${order.id}）后，系统将按商品已识别的授权模式处理：商家原有授权不重复发卡，已完成中央授权适配的商品才签发 AeRifvX 密钥。继续？`)) return
+    setBusy(true)
+    setNotice('')
+    try {
+      const data = await callAdmin({ action: 'confirm_paid', order_id: order.id, ...(expiresAt ? { expires_at: expiresAt } : {}) })
+      const result = data.result
+      if (result.delivery_status === 'awaiting_integration') {
+        setNotice(`已核实到账，但该商品尚未完成中央授权适配与隔离构建。订单已标记为付款完成、交付待处理；暂不开放下载，也未错误签发密钥。商品：${result.game}。`)
+      } else if (result.delivery_status === 'awaiting_review') {
+        setNotice(`已核实到账，但商品授权模式仍需人工确认。订单已标记为付款完成、交付待处理；暂不开放下载。商品：${result.game}。`)
+      } else if (result.authorization_mode === 'merchant') {
+        setNotice(`已核验到账并完成付款审核。该商品保留商家原有卡密/授权机制，未重复签发 AeRifvX 密钥；运行文件已开放下载。商品：${result.game}。`)
+      } else {
+        setNotice(`已核验并发放 AeRifvX 授权密钥。密钥：${result.license_key}；游戏：${result.game}；到期：${new Date(result.expires_at).toLocaleString()}`)
+      }
+      const [orderData, licenseData] = await Promise.all([
+        callAdmin({ action: 'list_pending' }),
+        callAdmin({ action: 'list_licenses' })
+      ])
+      setOrders(orderData.orders || [])
+      setLicenses(licenseData.licenses || [])
+    } catch (error) {
+      setNotice(error.message || '付款核验/授权处理失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function rejectPayment(order) {
+    if (!window.confirm(`确定拒绝订单 ${order.id} 吗？用户端将显示“被AeRifvX拒绝”。`)) return
+    setBusy(true)
+    setNotice('')
+    try {
+      await callAdmin({ action: 'reject_payment', order_id: order.id })
+      setNotice('已拒绝该笔付款审核。')
+      await loadOrders()
+    } catch (error) {
+      setNotice(error.message || '拒绝操作失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function revokeLicense(license) {
+    if (!window.confirm(`确定吊销 ${license.license_key} 吗？吊销后该授权将无法继续使用。`)) return
+    setBusy(true)
+    setNotice('')
+    try {
+      await callAdmin({ action: 'revoke_license', license_id: license.id })
+      setLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'revoked' } : item))
+      setNotice('授权已吊销。')
+    } catch (error) {
+      setNotice(error.message || '吊销失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem('aerifvx_store_session')
+    setSession(null)
+    setOrders([])
+    setLicenses([])
+    setPassword('')
+    setNotice('已退出管理员账户。')
+  }
+
+  useEffect(() => {
+    if (session?.access_token) loadOrders(session)
+    else if (merchantSession?.access_token) loadMerchantAccount(merchantSession).catch(error => setNotice(error.message || '商家账户读取失败'))
+  }, [])
+
+  if (merchantSession?.access_token) {
+    const trialRunning = !!maintenance?.server_enabled && !!maintenance?.server_expires_at && new Date(maintenance.server_expires_at).getTime() > Date.now()
+    const active = !!maintenance?.active
+    const latest = maintenance?.latest_payment
+    return (
+      <section className="section"><div className="container" style={{maxWidth:900}}>
+        <span className="index-no">AERIFVX / MERCHANT ADMIN ACCESS</span>
+        <h1 className="display-m">商家订单管理</h1>
+        <p className="muted">当前账号：{merchantProfile?.username || merchantProfile?.email || '商家'} · 仅显示本商家订单。</p>
+        <div className="store-account">
+          <div className="auth-actions">
+            <button className="btn btn--ghost" disabled={busy} onClick={() => loadMerchantAccount()}>刷新</button>
+            <button className="btn btn--primary" onClick={() => { window.location.hash = '#/game-store-merchant' }}>店铺配置 / 收款码 ↗</button>
+            <button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_merchant_session'); localStorage.removeItem('aerifvx_store_session'); setMerchantSession(null); setMerchantProfile(null); setMerchantOrders([]); setMaintenance(null); window.dispatchEvent(new Event('aerifvx-merchant-session')); window.location.hash = '#/'; }}>退出登录</button>
+          </div>
+          <h3>{merchantProfile?.store_name || '商家平台'}</h3>
+          <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
+            <strong>{merchantProfile?.status === 'pending' ? '入驻审核中 · 账号可正常登录和配置' : merchantProfile?.status === 'rejected' ? '入驻申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停，请联系开发商' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
+            <p>维护费用：¥2.50 / 24小时</p>
+            <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
+            {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
+          </div>
+          {merchantProfile?.status === 'approved' && !active && <div className="merchant-manage-block">
+            <h3>缴纳服务器维护费</h3>
+            <p className="store-note">请支付 ¥2.50，并填写支付工具订单号。开发商核实真实到账、审核通过后，服务器自动恢复24小时。</p>
+            <div className="merchant-qr-grid">
+              <div><strong>开发商微信收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png" alt="开发商微信收款码" style={{width:'100%',maxWidth:220}} /></div>
+              <div><strong>开发商支付宝收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg" alt="开发商支付宝收款码" style={{width:'100%',maxWidth:220}} /></div>
+            </div>
+            {latest?.status === 'pending' ? <p className="store-message">维护费申请审核中，请勿重复提交。</p> : <>
+              <label className="store-label">付款方式</label>
+              <select className="store-input" value={maintenanceMethod} onChange={e=>setMaintenanceMethod(e.target.value)}><option value="wechat">微信支付</option><option value="alipay">支付宝</option></select>
+              <label className="store-label">支付工具订单号</label>
+              <input className="store-input" value={maintenanceReference} onChange={e=>setMaintenanceReference(e.target.value)} placeholder="填写微信 / 支付宝交易订单号" />
+              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥2.50）</button>
+            </>}
+            {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
+          </div>}
+          <h3 style={{marginTop:'2rem'}}>本商家订单</h3>
+          {active ? (merchantOrders.length ? merchantOrders.map(order => <article key={order.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.4rem'}}>
+            <strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong>
+            <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
+            <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
+            <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
+            <small>创建：{new Date(order.created_at).toLocaleString()}</small>
+          </article>) : <p className="muted">暂无本店订单。</p>) : <p className="store-note">{merchantProfile?.status !== 'approved' ? '当前入驻状态：' + (merchantProfile?.status === 'rejected' ? '申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停' : '等待开发商审核') + '。你仍可进入店铺配置页面维护资料、商品与收款码；审核通过后即可对外营业。' : '服务器维护欠费期间暂停接单，缴费审核通过后恢复。'}</p>}
+        </div>
+        {notice && <p className="store-message" role="status">{notice}</p>}
+      </div></section>
+    )
+  }
+
+  return (
+    <section className="section">
+      <div className="container" style={{ maxWidth: 900 }}>
+        <span className="index-no">AERIFVX / STORE ADMIN</span>
+        <h1 className="display-m">商城订单审核</h1>
+        <p className="muted">管理员或商家均可登录。商家登录后仅能查看本商家订单；管理员可审核全部订单与维护费。</p>
+
+        {!session ? (
+          <div className="store-account">
+            <label className="store-label" htmlFor="admin-username">管理员 / 商家账号</label>
+            <input id="admin-username" className="store-input" type="text" value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" />
+            <label className="store-label" htmlFor="admin-password">密码</label>
+            <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
+            <div className="auth-actions">
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '登录'}</button>
+              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
+            </div>
+            <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
+          </div>
+        ) : (
+          <div className="store-account">
+            <div className="auth-actions">
+              <button className="btn btn--ghost" disabled={busy} onClick={() => loadOrders()}>刷新订单</button>
+              <button className="btn btn--primary store-go-download" type="button" onClick={() => document.getElementById('developer-project-downloads')?.scrollIntoView({behavior:'smooth',block:'start'})}>前往下载 ↓</button>
+              <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
+            </div>
+
+            <h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
+            {orders.length ? orders.map(order => (
+              <article key={order.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1.2rem 0', display: 'grid', gap: '.45rem' }}>
+                <strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong>
+                <small>客户：{order.customer_email}</small>
+                <small>订单：{order.id}</small>
+                <small>创建：{new Date(order.created_at).toLocaleString()}</small>
+                <small>支付方式：{order.payment_method === 'alipay' ? '支付宝' : '微信支付'}</small>
+                <small>支付工具订单号：{order.payment_reference || '用户尚未提交'}</small>
+                <small>审核状态：{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'}</small>
+                {order.payment_review_status === 'pending' ? (
+                  <>
+                    {['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id) && (
+                      <label className="store-label" style={{ display: 'grid', gap: '.45rem', maxWidth: 320 }}>
+                        赛季 / 版本实际结束日期（必填）
+                        <input className="store-input" type="date" min={new Date().toISOString().slice(0, 10)} value={expiryDates[order.id] || ''} onChange={event => setExpiryDates(items => ({ ...items, [order.id]: event.target.value }))} />
+                        <small>授权将于所选日期 23:59:59 到期；请以官方实际结束日期为准。</small>
+                      </label>
+                    )}
+                    <div className="admin-review-actions">
+                      <button className="btn btn--primary" disabled={busy || (['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id) && !expiryDates[order.id])} onClick={() => confirmPaid(order)}>审核通过并自动发卡</button>
+                      <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => rejectPayment(order)}>拒绝付款</button>
+                    </div>
+                  </>
+                ) : order.payment_review_status === 'rejected' ? (
+                  <div className="admin-review-result is-rejected">该订单已拒绝，用户端显示：被AeRifvX拒绝</div>
+                ) : order.payment_review_status === 'approved' ? (
+                  <div className="admin-review-result is-approved">审核通过，已自动发卡</div>
+                ) : <div className="admin-review-result">等待用户提交支付工具订单号</div>}
+              </article>
+            )) : <p className="muted">当前没有待核验订单。</p>}
+
+
+            <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
+            <p className="store-note">商家注册后默认处于待审核状态。管理员通过后，商家工作台刷新即可显示最新审核结果；拒绝或暂停也会同步显示。</p>
+            {merchants.length ? merchants.map(merchant => (
+              <article key={merchant.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.45rem' }}>
+                <strong>{merchant.store_name} · {merchant.status === 'pending' ? '待审核' : merchant.status === 'approved' ? '已通过' : merchant.status === 'rejected' ? '已拒绝' : '已暂停'}</strong>
+                <small>登录方式：{merchant.login_mode === 'email_otp' ? '邮箱验证码' : '账号密码'}</small>
+                <small>商家账号：{merchant.username || merchant.email || '—'}</small>
+                <small>联系方式：{merchant.contact || '未填写'}</small>
+                <small>店铺简介：{merchant.description || '未填写'}</small>
+                <small>申请时间：{new Date(merchant.created_at).toLocaleString()}</small>
+                <small>服务器状态：{merchant.status === 'rejected' || merchant.status === 'suspended' ? '开发商人工暂停' : merchant.server_enabled && merchant.server_expires_at && new Date(merchant.server_expires_at).getTime() > Date.now() ? '运行中 · 剩余维护期至 ' + new Date(merchant.server_expires_at).toLocaleString() : '欠费暂停 · 已被开发商暂停服务'} · 维护费 ¥{((merchant.server_fee_cents || 250) / 100).toFixed(2)} / 24小时</small>
+                {merchant.review_note && <small>上次审核意见：{merchant.review_note}</small>}
+                <div className="admin-review-actions">
+                  <button className="btn btn--primary" disabled={busy || merchant.status === 'approved'} onClick={() => reviewMerchant(merchant, 'approved')}>审核通过 / 开通</button>
+                  <button className="btn btn--ghost admin-reject-button" disabled={busy || merchant.status === 'rejected'} onClick={() => reviewMerchant(merchant, 'rejected')}>拒绝入驻</button>
+                  <button className="btn btn--ghost" disabled={busy || merchant.status === 'suspended'} onClick={() => reviewMerchant(merchant, 'suspended')}>暂停店铺</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无商家入驻申请。</p>}
+            <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
+            <p className="store-note">商家维护费 ¥2.50 / 24小时。请先核实开发商微信 / 支付宝账单真实到账；通过后自动续期24小时并恢复服务。</p>
+            {maintenancePayments.length ? maintenancePayments.map(payment => (
+              <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
+                <strong>{payment.store_merchants?.store_name || '商家'} · ¥2.50</strong>
+                <small>账号：{payment.store_merchants?.username || payment.user_id}</small>
+                <small>方式：{payment.payment_method === 'wechat' ? '微信支付' : '支付宝'} · 交易订单号：{payment.payment_reference}</small>
+                <small>提交：{new Date(payment.created_at).toLocaleString()}</small>
+                <div className="admin-review-actions">
+                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥2.50。审核通过将自动续期24小时并恢复服务。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，商家服务器已恢复并续期24小时。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并恢复24小时</button>
+                  <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={async () => { if (!window.confirm('确定拒绝该笔维护费申请？')) return; setBusy(true); try { await callAdmin({action:'reject_maintenance_payment',payment_id:payment.id,review_note:'未核实到账'}); await loadOrders(); setNotice('维护费申请已拒绝。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>拒绝申请</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无待审核维护费申请。</p>}
+
+            <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
+            <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
+            <div className="activation-project-form">
+              <label className="store-label">项目代码（唯一标识，如 delta-client）</label>
+              <input className="store-input" value={projectForm.project_code} onChange={event => setProjectForm(item => ({ ...item, project_code: event.target.value }))} placeholder="delta-client" />
+              <label className="store-label">对应游戏 / 项目名称</label>
+              <input className="store-input" value={projectForm.game} onChange={event => setProjectForm(item => ({ ...item, game: event.target.value }))} placeholder="三角洲行动" />
+              <label className="store-label">适配器类型</label>
+              <select className="store-input" value={projectForm.adapter_type} onChange={event => setProjectForm(item => ({ ...item, adapter_type: event.target.value }))}>
+                <option value="license_only">仅授权验证（当前可用）</option>
+                <option value="external_adapter">外部激活适配器（预留）</option>
+              </select>
+              <label className="store-label">公开配置 JSON</label>
+              <textarea className="store-input activation-config-input" value={projectForm.public_config} onChange={event => setProjectForm(item => ({ ...item, public_config: event.target.value }))} spellCheck="false" />
+              <button className="btn btn--primary" disabled={busy || !projectForm.project_code.trim() || !projectForm.game.trim()} onClick={createActivationProject}>创建激活项目并生成密钥</button>
+            </div>
+            {newProjectKey && <div className="activation-key-panel"><strong>请立即复制并保存项目访问密钥（仅显示一次）</strong><code>{newProjectKey}</code><button className="btn btn--ghost" onClick={() => { navigator.clipboard?.writeText(newProjectKey); setNotice('已请求复制项目密钥。') }}>复制密钥</button></div>}
+            {activationProjects.length ? activationProjects.map(project => (
+              <article className="activation-project-row" key={project.id}>
+                <div><strong>{project.game} · {project.project_code}</strong><small>适配器：{project.adapter_type} · 创建：{new Date(project.created_at).toLocaleString()}</small><small>公开配置：{JSON.stringify(project.public_config || {})}</small></div>
+                <span className={project.enabled ? 'activation-enabled' : 'activation-disabled'}>{project.enabled ? '已启用' : '未启用'}</span>
+                <div className="activation-project-actions">
+                  <button className="btn btn--ghost" disabled={busy} onClick={() => setProjectEnabled(project, !project.enabled)}>{project.enabled ? '停用项目' : '启用项目'}</button>
+                  <button className="btn btn--ghost" disabled={busy} onClick={() => rotateProjectKey(project)}>轮换密钥</button>
+                </div>
+              </article>
+            )) : <p className="muted">暂无激活项目。创建后将在此处管理。</p>}
+
+
+            <h3 id="developer-project-downloads" style={{ marginTop: '2rem', scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
+            <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <div className="developer-file-form">
+              <label className="store-label">关联商品</label>
+              <select className="store-input" value={fileProductId} onChange={event => setFileProductId(event.target.value)}>
+                {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
+              </select>
+              <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
+              <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
+              <label className="store-label">源码 ZIP（必填，最大200MB）</label>
+              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+              <label className="store-label">运行文件说明（选填）</label>
+              <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
+              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
+            </div>
+            {developerSourceFiles.map(source => (
+              <article className="developer-file-row" key={source.id}>
+                <div><strong>源码扫描 · {source.product_id}</strong><small>{source.file_name} · {(source.file_size / 1024 / 1024).toFixed(2)} MB</small><small>扫描：{source.source_analysis_status} · 授权：{source.authorization_mode}</small><small>工程：{source.source_project_type || '待识别'} · 适配：{source.source_adapter_status || '未评估'} · 构建：{source.source_build_status || '未开始'}</small><small>{source.source_analysis_note || '等待扫描'}</small></div>
+              </article>
+            ))}
+            {projectFiles.length ? projectFiles.map(file => (
+              <article className="developer-file-row" key={file.id}>
+                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
+                {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
+              </article>
+            )) : <p className="muted">暂无项目运行文件。</p>}
+
+            <h3 style={{ marginTop: '2rem' }}>付款已核实 · 待交付订单</h3>
+            <p className="store-note">此处单独显示已确认真实到账、但授权适配或授权模式仍未完成的订单。付款审核已完成不代表软件交付完成；未完成适配的商品不会开放下载或错误签发中央授权。</p>
+            {deliveryPending.length ? deliveryPending.map(item => (
+              <article key={item.id} className="developer-file-row">
+                <div>
+                  <strong>{item.selected_game} · {item.product_id}</strong>
+                  <small>订单：{item.id} · 客户：{item.customer_email}</small>
+                  <small>金额：¥{(item.amount_cents / 100).toFixed(2)} · 店铺：{item.merchant_store_name || 'AeRifvX'}</small>
+                  <small>交付状态：{item.delivery_status === 'awaiting_integration' ? '等待中央授权适配/构建' : item.delivery_status === 'awaiting_review' ? '等待人工确认授权模式' : '交付异常'}</small>
+                  <small>{item.delivery_note || '等待处理'}</small>
+                </div>
+              </article>
+            )) : <p className="muted">暂无待交付订单。</p>}
+
+            <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
+            {licenses.length ? licenses.map(license => (
+              <article key={license.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.4rem' }}>
+                <strong>{license.game} · {license.status}</strong>
+                <small>客户：{license.customer_email}</small>
+                <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
+                <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
+                {license.status === 'active' && <button className="btn btn--ghost" disabled={busy} onClick={() => revokeLicense(license)}>吊销授权</button>}
+              </article>
+            )) : <p className="muted">暂无授权记录。</p>}
+          </div>
+        )}
+
+        {notice && <p className="store-message" role="status">{notice}</p>}
+        <p className="store-note">安全要求：支付工具订单号仅用于辅助检索，必须在微信 / 支付宝账单中核实真实到账。通过审核后系统自动发卡；每笔订单仅能成功发卡一次。</p>
+      </div>
+    </section>
+  )
+}
