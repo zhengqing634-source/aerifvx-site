@@ -26,7 +26,7 @@ export default function MerchantAdminLogin(){
    localStorage.setItem('aerifvx_merchant_session',JSON.stringify(next))
    window.dispatchEvent(new Event('aerifvx-merchant-session'))
    setNotice('登录成功，正在进入本店管理审核中心…')
-   window.location.hash='#/game-store-admin'
+   window.location.hash='#/game-store-merchant'
   }catch(e){setNotice(e.message||'登录失败，请稍后重试。')}
   finally{setBusy(false)}
  }
