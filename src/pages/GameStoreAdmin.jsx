@@ -34,7 +34,7 @@ export default function GameStoreAdmin() {
   const [fileDescription, setFileDescription] = useState('')
   const [fileUploading, setFileUploading] = useState(false)
   const [developerSourceFile, setDeveloperSourceFile] = useState(null)
-  const [developerRuntimeFile, setDeveloperRuntimeFile] = useState(null)
+  const [developerRuntimeFiles, setDeveloperRuntimeFiles] = useState([])
   const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
 
 
@@ -99,10 +99,13 @@ export default function GameStoreAdmin() {
   }
 
   async function uploadDeveloperFiles() {
-    const runtimeFile = developerRuntimeFile
+    const runtimeFiles = developerRuntimeFiles
     const sourceFile = developerSourceFile
-    if (!runtimeFile || !sourceFile) { setNotice('必须同时上传运行文件和源码 ZIP，不能只上传其中一个。'); return }
-    if (runtimeFile.size < 1 || runtimeFile.size > 200 * 1024 * 1024 || sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024) { setNotice('运行文件和源码文件均须在1字节至200MB之间。'); return }
+    if (!runtimeFiles.length || !sourceFile) { setNotice('请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
+    if (runtimeFiles.length > 20) { setNotice('单次最多批量上传20个运行文件。'); return }
+    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
+    const totalRuntimeBytes = runtimeFiles.reduce((sum, file) => sum + file.size, 0)
+    if (totalRuntimeBytes + sourceFile.size > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
     if (!sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
     if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
     setFileUploading(true); setNotice('')
@@ -121,26 +124,29 @@ export default function GameStoreAdmin() {
         uploadedPaths.push(path)
         return path
       }
-      const runtimePath = await uploadOne(runtimeFile, 'developer')
+      const runtimeResults = []
+      for (const runtimeFile of runtimeFiles) {
+        const runtimePath = await uploadOne(runtimeFile, 'developer')
+        const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
+        runtimeResults.push(registered.file)
+      }
       const sourcePath = await uploadOne(sourceFile, 'developer-source')
-      await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
       await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
-      setNotice('运行文件与源码已上传，正在进行源码安全扫描……')
+      setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
       const scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
-      setDeveloperRuntimeFile(null); setDeveloperSourceFile(null); setFileDescription('')
+      setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
       await loadProjectFiles()
       const mode = scan.source?.authorization_mode
-      setNotice(mode === 'merchant'
-        ? '双文件上传成功。检测到开发商原有授权机制，已标记保留原逻辑。'
+      setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
+        ? '检测到开发商原有授权机制，已标记保留原逻辑。'
         : mode === 'needs_review'
-        ? '双文件上传成功。发现疑似授权机制，需人工复核；未改写程序。'
-        : '双文件上传成功。未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。')
+        ? '发现疑似授权机制，需人工复核；未改写程序。'
+        : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
     } catch (error) {
       await loadProjectFiles().catch(() => {})
       setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
     } finally { setFileUploading(false) }
   }
-
   async function deleteProjectFile(file) {
     if (!window.confirm('确定删除文件「' + file.file_name + '」？删除后相关商家订单的文件详情也将立即失效，用户无法下载。')) return
     setBusy(true); setNotice('')
@@ -271,19 +277,26 @@ export default function GameStoreAdmin() {
     if (!activeSession?.access_token) return
     setBusy(true)
     try {
+      // 商家入驻审核列表优先独立读取，不能被订单/项目配置/文件列表的异常阻断。
+      try {
+        const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
+        setMerchants(merchantData.merchants || [])
+      } catch (merchantError) {
+        setNotice('商家审核列表读取失败：' + (merchantError.message || '请点击刷新审核列表重试。'))
+      }
       const [orderData, licenseData] = await Promise.all([
         callAdmin({ action: 'list_pending' }, activeSession),
         callAdmin({ action: 'list_licenses' }, activeSession)
       ])
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
-      await loadActivationProjects(activeSession)
-      const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
-      setMerchants(merchantData.merchants || [])
-      const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
-      setMaintenancePayments(maintenanceData.payments || [])
-      await loadProjectFiles(activeSession)
-      setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单。`)
+      try { await loadActivationProjects(activeSession) } catch (e) { setNotice('激活项目列表暂不可用：' + (e.message || '')) }
+      try {
+        const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
+        setMaintenancePayments(maintenanceData.payments || [])
+      } catch (e) { setNotice('维护费列表暂不可用：' + (e.message || '')) }
+      try { await loadProjectFiles(activeSession) } catch (e) { setNotice('项目文件列表暂不可用：' + (e.message || '')) }
+      setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单；商家审核列表已单独同步。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
       if (/管理员|登录|验证|expired|JWT/i.test(error.message || '')) {
@@ -553,19 +566,19 @@ export default function GameStoreAdmin() {
 
 
             <h3 id="developer-project-downloads" style={{ marginTop: '2rem', scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
-            <p className="store-note">每个商品必须同时上传运行文件与源码 ZIP。运行文件在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
             <div className="developer-file-form">
               <label className="store-label">关联商品</label>
               <select className="store-input" value={fileProductId} onChange={event => setFileProductId(event.target.value)}>
                 {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
               </select>
-              <label className="store-label">运行文件（必填，最大200MB）</label>
-              <input className="store-input" type="file" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFile(event.target.files?.[0] || null)}/>
+              <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
+              <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
               <label className="store-label">源码 ZIP（必填，最大200MB）</label>
               <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
               <label className="store-label">运行文件说明（选填）</label>
               <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
-              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '同时上传运行文件与源码并扫描'}</button>
+              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
             </div>
             {developerSourceFiles.map(source => (
               <article className="developer-file-row" key={source.id}>
