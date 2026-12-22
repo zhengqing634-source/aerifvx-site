@@ -220,7 +220,7 @@ export default function GameStore() {
     </section>
 
     <section className="store-v2-catalog">
-      <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
+      <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.filter(item => item.id !== 'yihuan_version_5').length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
       <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{CATEGORIES.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       <div className="store-v2-grid">
         {visibleProducts.map((item, index) => <button key={item.id} type="button" className={'store-v2-card accent-' + item.accent + (productId === item.id && !customSelected ? ' is-selected' : '')} aria-pressed={productId === item.id && !customSelected} onClick={() => { setCustomSelected(false); setProductId(item.id) }}>
@@ -228,8 +228,8 @@ export default function GameStore() {
           <span className="store-v2-card-symbol" aria-hidden="true">{item.game === '三角洲' ? '△' : item.game === '和平精英' ? '◈' : item.game === '绝区零' ? '✳' : item.game === '原神' ? '✧' : item.game === '异环' ? '◎' : '◇'}</span>
           <strong className="store-v2-card-title">{item.game}<small>{item.name}授权</small></strong>
           <span className="store-v2-price"><b>¥{item.price.toFixed(2)}</b><small>/{item.duration}</small></span>
-          <span className="store-v2-card-note">{item.expiryType === 'fixed' ? '购买后自动开始计时' : '以官方赛季 / 版本结束日期为准'}</span>
-          <span className="store-v2-card-action">{productId === item.id && !customSelected ? '当前已选中 ✓' : '选择此方案 →'}</span>
+          <span className="store-v2-card-note">{item.id === 'yihuan_version_5' ? '服务器价格 / 有效期配置未同步，暂不可下单' : item.expiryType === 'fixed' ? '购买后自动开始计时' : '以官方赛季 / 版本结束日期为准'}</span>
+          <span className="store-v2-card-action">{item.id === 'yihuan_version_5' ? '服务器配置同步中 · 暂不可下单' : productId === item.id && !customSelected ? '当前已选中 ✓' : '选择此方案 →'}</span>
         </button>)}
         <button type="button" className={'store-v2-card store-v2-custom' + (customSelected ? ' is-selected' : '')} aria-pressed={customSelected} onClick={() => setCustomSelected(true)}>
           <span className="store-v2-card-top"><small>11 / CUSTOM SERVICE</small><em>BY REQUEST</em></span><span className="store-v2-card-symbol">＋</span><strong className="store-v2-card-title">专属定制<small>按需求沟通报价</small></strong><span className="store-v2-price"><b>¥268</b><small>起</small></span><span className="store-v2-card-note">提交需求后由 AeRifvX 专人沟通，不直接创建标准发卡订单。</span><span className="store-v2-card-action">{customSelected ? '已选择定制服务 ✓' : '了解定制服务 →'}</span>
@@ -248,7 +248,7 @@ export default function GameStore() {
             <input id="guest-order-email" className="store-v2-input" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" />
             <div className="store-v2-label">选择付款方式</div>
             <div className="store-v2-methods"><button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}><span>微</span> 微信支付</button><button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}><span>支</span> 支付宝</button></div>
-            <button type="button" className="store-v2-submit" disabled={busy || !email.trim()} onClick={createOrder}>{busy ? '正在创建订单…' : '确认无误，创建付款订单'} <span>→</span></button>
+            <button type="button" className="store-v2-submit" disabled={busy || !email.trim() || product.id === 'yihuan_version_5'} onClick={createOrder}>{busy ? '正在创建订单…' : product.id === 'yihuan_version_5' ? '该商品暂不可下单' : '确认无误，创建付款订单'} <span>→</span></button>
             <small className="store-v2-secure-note">订单由服务器创建；只有管理员核实真实到账后才会发放授权。</small>
           </> : <div className="store-v2-custom-note"><p>专属定制服务暂不支持自动下单。请通过 AeRifvX 官方联系入口描述需求，确认报价与交付方式。</p><a href="#/contact">联系 AeRifvX ↗</a></div>}
         </div>
