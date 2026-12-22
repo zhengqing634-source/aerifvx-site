@@ -60,6 +60,20 @@ export default function Home() {
         <div className="aurora aurora--b" />
         <ParticleField />
         <div className="cursor-glow" ref={glowRef} aria-hidden="true" />
+        <div className="home-hero-reactor" aria-hidden="true">
+          <div className="home-reactor-orbit home-reactor-orbit--one"><i /></div>
+          <div className="home-reactor-orbit home-reactor-orbit--two"><i /></div>
+          <div className="home-reactor-orbit home-reactor-orbit--three"><i /></div>
+          <div className="home-reactor-core">
+            <span className="home-reactor-mark">ARX</span>
+            <span className="home-reactor-access">A E R I F V X</span>
+            <span className="home-reactor-status"><i /> DIGITAL ECOSYSTEM</span>
+          </div>
+          <span className="home-reactor-star star-one" />
+          <span className="home-reactor-star star-two" />
+          <span className="home-reactor-star star-three" />
+          <span className="home-reactor-star star-four" />
+        </div>
 
         <div className="container hero-content">
           <Reveal>
