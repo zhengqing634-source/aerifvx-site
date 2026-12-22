@@ -55,7 +55,7 @@
 .store-v2-card.is-selected{border-color:rgba(var(--accent),.9);background:linear-gradient(145deg,rgba(38,51,66,.99),rgba(18,27,38,.99));box-shadow:0 0 0 1px rgba(var(--accent),.16),0 18px 45px rgba(0,0,0,.28),0 0 38px rgba(var(--accent),.14)}
 .store-v2-card:focus-visible{outline:2px solid #a7d9ff;outline-offset:3px}
 .store-v2-card>*{position:relative;z-index:1}
-.store-v2-card:before,.store-v2-checkout:before{content:"";position:absolute;z-index:0;inset:0;width:200%;height:100%;pointer-events:none;opacity:0;background-image:linear-gradient(108deg,transparent 0 48%,rgba(255,255,255,.045) 49%,rgba(245,251,255,.29) 50%,rgba(255,255,255,.10) 51%,transparent 52% 100%);background-size:50% 100%;background-repeat:repeat-x;animation:storeV2PearlFlow 2.4s linear infinite;mix-blend-mode:screen;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
+.store-v2-card:before,.store-v2-checkout:before{content:"";position:absolute;z-index:0;inset:0;width:200%;height:100%;pointer-events:none;opacity:0;background-image:linear-gradient(108deg,transparent 0 44%,rgba(255,255,255,.12) 46%,rgba(247,252,255,.42) 48%,rgba(255,255,255,.72) 50%,rgba(247,252,255,.42) 52%,rgba(255,255,255,.12) 54%,transparent 56% 100%);background-size:50% 100%;background-repeat:repeat-x;animation:storeV2PearlFlow 4.6s linear infinite;mix-blend-mode:screen;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
 .store-v2-card.is-selected:before,.store-v2-checkout.has-selection:before{opacity:.92}
 .store-v2-card.is-selected:after,.store-v2-checkout.has-selection:after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(var(--accent),.08) 48%,transparent 76%);opacity:1}
 @keyframes storeV2PearlFlow{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
@@ -634,3 +634,33 @@ body.light .merchant-store-head-actions .store-theme-toggle{color:#24577d}
   .store-theme-toggle,.store-v2-card,.store-v2-checkout,.store-v2-order-card,.store-v2-payment-modal,.merchant-public-product,.merchant-public-checkout{transition:none!important}
   .store-v2-card:hover,.merchant-public-product:hover,.store-v2-checkout:hover,.store-v2-order-card:hover,.merchant-public-checkout:hover{transform:none!important}
 }
+
+/* High-density falling leaves on product cards */
+.store-v2-card,.merchant-public-product{position:relative;isolation:isolate;overflow:hidden}
+.store-v2-leaf-field,.merchant-public-leaf-field{position:absolute!important;inset:0;z-index:0!important;overflow:hidden;pointer-events:none;opacity:.42;transition:opacity .35s}
+.store-v2-card:hover .store-v2-leaf-field,.store-v2-card.is-selected .store-v2-leaf-field,.merchant-public-product:hover .merchant-public-leaf-field,.merchant-public-product.selected .merchant-public-leaf-field{opacity:.88}
+.store-v2-leaf-field i,.merchant-public-leaf-field i{position:absolute;top:-16%;width:var(--leaf-size);height:calc(var(--leaf-size)*1.65);border-radius:100% 0 100% 0;background:linear-gradient(135deg,hsl(var(--leaf-hue) 78% 72% / .9),hsl(calc(var(--leaf-hue) + 28deg) 68% 38% / .88));box-shadow:0 0 8px hsl(var(--leaf-hue) 80% 62% / .24);animation:storeLeafFall var(--leaf-duration,9s) linear infinite;will-change:transform}
+@keyframes storeLeafFall{0%{transform:translate3d(0,-8%,0) rotate(0deg);opacity:0}12%{opacity:.92}50%{transform:translate3d(15px,52%,0) rotate(190deg)}88%{opacity:.75}100%{transform:translate3d(-12px,118%,0) rotate(390deg);opacity:0}}
+/* Floating banknotes on the large order configuration panels */
+.store-v2-checkout,.merchant-public-checkout{position:relative;isolation:isolate;overflow:hidden}
+.store-v2-checkout>*:not(.store-v2-money-field),.merchant-public-checkout>*:not(.merchant-public-money-field){position:relative;z-index:1}
+.store-v2-money-field,.merchant-public-money-field{position:absolute!important;inset:0;z-index:0!important;overflow:hidden;pointer-events:none;opacity:.36}
+.store-v2-money-field i,.merchant-public-money-field i{position:absolute;top:-22%;width:24px;height:36px;border:1px solid rgba(220,197,132,.48);border-radius:3px;background:linear-gradient(145deg,rgba(231,213,157,.3),rgba(125,157,121,.16));box-shadow:inset 0 0 0 2px rgba(235,219,168,.08),0 3px 12px rgba(0,0,0,.12);transform:rotate(var(--bill-tilt,0deg));animation:storeMoneyFall var(--bill-duration,10s) linear infinite}
+.store-v2-money-field i:before,.merchant-public-money-field i:before{content:"A";position:absolute;inset:0;display:grid;place-items:center;color:rgba(238,221,171,.62);font:700 12px Georgia,serif}
+@keyframes storeMoneyFall{0%{transform:translate3d(0,-15%,0) rotate(var(--bill-tilt,0deg));opacity:0}12%{opacity:.78}50%{transform:translate3d(10px,48%,0) rotate(calc(var(--bill-tilt,0deg) + 100deg))}88%{opacity:.5}100%{transform:translate3d(-9px,125%,0) rotate(calc(var(--bill-tilt,0deg) + 210deg));opacity:0}}
+/* Close-button paper plane launch and particle burst */
+.store-v2-modal-close{overflow:visible}
+.store-v2-close-x{position:relative;z-index:2;display:block;transition:opacity .12s,transform .12s}
+.store-v2-close-plane{position:absolute;z-index:4;left:50%;top:50%;opacity:0;pointer-events:none;transform:translate(-50%,-50%) rotate(-25deg);font-size:20px}
+.store-v2-close-burst{position:absolute;z-index:3;inset:0;pointer-events:none;opacity:0}
+.store-v2-close-burst i{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#d8f1ff;box-shadow:0 0 8px rgba(165,220,255,.95);opacity:0}
+.store-v2-close-burst i:nth-child(3n){background:#a8e8db}
+.store-v2-close-burst i:nth-child(3n + 1){background:#f1d99c}
+.store-v2-modal-close.is-closing .store-v2-close-x{opacity:0;transform:scale(.25)}
+.store-v2-modal-close.is-closing .store-v2-close-plane{animation:storePaperPlaneLaunch .52s cubic-bezier(.2,.8,.2,1) forwards}
+.store-v2-modal-close.is-closing .store-v2-close-burst{opacity:1}
+.store-v2-modal-close.is-closing .store-v2-close-burst i{animation:storeCloseParticle .48s ease-out forwards}
+.store-v2-close-burst i:nth-child(1){--dx:-31px;--dy:-28px}.store-v2-close-burst i:nth-child(2){--dx:0px;--dy:-38px}.store-v2-close-burst i:nth-child(3){--dx:32px;--dy:-24px}.store-v2-close-burst i:nth-child(4){--dx:39px;--dy:4px}.store-v2-close-burst i:nth-child(5){--dx:27px;--dy:31px}.store-v2-close-burst i:nth-child(6){--dx:0px;--dy:38px}.store-v2-close-burst i:nth-child(7){--dx:-31px;--dy:27px}.store-v2-close-burst i:nth-child(8){--dx:-40px;--dy:0px}.store-v2-close-burst i:nth-child(9){--dx:-19px;--dy:-17px}.store-v2-close-burst i:nth-child(10){--dx:18px;--dy:-19px}.store-v2-close-burst i:nth-child(11){--dx:21px;--dy:18px}.store-v2-close-burst i:nth-child(12){--dx:-19px;--dy:18px}.store-v2-close-burst i:nth-child(13){--dx:0px;--dy:-23px}.store-v2-close-burst i:nth-child(14){--dx:0px;--dy:24px}
+@keyframes storePaperPlaneLaunch{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-25deg)}15%{opacity:1}100%{opacity:0;transform:translate(78px,-72px) scale(1.2) rotate(24deg)}}
+@keyframes storeCloseParticle{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1)}}
+@media(prefers-reduced-motion:reduce){.store-v2-leaf-field i,.merchant-public-leaf-field i,.store-v2-money-field i,.merchant-public-money-field i,.store-v2-modal-close.is-closing .store-v2-close-plane,.store-v2-modal-close.is-closing .store-v2-close-burst i{animation:none!important}.store-v2-leaf-field,.merchant-public-leaf-field,.store-v2-money-field,.merchant-public-money-field{opacity:.12}}
