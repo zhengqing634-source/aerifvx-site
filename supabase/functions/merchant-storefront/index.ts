@@ -55,6 +55,18 @@ Deno.serve(async(req:Request)=>{
    const own=qrUrl(url,method==="wechat"?m.wechat_qr_path:m.alipay_qr_path);
    return json({order_id:o.id,guest_token:token,amount_cents:o.amount_cents,order:o,merchant:{store_name:m.store_name,slug:m.slug},payment_qr:own||DEV_QR[method],payment_qr_source:own?"merchant":"developer"},201);
   }
+  if(action==="cancel_order"){
+   const id=String(b.order_id||""),token=String(b.guest_token||"");
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f]{64}$/i.test(token))return json({error:"订单凭证无效"},400);
+   const tokenHash=await sha256(token);
+   const {data:cancelled,error:ce}=await db.from("store_orders").update({payment_status:"cancelled",delivery_note:"买家已取消尚未提交付款审核的订单。"})
+    .eq("id",id).eq("guest_token_hash",tokenHash).not("merchant_id","is",null).eq("payment_status","pending").eq("payment_review_status","not_submitted")
+    .select("id,payment_status,payment_review_status").maybeSingle();
+   if(ce)throw ce;if(cancelled)return json({success:true,order:cancelled});
+   const {data:existing,error:le}=await db.from("store_orders").select("payment_status,payment_review_status").eq("id",id).eq("guest_token_hash",tokenHash).not("merchant_id","is",null).maybeSingle();
+   if(le)throw le;if(!existing)return json({error:"订单不存在或查询凭证不正确"},404);
+   return json({error:existing.payment_status==="paid"?"订单已付款，不能取消。":existing.payment_review_status==="pending"||existing.payment_review_status==="approved"?"订单已提交付款审核，不能取消。":existing.payment_status==="cancelled"?"该订单已经取消。":"订单当前状态不允许取消。"},409);
+  }
   if(action==="submit_payment_reference"){
    const id=String(b.order_id||""),token=String(b.guest_token||""),ref=String(b.payment_reference||"").trim();
    if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f]{64}$/i.test(token))return json({error:"订单凭证无效"},400);
