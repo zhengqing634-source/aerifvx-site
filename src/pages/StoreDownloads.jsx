@@ -28,10 +28,11 @@ export default function StoreDownloads() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+      const isMerchantOrder = !!saved.merchant_store_slug
+      const response = await fetch(SUPABASE_URL + '/functions/v1/' + (isMerchantOrder ? 'merchant-storefront' : 'create-store-order'), {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'lookup', order_id: saved.id, guest_token: saved.guest_token })
+        body: JSON.stringify({ action: 'lookup', order_id: saved.id, guest_token: saved.guest_token, ...(isMerchantOrder ? { slug: saved.merchant_store_slug } : {}) })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单文件查询失败，请稍后重试。')
