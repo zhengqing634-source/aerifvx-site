@@ -1231,89 +1231,110 @@ body.light .store-create-order::after{
 }
 
 
-/* AeRifvX premium selected-card lighting system.
-   Old product/checkout scan implementations removed; only active selection runs these sweeps. */
-.store-grid button.store-plan,
+
+/* AeRifvX visual refresh:
+   - no scanning beam on the large order configuration panel;
+   - translucent pearl-white panel with falling banknotes;
+   - selected product cards alone receive the animated ambient highlight. */
 .store-checkout{
   position:relative;
   isolation:isolate;
   overflow:hidden;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.16),transparent 48%),
+    linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.045) 54%,rgba(255,255,255,.085));
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:0 18px 48px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.18);
 }
-.store-grid button.store-plan:not(.selected)::after,
-.store-checkout:not(.has-selection)::after{
+.store-checkout::after{content:none!important;animation:none!important}
+.store-checkout::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background:
+    radial-gradient(ellipse at 84% 18%,rgba(255,255,255,.11),transparent 34%),
+    linear-gradient(110deg,transparent 12%,rgba(255,255,255,.045) 48%,transparent 78%);
+  opacity:.9;
+}
+.store-checkout>.checkout-main,
+.store-checkout>.store-account{
+  position:relative;
+  z-index:2;
+}
+.store-checkout>.aerifvx-atmosphere{
+  z-index:1;
+}
+body.light .store-checkout{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.82),transparent 48%),
+    linear-gradient(135deg,rgba(255,255,255,.78),rgba(248,251,255,.62) 54%,rgba(255,255,255,.72));
+  border-color:rgba(255,255,255,.78);
+  box-shadow:0 18px 48px rgba(44,70,100,.10),inset 0 1px 0 rgba(255,255,255,.92);
+}
+body.light .store-checkout::before{
+  background:
+    radial-gradient(ellipse at 84% 18%,rgba(255,255,255,.64),transparent 34%),
+    linear-gradient(110deg,transparent 12%,rgba(255,255,255,.22) 48%,transparent 78%);
+}
+
+/* Selected product cards: a slow, soft pearl halo and dimensional lift.
+   No scan stripe; unselected cards stay completely still. */
+.store-grid button.store-plan{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.store-grid button.store-plan::after{
   content:none!important;
   animation:none!important;
 }
-.store-grid button.store-plan.selected::after,
-.store-checkout.has-selection::after{
+.store-grid button.store-plan.selected{
+  border-color:rgba(255,255,255,.64);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.18),
+    0 14px 34px rgba(0,0,0,.2),
+    0 0 34px rgba(255,255,255,.12),
+    inset 0 1px 0 rgba(255,255,255,.26);
+  animation:storeSelectedCardFloat 5.2s ease-in-out infinite;
+}
+.store-grid button.store-plan.selected::before{
   content:"";
   position:absolute;
   z-index:0;
-  top:-88%;
-  bottom:-88%;
-  left:-92%;
-  width:92%;
-  display:block;
+  inset:-55%;
   pointer-events:none;
   border-radius:50%;
   background:
-    linear-gradient(90deg,
-      transparent 0%,
-      rgba(255,255,255,.012) 18%,
-      rgba(255,255,255,.035) 30%,
-      rgba(255,255,255,.085) 39%,
-      rgba(255,255,255,.18) 44%,
-      rgba(255,255,255,.38) 47.5%,
-      rgba(255,255,255,.76) 49.2%,
-      rgba(255,255,255,.98) 50%,
-      rgba(255,255,255,.76) 50.8%,
-      rgba(255,255,255,.38) 52.5%,
-      rgba(255,255,255,.18) 56%,
-      rgba(255,255,255,.085) 61%,
-      rgba(255,255,255,.035) 70%,
-      rgba(255,255,255,.012) 82%,
-      transparent 100%),
-    radial-gradient(ellipse 54% 68% at 50% 50%,
-      rgba(255,255,255,.15) 0%,
-      rgba(255,255,255,.07) 48%,
-      rgba(255,255,255,0) 100%);
-  filter:blur(2.8px) drop-shadow(0 0 15px rgba(255,255,255,.2));
-  opacity:.76;
-  mix-blend-mode:screen;
-  transform:translate3d(0,0,0) rotate(16deg);
-  animation:storeSelectedCardLightSweep 8.4s cubic-bezier(.42,0,.58,1) infinite;
+    radial-gradient(ellipse 48% 38% at 30% 36%,rgba(255,255,255,.24),rgba(255,255,255,.09) 46%,transparent 76%),
+    radial-gradient(ellipse 42% 46% at 72% 68%,rgba(255,255,255,.15),transparent 72%);
+  opacity:.72;
+  transform:translate3d(-3%,0,0) rotate(0deg);
+  animation:storeSelectedPearlGlow 12s ease-in-out infinite alternate;
   will-change:transform,opacity;
 }
-.store-grid button.store-plan.selected>*,
-.store-checkout.has-selection>.checkout-main,
-.store-checkout.has-selection>.store-account{
+.store-grid button.store-plan.selected>*{
   position:relative;
+  z-index:2;
+}
+.store-grid button.store-plan.selected>.aerifvx-atmosphere{
   z-index:1;
 }
-.store-checkout.has-selection::after{
-  width:76%;
-  opacity:.58;
-  filter:blur(3.4px) drop-shadow(0 0 18px rgba(255,255,255,.16));
-  animation-duration:10.2s;
+@keyframes storeSelectedCardFloat{
+  0%,100%{transform:translate3d(0,0,0);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.18),0 0 26px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.22)}
+  50%{transform:translate3d(0,-4px,0);box-shadow:0 0 0 1px rgba(255,255,255,.28),0 18px 38px rgba(0,0,0,.22),0 0 42px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.34)}
 }
-body.light .store-grid button.store-plan.selected::after,
-body.light .store-checkout.has-selection::after{
-  opacity:.42;
-  mix-blend-mode:normal;
-  filter:blur(3.2px) drop-shadow(0 0 14px rgba(255,255,255,.18));
+@keyframes storeSelectedPearlGlow{
+  0%{transform:translate3d(-4%,-2%,0) rotate(-8deg);opacity:.42}
+  100%{transform:translate3d(5%,3%,0) rotate(8deg);opacity:.86}
 }
-@keyframes storeSelectedCardLightSweep{
-  0%{transform:translate3d(0,0,0) rotate(16deg);opacity:.34}
-  18%{opacity:.76}
-  82%{opacity:.76}
-  100%{transform:translate3d(310%,0,0) rotate(16deg);opacity:.34}
+body.light .store-grid button.store-plan.selected{
+  border-color:rgba(255,255,255,.96);
+  box-shadow:0 0 0 1px rgba(255,255,255,.72),0 16px 38px rgba(65,95,130,.14),0 0 34px rgba(255,255,255,.48);
 }
 @media(prefers-reduced-motion:reduce){
-  .store-grid button.store-plan.selected::after,
-  .store-checkout.has-selection::after{
-    animation:none;
-    opacity:.34;
-    transform:translate3d(120%,0,0) rotate(16deg);
-    will-change:auto;
-  }
+  .store-grid button.store-plan.selected{animation:none}
+  .store-grid button.store-plan.selected::before{animation:none;opacity:.55;will-change:auto}
 }
