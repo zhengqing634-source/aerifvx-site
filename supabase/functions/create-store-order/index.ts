@@ -23,7 +23,6 @@ const PRODUCTS: Record<string, { amount: number; game: string }> = {
   genshin_season: { amount: 650, game: "原神" },
   yihuan_version: { amount: 1250, game: "异环" },
   silvercity_version: { amount: 1600, game: "白银之城" },
-  yihuan_version_5: { amount: 500, game: "异环" },
 };
 
 function json(data: unknown, status = 200) {
@@ -92,21 +91,6 @@ Deno.serve(async (req: Request) => {
         .eq("payment_status", "pending");
       if (updateError) throw updateError;
       return json({ success: true, payment_review_status: "pending" });
-    }
-
-    if (body.action === "cancel_order") {
-      const orderId = String(body.order_id || "");
-      const guestToken = String(body.guest_token || "");
-      if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[0-9a-f]{64}$/i.test(guestToken)) return json({ error: "订单凭证无效" }, 400);
-      const tokenHash = await sha256(guestToken);
-      const { data: cancelled, error: cancelError } = await supabase.from("store_orders")
-        .update({ payment_status: "cancelled", delivery_status: "failed" })
-        .eq("id", orderId).eq("guest_token_hash", tokenHash).eq("payment_status", "pending")
-        .neq("payment_review_status", "pending").neq("payment_review_status", "approved")
-        .select("id, payment_status, payment_review_status").maybeSingle();
-      if (cancelError) throw cancelError;
-      if (!cancelled) return json({ error: "订单已提交审核、已付款、已取消或查询凭证无效，当前不能取消。" }, 409);
-      return json({ success: true, order: cancelled });
     }
 
     if (body.action === "lookup") {
