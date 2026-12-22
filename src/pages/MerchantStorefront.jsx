@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react'
 import {useParams} from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
+import StoreThemeToggle from '../components/StoreThemeToggle'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantStorefront(){
@@ -21,7 +22,7 @@ export default function MerchantStorefront(){
  if(loading)return <main className="merchant-public"><div className="merchant-public-inner"><p>正在载入商家平台…</p></div></main>
  if(error)return <main className="merchant-public"><div className="merchant-public-inner"><h1>{error.includes("商家服务器维护欠费")?"商家服务器维护欠费，已被开发商暂停服务":"店铺暂不可访问"}</h1><p>{error}</p>{!error.includes("商家服务器维护欠费")&&<p>无权限或店铺尚未开通。</p>}</div></main>
  return <main className="merchant-public"><div className="merchant-public-inner">
-  <header className="merchant-public-head"><span>AERIFVX MERCHANT STORE</span><div className="merchant-store-title-row"><h1>{store?.store_name}</h1><div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><button type="button" className="store-merchant-entry" onClick={copyStoreUrl}>复制店铺网址 ↗</button><a className="store-merchant-entry" href="#/merchant-admin">管理登录 ↗</a></div></div><p>{store?.description||'欢迎访问本商家独立商品平台。'}</p></header>
+  <header className="merchant-public-head"><span>AERIFVX MERCHANT STORE</span><div className="merchant-store-title-row"><h1>{store?.store_name}</h1><div className="merchant-store-head-actions"><StoreThemeToggle /><button type="button" className="store-merchant-entry" onClick={copyStoreUrl}>复制店铺网址 ↗</button><a className="store-merchant-entry" href="#/merchant-admin">管理登录 ↗</a></div></div><p>{store?.description||'欢迎访问本商家独立商品平台。'}</p></header>
   <section className="merchant-public-section"><div className="merchant-public-title"><span>01 / PRODUCTS</span><h2>本店商品</h2><p>{catalogMode==='merchant'?'商家已配置商品：当前仅展示本店上架商品。':'商家尚未配置商品：当前自动展示 AeRifvX 开发商商品。'}</p></div>
    {products.length?<div className="merchant-public-grid">{products.map(p=><button key={p.product_id} className={'merchant-public-product'+(selected===p.product_id?' selected':'')} onClick={()=>setSelected(p.product_id)}><small>{p.game}</small><strong>{p.product_name}</strong><span>¥{(p.price_cents/100).toFixed(2)}</span><em>{p.duration}</em>{p.purchase_enabled===false&&<small className="store-note">{p.purchase_note||'授权适配准备中，暂不可购买'}</small>}</button>)}</div>:<p className="store-note">商家暂未上架商品。</p>}
   </section>
