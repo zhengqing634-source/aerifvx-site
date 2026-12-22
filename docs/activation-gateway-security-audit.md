@@ -7,6 +7,13 @@
 - 网关不会把授权密钥写入响应，也不会声称已经执行第三方程序激活；当前只验证 AeRifvX 授权。
 - store_licenses 和 store_activation_projects 的 RLS 已启用且无客户端策略，表的读取由服务端 service role 执行。
 
+## 本轮新增：原子速率限制
+- `activation-gateway` 已升级到 v3 ACTIVE。公开 `validate_product_license` 在查询授权记录前调用数据库 `consume_activation_rate_limit`。
+- 每个来源 IP 每分钟最多 60 次，每个授权密钥+商品组合每分钟最多 10 次；超限返回 HTTP 429 和 `Retry-After: 60`。
+- 数据库使用分钟窗口的原子 UPSERT，处理并发请求时计数不会因并发读改写而丢失；只存 SHA-256 指纹，不存原始 IP 或明文授权密钥。
+- 限流表启用 RLS，anon/authenticated 无表权限；RPC 仅授予 service_role。SQL 回归测试验证第 11 次相同密钥请求被拒绝，测试记录已清理。
+- IP 来源优先采用 `cf-connecting-ip`，否则采用 `x-forwarded-for` 链末端（由最外层代理追加的地址）。上线后仍需结合真实流量日志确认代理链格式，避免错误识别客户端地址。
+
 ## 仍需补齐的生产安全项
 1. **没有分布式请求速率限制。** 当前函数对公开 validate_product_license 请求没有可验证的 IP/设备级限流。不能把 Supabase 内部 Edge-to-Edge 调用预算当成入站 API 的限流。
 2. **授权密钥目前以可直接比较的文本字段查询。** 需要规划 HMAC/哈希存储与密钥迁移方案，不能贸然改表，否则会影响现有已售授权。
