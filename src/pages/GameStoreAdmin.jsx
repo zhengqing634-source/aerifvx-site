@@ -338,8 +338,12 @@ export default function GameStoreAdmin() {
     try {
       const data = await callAdmin({ action: 'confirm_paid', order_id: order.id, ...(expiresAt ? { expires_at: expiresAt } : {}) })
       const result = data.result
-      if (result.authorization_mode === 'merchant') {
-        setNotice(`已核验到账并完成订单。该商品保留商家原有卡密/授权机制，未重复签发 AeRifvX 密钥。商品：${result.game}；买家可在订单下载中心获取运行文件。`)
+      if (result.delivery_status === 'awaiting_integration') {
+        setNotice(`已核实到账，但该商品尚未完成中央授权适配与隔离构建。订单已标记为付款完成、交付待处理；暂不开放下载，也未错误签发密钥。商品：${result.game}。`)
+      } else if (result.delivery_status === 'awaiting_review') {
+        setNotice(`已核实到账，但商品授权模式仍需人工确认。订单已标记为付款完成、交付待处理；暂不开放下载。商品：${result.game}。`)
+      } else if (result.authorization_mode === 'merchant') {
+        setNotice(`已核验到账并完成付款审核。该商品保留商家原有卡密/授权机制，未重复签发 AeRifvX 密钥；运行文件已开放下载。商品：${result.game}。`)
       } else {
         setNotice(`已核验并发放 AeRifvX 授权密钥。密钥：${result.license_key}；游戏：${result.game}；到期：${new Date(result.expires_at).toLocaleString()}`)
       }
