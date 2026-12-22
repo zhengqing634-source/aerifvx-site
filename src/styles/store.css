@@ -657,3 +657,8 @@ body.light .store-create-order{background:linear-gradient(145deg,rgba(237,239,24
 .store-create-order-copy,.store-create-order-button,.store-create-order-hint{z-index:1}
 .store-order-download-entry{display:flex;flex-wrap:wrap;gap:.65rem;margin:.85rem 0}
 .store-order-download-entry .btn{min-width:145px}
+
+/* Quick jump to each account's project file management area. */
+.merchant-dashboard-actions{display:flex;align-items:center;justify-content:flex-end;gap:.55rem;flex-wrap:wrap}
+.store-go-download{white-space:nowrap}
+@media(max-width:520px){.merchant-dashboard-actions{width:100%;justify-content:flex-end}.merchant-dashboard-actions .btn{min-height:40px;padding:.6rem .8rem}}
