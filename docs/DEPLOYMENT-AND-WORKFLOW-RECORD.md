@@ -90,6 +90,12 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 - 20261222101123 merchant_private_build_task_queue
 - 20261222102112 add_private_merchant_build_artifact_metadata
 - 20261222103742 activation_gateway_atomic_rate_limits
+- 20261222110446 license_key_encryption_dual_read
+- 20261222110514 license_key_batch_decryption_rpc
+- 20261222110825 license_key_access_audit
+- 20261222110923 license_key_access_audit_actor_index
+- 20261222111140 license_key_plaintext_cutover
+- 20261222111906 license_key_plaintext_write_guard
 
 数据库迁移登记清单不包含任何密码、service-role key、JWT secret 或真实授权密钥。
 
