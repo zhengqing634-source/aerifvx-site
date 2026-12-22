@@ -60,7 +60,7 @@ jobs:
           PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           docker pull node:20-bookworm-slim
-          chmod -R a+rwX "$PROJECT_DIR"
+          sudo chown -R 10001:10001 "$PROJECT_DIR"\n          chmod -R u+rwX "$PROJECT_DIR"
           mkdir -p "${{ runner.temp }}/merchant-build-output"
           chmod 0777 "${{ runner.temp }}/merchant-build-output"
           docker run --rm --network none --read-only \
