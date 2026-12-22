@@ -6,7 +6,7 @@
 3. GitHub Actions 只接收任务 UUID，不接收源码 ZIP、源码内容、Supabase service-role key 或商家密码。
 4. Actions 使用 GitHub OIDC 获取身份令牌；Supabase `merchant-build-bridge` 验证签名、issuer、audience、仓库 ID/名称、workflow_ref、workflow_dispatch 事件和 run ID。
 5. 通过验证后，Edge Function 校验任务仍排队、商品仍属于该商家且源码扫描/工程类型未改变，然后生成 120 秒有效的 Supabase 私有 Storage 签名下载 URL。
-6. GitHub 临时 runner 直接从私有 Storage 下载 ZIP，不把源码写入公开 GitHub 仓库；下载后的 ZIP 在 runner 临时目录进行严格检查。
+6. GitHub Actions 分成三个独立 job：领取任务的 job 有 OIDC 权限但不下载/解析源码；构建 job 没有 OIDC 权限，从短时签名 URL 下载 ZIP 并在临时目录检查/构建；回写 job 有 OIDC 权限但不接触源码。这样不可信 ZIP 解析与构建步骤无法读取或请求 OIDC 凭证。源码不写入公开 GitHub 仓库。
 7. npm 锁定依赖在受限容器内安装（禁用生命周期脚本）；构建容器禁用网络、丢弃 Linux capabilities、只读根文件系统并限制进程/内存/CPU。
 8. 结果通过同一受信 OIDC 工作流回写任务表。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
 
