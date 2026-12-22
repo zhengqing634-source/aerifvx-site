@@ -257,3 +257,68 @@ jobs:
           fi
           curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
             -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY"
+
+
+  activation-gateway-http-smoke:
+    # Safe live HTTP checks use a random fake credential that cannot match a real license.
+    # This verifies the public gateway, proxy IP availability, body-size rejection,
+    # per-key rate limiting and Retry-After without changing any real license/order.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify live gateway body limit and rate limiting
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/activation-gateway"
+          TEST_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(20).upper())')"
+          PRODUCT_ID="ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          BODY_FILE="$RUNNER_TEMP/gateway-response.json"
+          STATUS=""
+          for attempt in $(seq 1 10); do
+            STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+              -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+              --data "$(jq -cn --arg key "$TEST_KEY" --arg product "$PRODUCT_ID" '{action:"validate_product_license",license_key:$key,product_id:$product}')")"
+            if [ "$STATUS" != "404" ]; then
+              echo "第 ${attempt} 次测试预期返回 404 LICENSE_NOT_FOUND，实际 HTTP $STATUS"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+            CODE="$(jq -r '.code // empty' "$BODY_FILE")"
+            if [ "$CODE" != "LICENSE_NOT_FOUND" ]; then
+              echo "响应码不符合预期：$CODE"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+          done
+
+          STATUS="$(curl -sS --max-time 15 -D "$RUNNER_TEMP/gateway-headers.txt" -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            --data "$(jq -cn --arg key "$TEST_KEY" --arg product "$PRODUCT_ID" '{action:"validate_product_license",license_key:$key,product_id:$product}')")"
+          if [ "$STATUS" != "429" ]; then
+            echo "第 11 次同密钥请求预期返回 HTTP 429，实际为 $STATUS"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+          CODE="$(jq -r '.code // empty' "$BODY_FILE")"
+          RETRY="$(awk 'BEGIN{IGNORECASE=1} /^retry-after:/ {gsub("\r",""); print $2}' "$RUNNER_TEMP/gateway-headers.txt" | tail -n1)"
+          if [ "$CODE" != "RATE_LIMITED" ] || [ "$RETRY" != "60" ]; then
+            echo "限流响应内容不符合预期：code=$CODE Retry-After=$RETRY"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+
+          python3 - "$RUNNER_TEMP/oversize.json" <<'PY'
+          import json, sys
+          body = {"action":"validate_product_license","license_key":"A"*40,"product_id":"oversize-smoke","padding":"x"*9000}
+          with open(sys.argv[1],"w") as f: json.dump(body,f,separators=(",",":"))
+          PY
+          STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            --data-binary "@$RUNNER_TEMP/oversize.json")"
+          if [ "$STATUS" != "413" ]; then
+            echo "超过 8 KB 请求体预期返回 HTTP 413，实际为 $STATUS"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+          echo "实时 HTTP 自检通过：Cloudflare/Supabase 请求来源可识别；10 次虚构密钥请求均返回 404；第 11 次返回 429/Retry-After: 60；超 8 KB 请求返回 413。"
