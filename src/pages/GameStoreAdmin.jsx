@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import '../styles/store.css'
+import '../styles/developer-admin-legacy.css'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
