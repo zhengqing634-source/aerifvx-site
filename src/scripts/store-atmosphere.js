@@ -50,8 +50,8 @@ const CHECKOUT_SELECTOR = '.store-checkout'
 
   function decorate() {
     syncProductLeaves()
-    // Keep the existing banknote atmosphere on the order configuration panel.
-    document.querySelectorAll(CHECKOUT_SELECTOR).forEach(card => addLayer(card, 'notes', 66))
+    // Moderate banknote count keeps the large order panel lively without overloading mobile GPUs.
+    document.querySelectorAll(CHECKOUT_SELECTOR).forEach(card => addLayer(card, 'notes', 24))
   }
 
   decorate()
