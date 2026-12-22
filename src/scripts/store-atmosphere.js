@@ -39,13 +39,10 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   function syncProductLeaves() {
+    // Restore the seasonal leaf atmosphere on every product card, not only the selected one.
+    // 220 leaves per card preserves the previously requested dense, varied falling effect.
     document.querySelectorAll(PRODUCT_CARD_SELECTOR).forEach(card => {
-      if (card.classList.contains('selected')) {
-        // Only the currently selected product animates: 39 leaves, never all cards at once.
-        addLayer(card, 'leaves', 39)
-      } else {
-        card.querySelector('.aerifvx-atmosphere--leaves')?.remove()
-      }
+      addLayer(card, 'leaves', 220)
     })
   }
 
