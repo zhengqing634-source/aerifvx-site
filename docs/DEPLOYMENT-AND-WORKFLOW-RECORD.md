@@ -115,11 +115,12 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 当前分支：`worker/merchant-source-build`
 工作流入口：https://github.com/zhengqing634-source/aerifvx-site/actions/workflows/merchant-source-build.yml
 
-自动 push 到隔离构建分支时，只执行：
+自动 push 到隔离构建分支时，执行：
 - ZIP 安全回归测试；
 - AeRifvX license SDK 单元测试；
 - 网站生产构建检查（不部署）；
-- ClamAV 特征库更新与 EICAR 无害测试签名自检。
+- ClamAV 特征库更新与 EICAR 无害测试签名自检；
+- 对生产 activation-gateway 执行安全 HTTP smoke test：10 次随机虚构密钥请求应返回 404，第 11 次应返回 429 / Retry-After: 60，超过 8 KB 的请求应返回 413。测试会在 UTC 分钟窗口边界后开始，避免跨分钟窗口造成假失败。
 
 真正的私有源码构建只能通过 workflow_dispatch 手动触发：
 1. 商家先在工作台创建符合条件的 Node.js 隔离构建任务。
@@ -138,14 +139,15 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 
 ### C. 最近隔离构建 CI 记录
 
-- Run：51037998447
-- Commit：`9c2fd0564f7f0e33a9db8a1dfe78f8bc691d02a9`
-- 结论：success
-- 通过：frontend-build-check、validator-tests、clamav-validator
-- 跳过：claim-private-source、build-private-source、report-build-result（因为本次是 push 触发，不是 workflow_dispatch）
-- 记录：https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51037998447
+- 最新完整 CI：Run 51040171671，Commit `a9d0d73b2dfa83b110a1b0284c9ce3402b4932b3`，结论 success。
+- 通过：activation-gateway-http-smoke、frontend-build-check、validator-tests、clamav-validator。
+- 跳过：claim-private-source、build-private-source、report-build-result（因为本次是 push 触发，不是 workflow_dispatch）。
+- 记录：https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51040171671
+- 真实 HTTP 验证结果：10 次随机虚构密钥请求返回 404；第 11 次返回 429，且 Retry-After=60；超过 8 KB 的 POST 返回 413。
+- Supabase Edge Logs 同时记录 v5 部署的 POST 429/413；请求日志中 `cf_connecting_ip` 存在且 `x_forwarded_for` 为空，确认当前运行环境能取得 Cloudflare 提供的来源 IP。
+- 首次 smoke test 曾因请求跨过 UTC 分钟边界，11 次请求落入两个不同限流窗口而出现假失败；工作流现已改为在下一个 UTC 分钟窗口开始后运行，最新 run 通过。
 
-此结果是通用 CI 通过，不是商家源码构建完成的证据。
+该结果证明中央商品授权路径的 HTTP 限流与请求体限制已通过安全测试；旧 `validate_project` 路径、每 IP 60 次上限及真实授权成功/拒绝业务场景仍需单独覆盖。它也不是商家源码构建完成的证据。
 
 ## 4. 当前代码分支与生产边界
 
@@ -162,7 +164,7 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 1. 真实商家私有源码任务尚未完成端到端验证；目前商家自有商品和构建任务均为 0。
 2. 中央授权 SDK 仍是参考实现，没有自动注入真实商家项目；实际应用级授权门禁、运行验证、签名发布、回滚与买家端验收尚未完成。
 3. 授权密钥仍保留现有明文兼容路径。已完成迁移调查，但密文存储、HMAC digest 双读、受保护的买家交付/管理员按需查看、回填和移除明文均未实施。
-4. activation-gateway v5 的 SQL 限流回归已通过，但真实 POST、429、Retry-After、8KB 请求体限制及真实代理头的 HTTP 验证尚未完成。
+4. activation-gateway v5 的商品授权路径已通过真实 HTTP POST 验证：虚构密钥 10 次返回 404，第 11 次返回 429/Retry-After:60，超 8 KB 请求返回 413；Supabase 日志确认 cf_connecting_ip 可用。旧 validate_project 路径、每 IP 60 次阈值和真实授权有效/撤销/过期场景仍需独立测试。
 5. Supabase Auth 的泄露密码保护当前仍为 Disabled；现有连接工具未提供该 Auth 设置写入能力。
 6. 生产 Pages 最近一次可核实部署对应 main commit `d101949f...`，不是隔离构建 PR 的最新 commit。
 
