@@ -1,47 +1,29 @@
 /* AeRifvX diagonal scan: one GPU-transformed beam; no text feedback. */
-.store-plan {
+.store-plan,
+.store-checkout {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-.store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
+.store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere),
+.store-checkout > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
   position: relative;
   z-index: 1;
 }
 
 .aerifvx-scan-beam {
   position: absolute;
-  z-index: 4;
-  top: -103.135%;
+  z-index: 2;
+  top: -60%;
   left: 0;
-  width: 5.87px;
-  height: 306.27%;
+  width: 28%;
+  height: 220%;
   pointer-events: none;
   border-radius: 999px;
   transform-origin: center center;
-  background:
-    linear-gradient(90deg,
-      transparent 0%,
-      rgba(55, 135, 215, .30) 10%,
-      rgba(105, 185, 255, .88) 27%,
-      #e5f5ff 43%,
-      #ffffff 50%,
-      #c7e8ff 57%,
-      rgba(76, 158, 232, .92) 74%,
-      transparent 100%),
-    linear-gradient(180deg,
-      transparent 0%,
-      rgba(74, 151, 225, .28) 12%,
-      #72baff 32%,
-      #a8d9ff 50%,
-      #5da8ef 68%,
-      rgba(74, 151, 225, .28) 88%,
-      transparent 100%);
-  box-shadow:
-    0 0 5.87px rgba(91, 169, 238, .58),
-    0 0 17.65px 5.87px rgba(73, 145, 220, .32),
-    0 0 29.41px 5.87px rgba(73, 145, 220, .16);
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.10) 18%,rgba(255,255,255,.34) 38%,rgba(255,255,255,.78) 50%,rgba(220,239,255,.42) 62%,rgba(255,255,255,.12) 82%,transparent 100%);
+  box-shadow:0 0 14px rgba(255,255,255,.26),0 0 30px rgba(220,239,255,.18);
   will-change: transform;
 }
 
@@ -52,11 +34,10 @@
   bottom: 0;
   left: -5.87px;
   width: 11.74px;
-  background: linear-gradient(90deg, transparent 0%, rgba(75,155,230,.12) 18%, rgba(190,225,255,.42) 48%, rgba(75,155,230,.12) 82%, transparent 100%);
-  background: linear-gradient(90deg, transparent, rgba(91, 169, 238, .10), transparent);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
 }
 
-.store-plan:not(.selected) .aerifvx-scan-beam {
+.store-plan:not(.selected) .aerifvx-scan-beam, .store-checkout:not(.has-selection) .aerifvx-scan-beam {
   display: none !important;
 }
 
@@ -76,6 +57,6 @@ body.light .store-plan.selected::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aerifvx-scan-beam { display: none !important; }
-  .store-plan [data-scan-state],
+  .aerifvx-scan-beam { display: block !important; }
+
 }
