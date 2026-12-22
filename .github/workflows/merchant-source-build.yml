@@ -32,19 +32,17 @@ jobs:
           ARCHIVE_INPUT: ${{ inputs.source_archive }}
         run: |
           python3 - <<'PY'
-          import os, pathlib
+          import os, pathlib, re
           raw = os.environ["ARCHIVE_INPUT"]
           p = pathlib.PurePosixPath(raw)
-          if not raw.startswith("incoming-merchant-source/") or p.is_absolute() or ".." in p.parts or "\\" in raw:
-              raise SystemExit("只允许 incoming-merchant-source/ 下的 ZIP")
-          if p.suffix.lower() != ".zip":
-              raise SystemExit("输入必须是 ZIP 文件")
-          print(f"archive={raw}")
+          if not re.fullmatch(r"incoming-merchant-source/[A-Za-z0-9._/-]+\\.zip", raw, re.I) or p.is_absolute() or ".." in p.parts:
+              raise SystemExit("只允许 incoming-merchant-source/ 下使用安全文件名 ZIP")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"archive={raw}\n")
+              f.write(f"archive={raw}\\n")
           PY
 
       - name: Prepare and validate source archive
+        id: prepare
         run: |
           python3 scripts/merchant_source_build.py "${{ steps.input.outputs.archive }}" "${{ runner.temp }}/merchant-source"
           PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
@@ -52,8 +50,9 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Install locked dependencies without lifecycle scripts
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          cd "$PROJECT_DIR"
+          npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build inside network-isolated container
         env:
