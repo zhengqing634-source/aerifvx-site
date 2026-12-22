@@ -1237,66 +1237,72 @@ body.light .store-create-order::after{
   .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
 }
 
-/* AeRifvX scan beam: strictly neutral white only — no blue tint or color blend. */
-.store-plan.selected,
-.store-checkout{
+/* AeRifvX card scan — reference-matched neutral white beam.
+   One broad translucent streak, a bright white center line, and fully feathered edges. */
+.store-plan,
+.store-checkout,
+.store-create-order{
   position:relative;
   isolation:isolate;
   overflow:hidden;
 }
-.store-plan.selected::after,
-.store-checkout::after{
+.store-plan::after,
+.store-checkout::after,
+.store-create-order::after{
   content:"";
   position:absolute;
-  left:-42%;
-  top:34%;
-  width:184%;
-  height:32%;
+  z-index:0;
+  top:-68%;
+  bottom:-68%;
+  left:-72%;
+  width:56%;
   display:block;
   pointer-events:none;
   border-radius:50%;
-  background:linear-gradient(180deg,
+  background:linear-gradient(90deg,
     rgba(255,255,255,0) 0%,
-    rgba(255,255,255,.035) 18%,
-    rgba(255,255,255,.14) 35%,
-    rgba(255,255,255,.42) 46%,
-    rgba(255,255,255,.98) 50%,
-    rgba(255,255,255,.42) 54%,
-    rgba(255,255,255,.14) 65%,
-    rgba(255,255,255,.035) 82%,
-    rgba(255,255,255,0) 100%);
-  filter:blur(1.1px) drop-shadow(0 0 6px rgba(255,255,255,.38)) drop-shadow(0 0 15px rgba(255,255,255,.18));
-  opacity:.88;
-  mix-blend-mode:normal;
-  transform:rotate(-18deg) translate3d(0,-115%,0);
-  transform-origin:50% 50%;
-  animation:storeWhiteBeamSweep 7.2s ease-in-out infinite alternate;
-  will-change:transform,opacity;
-}
-.store-plan.selected::after{z-index:2}
-.store-checkout::after{z-index:0}
-body.light .store-plan.selected::after,
-body.light .store-checkout::after{
-  background:linear-gradient(180deg,
-    rgba(255,255,255,0) 0%,
-    rgba(255,255,255,.025) 18%,
-    rgba(255,255,255,.10) 35%,
-    rgba(255,255,255,.34) 46%,
+    rgba(255,255,255,.025) 23%,
+    rgba(255,255,255,.09) 36%,
+    rgba(255,255,255,.24) 45%,
+    rgba(255,255,255,.58) 48.5%,
     rgba(255,255,255,.96) 50%,
-    rgba(255,255,255,.34) 54%,
-    rgba(255,255,255,.10) 65%,
-    rgba(255,255,255,.025) 82%,
+    rgba(255,255,255,.58) 51.5%,
+    rgba(255,255,255,.24) 55%,
+    rgba(255,255,255,.09) 64%,
+    rgba(255,255,255,.025) 77%,
     rgba(255,255,255,0) 100%);
-  filter:blur(1.3px) drop-shadow(0 0 6px rgba(255,255,255,.3)) drop-shadow(0 0 14px rgba(255,255,255,.12));
+  filter:blur(2px) drop-shadow(0 0 7px rgba(255,255,255,.34)) drop-shadow(0 0 20px rgba(255,255,255,.13));
   opacity:.78;
   mix-blend-mode:normal;
+  transform:translate3d(0,0,0) rotate(18deg);
+  animation:storeReferenceWhiteScan 5.8s cubic-bezier(.42,0,.28,1) infinite alternate;
+  will-change:transform,opacity;
 }
-@keyframes storeWhiteBeamSweep{
-  0%{transform:rotate(-18deg) translate3d(0,-115%,0);opacity:.56}
+.store-plan>*,
+.store-checkout>.checkout-main,
+.store-checkout>.store-account,
+.store-create-order>*{
+  position:relative;
+  z-index:1;
+}
+.store-plan::after{opacity:.72}
+.store-checkout::after{opacity:.78}
+.store-create-order::after{opacity:.82}
+body.light .store-plan::after,
+body.light .store-checkout::after,
+body.light .store-create-order::after{
+  opacity:.58;
+  filter:blur(2.2px) drop-shadow(0 0 6px rgba(255,255,255,.28)) drop-shadow(0 0 16px rgba(255,255,255,.10));
+}
+@keyframes storeReferenceWhiteScan{
+  0%{transform:translate3d(0,0,0) rotate(18deg);opacity:.48}
+  18%{opacity:.82}
   50%{opacity:.92}
-  100%{transform:rotate(-18deg) translate3d(0,115%,0);opacity:.72}
+  82%{opacity:.76}
+  100%{transform:translate3d(310%,0,0) rotate(18deg);opacity:.58}
 }
 @media(prefers-reduced-motion:reduce){
-  .store-plan.selected::after,
-  .store-checkout::after{animation:none;opacity:.76;transform:rotate(-18deg) translate3d(0,0,0)}
+  .store-plan::after,
+  .store-checkout::after,
+  .store-create-order::after{animation:none;opacity:.56;transform:translate3d(95%,0,0) rotate(18deg)}
 }
