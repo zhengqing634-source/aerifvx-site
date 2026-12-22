@@ -1246,7 +1246,7 @@ body.light .store-create-order::after{
   isolation:isolate;
   overflow:hidden;
 }
-.store-plan::after{content:none!important}
+.store-plan:not(.selected)::after{content:none!important}
 .store-plan.selected::after,
 .store-checkout::after,
 .store-create-order::after{
