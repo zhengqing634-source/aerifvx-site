@@ -36,8 +36,10 @@ export default function GameStore() {
   const [message, setMessage] = useState('')
   const [accountDownloadTarget, setAccountDownloadTarget] = useState(() => {
     try {
-      if (localStorage.getItem('aerifvx_store_session')) return 'developer'
-      if (localStorage.getItem('aerifvx_merchant_session')) return 'merchant'
+      const merchant = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')
+      const developer = JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null')
+      if (merchant?.access_token) return 'merchant'
+      if (developer?.access_token) return 'developer'
     } catch {}
     return ''
   })
@@ -209,8 +211,10 @@ export default function GameStore() {
     const syncAccount = () => {
       let target = ''
       try {
-        if (localStorage.getItem('aerifvx_store_session')) target = 'developer'
-        else if (localStorage.getItem('aerifvx_merchant_session')) target = 'merchant'
+        const merchant = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')
+        const developer = JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null')
+        if (merchant?.access_token) target = 'merchant'
+        else if (developer?.access_token) target = 'developer'
       } catch {}
       setAccountDownloadTarget(target)
     }
@@ -224,7 +228,15 @@ export default function GameStore() {
   }, [])
 
   function goToAccountDownloads() {
-    window.location.hash = accountDownloadTarget === 'developer' ? '#/game-store-admin' : '#/game-store-merchant'
+    if (accountDownloadTarget === 'developer') {
+      window.location.hash = '#/game-store-admin'
+      return
+    }
+    if (accountDownloadTarget === 'merchant') {
+      window.location.hash = '#/game-store-merchant'
+      return
+    }
+    window.location.hash = '#/game-store-admin'
   }
 
   function quickLogout() {
@@ -237,7 +249,7 @@ export default function GameStore() {
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const amount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   return <>
-    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<div className="store-title-actions"><a className="store-merchant-entry" href="#/game-store-merchant">商家入驻 <span aria-hidden="true">↗</span></a><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a>{accountDownloadTarget && <button type="button" className="store-header-download" onClick={goToAccountDownloads}>前往下载 ↓</button>}<button type="button" className="store-quick-logout" onClick={quickLogout}>一键退出登录 <span aria-hidden="true">↗</span></button></div>} />
+    <PageHead eyebrow="AERIFVX GAME STORE" title="游戏工具商城" lede="免登录下单 · 清晰定价 · 扫码支付 · 订单凭证安全查询" crumbs={[{ label: 'GAME STORE' }]} titleAction={<div className="store-title-actions"><a className="store-merchant-entry" href="#/game-store-merchant">商家入驻 <span aria-hidden="true">↗</span></a><a className="store-admin-entry" href="#/game-store-admin">管理员登录 <span aria-hidden="true">↗</span></a><button type="button" className="store-header-download" onClick={goToAccountDownloads}>前往下载 ↓</button><button type="button" className="store-quick-logout" onClick={quickLogout}>一键退出登录 <span aria-hidden="true">↗</span></button></div>} />
     <section className="section store-cosmos-section"><div className="container">
       <div className="store-intro">
         <div><span className="index-no">— 独立核心项目</span><h2 className="display-m">选择你的授权方案</h2><p className="muted">无需注册或登录即可购买。每份授权绑定对应游戏；赛季卡 / 版本卡按实际赛季或版本结束日期到期。</p></div>
