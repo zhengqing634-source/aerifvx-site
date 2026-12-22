@@ -153,6 +153,26 @@ export default function GameStore() {
     return () => window.clearInterval(timer)
   }, [currentOrder?.id, currentOrder?.payment_review_status, currentOrder?.payment_status, currentOrder?.license?.status])
 
+  async function cancelOrder() {
+    if (!currentOrder?.id || !currentOrder?.guest_token) return
+    if (!window.confirm('确定取消这笔订单吗？已提交付款审核或已付款的订单不能取消。')) return
+    setBusy(true); setMessage('')
+    try {
+      const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'cancel_order', order_id: currentOrder.id, guest_token: currentOrder.guest_token })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || '取消订单失败。')
+      const updated = { ...currentOrder, payment_status: 'cancelled', delivery_status: 'failed' }
+      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
+      setCurrentOrder(updated); setShowPaymentModal(false)
+      setMessage('订单已取消，不会发放授权或开放下载。')
+    } catch (error) { setMessage(error.message || '取消订单失败，请稍后重试。') }
+    finally { setBusy(false) }
+  }
+
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
     localStorage.removeItem(ORDER_STORAGE_KEY); setCurrentOrder(null); setMessage('本设备的订单查询凭证已清除。')
@@ -189,7 +209,7 @@ export default function GameStore() {
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
   const orderAmount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   const selectedMethod = currentOrder?.payment_method || paymentMethod
-  const orderStatus = currentOrder?.license?.status === 'revoked' ? '授权已撤销' :
+  const orderStatus = currentOrder?.payment_status === 'cancelled' ? '订单已取消' : currentOrder?.license?.status === 'revoked' ? '授权已撤销' :
     currentOrder?.payment_review_status === 'pending' ? '付款审核中' :
     currentOrder?.payment_review_status === 'rejected' ? '付款未通过' :
     currentOrder?.payment_status === 'paid' && currentOrder?.license ? '授权已发放' : '等待付款确认'
@@ -259,7 +279,7 @@ export default function GameStore() {
       <div className="store-v2-order-head"><div><span className="store-v2-kicker">03 / ORDER TRACKING</span><h2>最近订单</h2><p>订单状态通过服务器实时查询，审核期间自动刷新。</p></div><span className={'store-v2-status ' + (currentOrder.payment_review_status === 'pending' ? 'pending' : currentOrder.payment_status === 'paid' ? 'success' : currentOrder.payment_review_status === 'rejected' ? 'rejected' : '')}>{orderStatus}</span></div>
       <div className="store-v2-order-meta"><div><small>订单编号</small><code>{currentOrder.id}</code></div><div><small>商品</small><strong>{currentOrder.selected_game} · {orderProduct.name}</strong></div><div><small>订单金额</small><strong>¥{orderAmount}</strong></div><div><small>付款方式</small><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div></div>
       {currentOrder.license && <div className="store-v2-license"><span>授权密钥</span><code>{currentOrder.license.license_key}</code><small>有效期至 {new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
-      <div className="store-v2-order-actions"><button type="button" onClick={() => setShowPaymentModal(true)}>打开付款 / 订单窗口</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? '查询中…' : '刷新订单状态'}</button>{currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <button type="button" className="primary" onClick={goToAccountDownloads}>前往下载中心 ↗</button>}<button type="button" className="subtle" onClick={clearOrder}>清除本机订单凭证</button></div>
+      <div className="store-v2-order-actions"><button type="button" onClick={() => setShowPaymentModal(true)}>打开付款 / 订单窗口</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? '查询中…' : '刷新订单状态'}</button>{currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <button type="button" className="primary" onClick={goToAccountDownloads}>前往下载中心 ↗</button>}{currentOrder.payment_status === 'pending' && !['pending', 'approved'].includes(currentOrder.payment_review_status) && <button type="button" className="subtle" onClick={cancelOrder} disabled={busy}>取消订单</button>}<button type="button" className="subtle" onClick={clearOrder}>清除本机订单凭证</button></div>
       {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="store-v2-files" id="merchant-order-files"><button type="button" onClick={() => setFilesOpen(v => !v)}>{filesOpen ? '收起文件列表' : '查看已授权文件'}</button>{filesOpen && (currentOrder.files?.length ? currentOrder.files.map(file => <a key={file.id} href={file.download_url} target="_blank" rel="noreferrer"><span>{file.file_name}</span><small>{(file.file_size / 1048576).toFixed(2)} MB</small>下载 ↗</a>) : <p>该商品暂未配置可下载文件。</p>)}</div>}
     </section>}
     {message && <div className="store-v2-toast" role="status">{message}</div>}
@@ -271,12 +291,12 @@ export default function GameStore() {
         <div className="store-v2-payment-amount">¥{orderAmount}</div>{QR[selectedMethod] ? <div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div> : <div className="store-v2-qr-unavailable" role="status"><strong>微信收款码暂不可用</strong><span>当前未配置真实收款码。为避免误付款，已停止展示旧示意图。</span></div>}
         <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button>
         <div className="store-v2-modal-order"><span>订单号</span><code>{currentOrder.id}</code><span>商品</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong><span>付款方式</span><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div>
-        {currentOrder.license?.status === 'revoked' ? <div className="store-v2-review rejected"><b>授权已撤销</b><p>该订单对应的授权已被管理员撤销。</p></div> :
+        {currentOrder.payment_status === 'cancelled' ? <div className="store-v2-review rejected"><b>订单已取消</b><p>该订单不会发放授权，也不会开放项目文件下载。</p></div> : currentOrder.license?.status === 'revoked' ? <div className="store-v2-review rejected"><b>授权已撤销</b><p>该订单对应的授权已被管理员撤销。</p></div> :
           currentOrder.payment_review_status === 'pending' ? <div className="store-v2-review pending"><b>付款审核中</b><p>管理员正在核验支付订单号，系统会自动刷新状态。</p></div> :
           currentOrder.payment_review_status === 'rejected' ? <div className="store-v2-review rejected"><b>被 AeRifvX 拒绝</b><p>{currentOrder.payment_rejection_reason || '该笔付款信息未通过审核。'}</p></div> :
           currentOrder.payment_status === 'paid' && currentOrder.license ? <div className="store-v2-review success"><b>审核通过 · 授权已发放</b><p>你的项目文件下载权限已经开放。</p><button type="button" onClick={openOrderDownloads}>前往下载中心 ↗</button></div> :
           <div className="store-v2-reference"><label htmlFor="store-payment-reference">支付工具订单号</label><input id="store-payment-reference" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder="输入微信 / 支付宝账单中的交易订单号" maxLength={100} /><button type="button" disabled={referenceBusy || !paymentReference.trim()} onClick={() => { setConfirmFlip(true); window.setTimeout(() => setConfirmFlip(false), 700); confirmPayment() }}>{referenceBusy ? '提交中…' : '确认付款并提交审核'}</button><small>提交后进入人工审核；仅凭订单号不代表付款已到账。</small></div>}
-        <div className="store-v2-modal-actions"><button type="button" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? '查询中…' : '查询订单状态'}</button><button type="button" onClick={closePaymentModal}>关闭窗口</button></div>
+        <div className="store-v2-modal-actions"><button type="button" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? '查询中…' : '查询订单状态'}</button>{currentOrder.payment_status === 'pending' && !['pending', 'approved'].includes(currentOrder.payment_review_status) && <button type="button" onClick={cancelOrder} disabled={busy}>取消订单</button>}<button type="button" onClick={closePaymentModal}>关闭窗口</button></div>
       </section>
     </div>, document.body)}
     <footer className="store-v2-footer"><span>AeRifvX / GAME STORE</span><p>静态收款码无法向网站发送自动到账回调。必须核实真实到账后才能审核通过并发放授权。</p><a href="#/">返回 AeRifvX 官网 ↑</a></footer>
