@@ -187,13 +187,15 @@ export default function GameStore() {
   return <main className="store-v2">
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <nav className="store-v2-nav" aria-label="商城导航">
-        <Link to="/game-store">商城首页</Link>
-        <Link to="/game-store-downloads">项目下载</Link>
-        <Link to="/game-store-merchant">商家入驻</Link>
-        <Link to="/game-store-admin">管理入口</Link>
-      </nav>
-      <div className="store-v2-tools"><Link className="store-v2-download-link" to="/game-store-downloads">前往下载 <span>↗</span></Link><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+    </div>
+    <nav className="store-v2-actionbar" aria-label="商城功能导航">
+      <a href="#/game-store">商城首页</a>
+      <a href="#/game-store-downloads">项目下载</a>
+      <a href="#/game-store-merchant">商家入驻</a>
+      <a href="#/game-store-admin">管理入口</a>
+      <a className="store-v2-action-download" href="#/game-store-downloads">前往下载 ↗</a>
+    </nav>
     </div>
 
     <section className="store-v2-hero">
