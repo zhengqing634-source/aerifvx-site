@@ -5,11 +5,11 @@
 2. 任务记录写入 Supabase 私有表 `store_merchant_build_tasks`。该表启用 RLS，不向 anon/authenticated 授权，只有 Edge Function 的 service role 可以访问。
 3. GitHub Actions 只接收任务 UUID，不接收源码 ZIP、源码内容、Supabase service-role key 或商家密码。
 4. Actions 使用 GitHub OIDC 获取身份令牌；Supabase `merchant-build-bridge` 验证签名、issuer、audience、仓库 ID/名称、workflow_ref、workflow_dispatch 事件和 run ID。
-5. 通过验证后，Edge Function 校验任务仍排队、商品仍属于该商家且源码扫描/工程类型未改变，然后生成 30 分钟有效的 Supabase 私有 Storage 签名下载 URL。
+5. 通过验证后，Edge Function 校验任务仍排队、商品仍属于该商家且源码扫描/工程类型未改变，然后生成 1 小时有效的 Supabase 私有 Storage 签名下载 URL。
 6. GitHub Actions 分成三个独立 job：领取任务的 job 有 OIDC 权限但不下载/解析源码；构建 job 没有 OIDC 权限，从短时签名 URL 下载 ZIP 并在临时目录检查/构建；回写 job 有 OIDC 权限但不接触源码。这样不可信 ZIP 解析与构建步骤无法读取或请求 OIDC 凭证。源码不写入公开 GitHub 仓库。
 7. npm 锁定依赖在受限容器内安装（禁用生命周期脚本）；构建容器禁用网络、丢弃 Linux capabilities、只读根文件系统并限制进程/内存/CPU。
 8. Edge Function 同时为唯一的任务产物路径生成 Supabase 私有 Storage 签名上传 URL；构建 job 将经过文件类型/符号链接/数量/体积检查的 `dist/` 打包为 tar.gz，并上传到 `store-project-files` 私有桶。
-9. 独立回写 job 通过 OIDC 回调；服务端核对任务 run ID、attempt、未过期 claim、固定产物路径以及 Storage 对象确实存在且大小匹配，然后记录摘要和私有对象路径。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
+9. 独立回写 job 通过 OIDC 回调；服务端核对任务 run ID、attempt、未过期的 90 分钟 claim、固定产物路径以及 Storage 对象确实存在且大小匹配，然后记录摘要和私有对象路径。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
 
 ## 安全边界与限制
 - 当前只支持 `package.json`、`package-lock.json`、`scripts.build` 的 npm/Node.js 项目；构建输出目录要求为 `dist/`。
