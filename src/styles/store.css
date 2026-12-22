@@ -651,7 +651,7 @@ body.light .merchant-store-head-actions .store-theme-toggle{color:#24577d}
 /* Close-button paper plane launch and particle burst */
 .store-v2-modal-close{overflow:visible}
 .store-v2-close-x{position:relative;z-index:2;display:block;transition:opacity .12s,transform .12s}
-.store-v2-close-plane{position:absolute;z-index:4;left:50%;top:50%;opacity:0;pointer-events:none;transform:translate(-50%,-50%) rotate(-25deg);font-size:20px}
+.store-v2-close-plane{position:absolute;z-index:4;left:50%;top:50%;width:25px;height:25px;color:#d8f1ff;opacity:0;pointer-events:none;transform:translate(-50%,-50%) rotate(-25deg);filter:drop-shadow(0 0 7px rgba(165,220,255,.85))}
 .store-v2-close-burst{position:absolute;z-index:3;inset:0;pointer-events:none;opacity:0}
 .store-v2-close-burst i{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#d8f1ff;box-shadow:0 0 8px rgba(165,220,255,.95);opacity:0}
 .store-v2-close-burst i:nth-child(3n){background:#a8e8db}
