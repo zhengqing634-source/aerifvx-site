@@ -40,15 +40,20 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   function syncProductLeaves() {
-    // Restore the original dense seasonal atmosphere: 39 varied leaves on every product card.
+    // Only the selected product card receives leaves. Keep the particle budget low
+    // so switching cards never runs several heavy leaf layers at the same time.
     document.querySelectorAll(PRODUCT_CARD_SELECTOR).forEach(card => {
-      addLayer(card, 'leaves', 39)
+      if (card.classList.contains('selected')) {
+        addLayer(card, 'leaves', 16)
+      } else {
+        card.querySelector('.aerifvx-atmosphere--leaves')?.remove()
+      }
     })
   }
 
   function decorate() {
     syncProductLeaves()
-    // Keep the checkout panel's 66 multicolor banknotes independent of product selection.
+    // Keep the existing banknote atmosphere on the order configuration panel.
     document.querySelectorAll(CHECKOUT_SELECTOR).forEach(card => addLayer(card, 'notes', 66))
   }
 
@@ -88,8 +93,16 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   ensureStoreCosmos()
-  const observer = new MutationObserver(decorate)
-  observer.observe(document.documentElement, {
+  let syncQueued = false
+  const observer = new MutationObserver(() => {
+    if (syncQueued) return
+    syncQueued = true
+    requestAnimationFrame(() => {
+      syncQueued = false
+      syncProductLeaves()
+    })
+  })
+  observer.observe(document.querySelector('.store-grid') || document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
