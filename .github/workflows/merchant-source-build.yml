@@ -28,6 +28,8 @@ jobs:
           persist-credentials: false
       - name: Run ZIP safety regression tests
         run: python3 scripts/test_merchant_source_build.py
+      - name: Run AeRifvX license SDK tests
+        run: node --test packages/aerifvx-license-sdk/test/*.test.js
 
   frontend-build-check:
     runs-on: ubuntu-latest
