@@ -662,3 +662,17 @@ body.light .store-create-order{background:linear-gradient(145deg,rgba(237,239,24
 .merchant-dashboard-actions{display:flex;align-items:center;justify-content:flex-end;gap:.55rem;flex-wrap:wrap}
 .store-go-download{white-space:nowrap}
 @media(max-width:520px){.merchant-dashboard-actions{width:100%;justify-content:flex-end}.merchant-dashboard-actions .btn{min-height:40px;padding:.6rem .8rem}}
+
+
+/* Account-only shortcut displayed beside the public header quick logout. */
+.store-header-download{
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  padding:.72rem 1rem;border:1px solid rgba(135,195,255,.58);border-radius:999px;
+  color:#eaf5ff;font-size:.76rem;font-weight:750;text-decoration:none;white-space:nowrap;
+  background:linear-gradient(135deg,rgba(110,175,235,.28),rgba(155,205,255,.12));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 5px 18px rgba(70,145,220,.12);
+  cursor:pointer;transition:transform .22s ease,border-color .22s ease,background .22s ease;
+}
+.store-header-download:hover{transform:translateY(-2px);border-color:rgba(165,215,255,.9);background:linear-gradient(135deg,rgba(110,175,235,.4),rgba(155,205,255,.2))}
+body.light .store-header-download{color:#17324e;border-color:rgba(70,125,180,.4);background:linear-gradient(135deg,rgba(125,180,230,.2),rgba(210,230,248,.68));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 18px rgba(50,100,150,.08)}
+@media(max-width:600px){.store-header-download{padding:.58rem .68rem;font-size:.66rem}}
