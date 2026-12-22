@@ -527,10 +527,7 @@ body.light .store-grid button.store-plan.selected{
 }
 
 
-/* Final theme-aware glass surfaces and scan removal.
-   The former diagonal scan layers are disabled on both checkout panels. */
-.store-checkout::before,
-.store-checkout::after,
+/* Final theme-aware glass surfaces. Checkout sweep is rendered as a dedicated layer below. */
 .store-create-order::before,
 .store-create-order::after{
   content:none!important;
@@ -641,8 +638,7 @@ body.light .merchant-download-file{
 @media(max-width:520px){.merchant-file-row,.merchant-download-file,.developer-file-row{grid-template-columns:1fr}.merchant-download-file a{width:100%;justify-content:center}}
 
 
-/* Definitive cleanup: remove every legacy diagonal beam from checkout surfaces. */
-.store-checkout::before,.store-checkout::after,
+/* Definitive cleanup: remove legacy pseudo-element beams from order sub-panels only. */
 .store-create-order::before,.store-create-order::after,
 .store-create-order-button::before,.store-create-order-button::after{
   content:none!important;display:none!important;animation:none!important;
@@ -890,22 +886,23 @@ body.light .store-grid button.store-plan.selected::after{
 }
 
 
-/* Order configuration panel: replace the legacy beam with the same 2.4s
-   broad pearl-white diagonal sweep used by the selected price card. */
-.store-checkout::before{content:none!important;display:none!important;animation:none!important}
-.store-checkout::after{
-  content:""!important;display:block!important;position:absolute;z-index:1;
-  top:-62%;left:-58%;width:43%;height:224%;border:0;border-radius:50%;
-  pointer-events:none;opacity:0;transform:translate3d(-35%,0,0) rotate(19deg);
-  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.19) 48%,rgba(218,239,255,.34) 53%,rgba(255,255,255,.11) 72%,transparent 100%)!important;
-  box-shadow:none!important;filter:blur(5px);mix-blend-mode:screen;
-  animation:storeSelectedPriceSweep 2.4s cubic-bezier(.42,0,.28,1) infinite!important;
+/* Order configuration panel: dedicated pearl-white sweep layer.
+   A real child element avoids collisions with older pseudo-element cleanup rules. */
+.store-checkout-sweep{
+  position:absolute;z-index:2;top:-62%;left:-58%;width:43%;height:224%;
+  border:0;border-radius:50%;pointer-events:none;opacity:0;
+  transform:translate3d(-35%,0,0) rotate(19deg);
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.19) 48%,rgba(218,239,255,.34) 53%,rgba(255,255,255,.11) 72%,transparent 100%);
+  filter:blur(5px);mix-blend-mode:screen;
+  animation:storeSelectedPriceSweep 2.4s cubic-bezier(.42,0,.28,1) infinite;
   will-change:transform,opacity;
 }
-.store-checkout>.checkout-main,.store-checkout>.store-account{position:relative;z-index:2}
+.store-checkout>.checkout-main,.store-checkout>.store-account{position:relative;z-index:3}
 .store-checkout>.aerifvx-atmosphere{z-index:1}
-body.light .store-checkout::after{
-  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.08) 22%,rgba(255,255,255,.48) 48%,rgba(215,235,255,.66) 53%,rgba(255,255,255,.28) 72%,transparent 100%)!important;
+body.light .store-checkout-sweep{
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.08) 22%,rgba(255,255,255,.48) 48%,rgba(215,235,255,.66) 53%,rgba(255,255,255,.28) 72%,transparent 100%);
   mix-blend-mode:normal;filter:blur(6px);
 }
-@media(prefers-reduced-motion:reduce){.store-checkout::after{animation:none!important;display:none!important}}
+@media(prefers-reduced-motion:reduce){
+  .store-checkout-sweep{animation:none;opacity:.22;left:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);filter:blur(8px)}
+}
