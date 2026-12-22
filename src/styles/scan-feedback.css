@@ -9,7 +9,15 @@
 .store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere),
 .store-checkout > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
   position: relative;
-  z-index: 1;
+  z-index: 3;
+}
+
+.store-plan > .aerifvx-atmosphere,
+.store-checkout > .aerifvx-atmosphere {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
 }
 
 .aerifvx-scan-beam {
