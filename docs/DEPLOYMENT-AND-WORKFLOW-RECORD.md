@@ -58,7 +58,7 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 |---|---:|---|
 | merchant-portal | v37 | 商家工作台、商品/文件/收款码、商家订单及维护状态 |
 | merchant-storefront | v11 | 公共店铺、商品目录、下单状态、下载门禁及加密授权密钥按订单凭证解密 |
-| store-admin | v18 | 开发商管理员、商家审核、付款核实、授权及仅管理员可读取的加密密钥解密列表 |
+| store-admin | v19 | 开发商管理员、商家审核、付款核实、默认隐藏授权密钥、按需解密并记录查看审计 |
 | create-store-order | v9 | 商城订单创建、订单凭证核验与加密密钥按需交付 |
 | merchant-build-bridge | v10 | GitHub OIDC 私有源码任务领取、产物上传回写、服务端 SHA-256 复核 |
 | activation-gateway | v6 | 中央授权验证通过 HMAC 摘要查询、旧项目验证、请求体限制与数据库原子限流 |
@@ -160,6 +160,11 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 - Vault secrets 名称：`aerifvx_license_key_encryption_v1` 与 `aerifvx_license_key_hmac_v1`。密钥值不会写入代码仓库或前端。
 
 ### 已更新并部署的 Edge Functions
+
+- 授权密钥存储迁移记录：[license-key-storage-migration-plan.md](license-key-storage-migration-plan.md)。
+- 历史密钥已在 Vault 中回填密文和 HMAC 摘要；新签发只写密文/摘要，明文列写 NULL。
+- 管理员授权列表默认隐藏密钥，按需查看会记录审计；买家订单查询必须先通过 guest token 校验后才解密。
+- 当前仍处于双读兼容阶段，尚未清空历史明文列；需完成真实订单 HTTP 回归后才执行 cutover。
 - `activation-gateway v6`：通过 `lookup_store_license` 在数据库端计算 HMAC 摘要查找，不再直接用明文列筛选。
 - `store-admin v18`：管理员授权列表只在后端通过受限 RPC 解密，前端仍保持原有密钥显示和吊销交互。
 - `merchant-storefront v11`：先校验订单 ID 与 guest token，再按已付款且已交付订单解密密钥；普通未付款订单不会触发密钥解密。
@@ -191,7 +196,7 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 
 1. 真实商家私有源码任务尚未完成端到端验证；目前商家自有商品和构建任务均为 0。
 2. 中央授权 SDK 仍是参考实现，没有自动注入真实商家项目；实际应用级授权门禁、运行验证、签名发布、回滚与买家端验收尚未完成。
-3. 授权密钥 Vault 加密、HMAC 摘要、历史回填和受限解密接口已部署；当前仍处于双读兼容阶段，历史 license_key 明文列尚未清空。需完成真实 HTTP 交付/管理员列表回归后再执行明文清理 cutover。
+3. 授权密钥 Vault 加密、HMAC 摘要、历史回填和受限解密接口已部署；管理员列表默认隐藏、查看审计已接入。当前仍处于双读兼容阶段，历史 license_key 明文列尚未清空，需完成真实 HTTP 回归后再执行 cutover。
 4. activation-gateway v5 的商品授权路径已通过真实 HTTP POST 验证：虚构密钥 10 次返回 404，第 11 次返回 429/Retry-After:60，超 8 KB 请求返回 413；Supabase 日志确认 cf_connecting_ip 可用。旧 validate_project 路径、每 IP 60 次阈值和真实授权有效/撤销/过期场景仍需独立测试。
 5. Supabase Auth 的泄露密码保护当前仍为 Disabled；现有连接工具未提供该 Auth 设置写入能力。
 6. 生产 Pages 最近一次可核实部署对应 main commit `d101949f...`，不是隔离构建 PR 的最新 commit。
