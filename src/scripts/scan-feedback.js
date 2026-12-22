@@ -1,77 +1,66 @@
-const PRODUCT_CYCLE_MS = 2600
-const CARD_SELECTOR = '.store-plan.selected[data-scan-beam="enabled"]'
-const TARGET_SELECTOR = '.store-plan h3, .plan-index, .plan-price, .plan-price small, .store-plan p, .plan-games span, .plan-select, .checkout-main h2, .store-label, .game-options button, .checkout-summary small, .checkout-summary strong, .store-create-order-copy strong, .store-create-order-copy span, .store-create-order-hint, .store-note, .store-account h3, .store-account p'
-const ANGLE_DEG = 20
+const CYCLE_MS = 2400
+const CARD_SELECTOR = '.store-plan.selected, .store-checkout.has-selection'
+const ANGLE_DEG = 19
 const SLOPE = Math.tan(ANGLE_DEG * Math.PI / 180)
-const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+const startedAt = performance.now()
+const tracked = new Map()
+let measureFrame = 0
 
-if (!reduceMotion?.matches) {
-  const startedAt = performance.now()
-  const tracked = new Map()
-  let measureFrame = 0
+function clearRecord(card, record) {
+  record.beam.remove()
+  tracked.delete(card)
+}
 
-  function clearRecord(card, record) {
-    record.beam.remove()
-    tracked.delete(card)
+function measureCards() {
+  measureFrame = 0
+  const activeCards = new Set(document.querySelectorAll(CARD_SELECTOR))
+  for (const [card, record] of tracked) {
+    if (!card.isConnected || !activeCards.has(card)) clearRecord(card, record)
   }
-
-  function measureCards() {
-    measureFrame = 0
-    const activeCards = new Set(document.querySelectorAll(CARD_SELECTOR))
-
-    for (const [card, record] of tracked) {
-      if (!card.isConnected || !activeCards.has(card)) clearRecord(card, record)
+  for (const card of activeCards) {
+    let record = tracked.get(card)
+    if (!record) {
+      const beam = document.createElement('span')
+      beam.className = 'aerifvx-scan-beam'
+      beam.setAttribute('aria-hidden', 'true')
+      card.appendChild(beam)
+      record = { beam, width: 0, height: 0 }
+      tracked.set(card, record)
+      resizeObserver.observe(card)
     }
-
-    for (const card of activeCards) {
-      let record = tracked.get(card)
-      if (!record) {
-        const beam = document.createElement('span')
-        beam.className = 'aerifvx-scan-beam'
-        beam.setAttribute('aria-hidden', 'true')
-        card.appendChild(beam)
-        record = {
-          beam,
-          bounds: null,
-          cycleMs: PRODUCT_CYCLE_MS
-        }
-        tracked.set(card, record)
-        resizeObserver.observe(card)
-      }
-
-      const bounds = card.getBoundingClientRect()
-      record.bounds = { width: bounds.width, height: bounds.height }
-    }
+    const bounds = card.getBoundingClientRect()
+    record.width = bounds.width
+    record.height = bounds.height
   }
+}
 
-  function scheduleMeasure() {
-    if (!measureFrame) measureFrame = requestAnimationFrame(measureCards)
+function scheduleMeasure() {
+  if (!measureFrame) measureFrame = requestAnimationFrame(measureCards)
+}
+
+const resizeObserver = new ResizeObserver(scheduleMeasure)
+const mutationObserver = new MutationObserver(scheduleMeasure)
+mutationObserver.observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['class']
+})
+
+function tick(now) {
+  const phase = ((now - startedAt) % CYCLE_MS) / CYCLE_MS
+  for (const record of tracked.values()) {
+    const { width, height, beam } = record
+    if (!width || !height) continue
+    const beamWidth = width * 0.28
+    const x = -beamWidth + phase * (width + beamWidth * 2)
+    beam.style.width = `${beamWidth}px`
+    beam.style.height = `${height * 2.2}px`
+    beam.style.top = `${-height * 0.6}px`
+    beam.style.transform = `translate3d(${x}px,0,0) rotate(${ANGLE_DEG}deg)`
   }
-
-  const resizeObserver = new ResizeObserver(scheduleMeasure)
-  const mutationObserver = new MutationObserver(scheduleMeasure)
-  mutationObserver.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['class']
-  })
-
-  function tick(now) {
-    for (const [card, record] of tracked) {
-      const { width, height } = record.bounds || {}
-      if (!width || !height) continue
-
-      const phase = ((now - startedAt) % record.cycleMs) / record.cycleMs
-      const margin = height * SLOPE * 0.75 + 18
-      const x = -margin + phase * (width + margin * 2)
-      record.beam.style.transform = `translate3d(${x}px,0,0) rotate(${ANGLE_DEG}deg)`
-
-    }
-
-    requestAnimationFrame(tick)
-  }
-
-  measureCards()
   requestAnimationFrame(tick)
 }
+
+measureCards()
+requestAnimationFrame(tick)
