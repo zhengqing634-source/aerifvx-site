@@ -47,9 +47,9 @@ export default function MerchantPortal(){
  </div>
  <div className="merchant-manage-block"><span className="index-no">— PRODUCT MANAGEMENT</span><h3>商品与价格管理</h3><p className="store-note">可先配置本店商品与售价。未配置任何商品时，顾客端自动展示开发商商品；配置后仅展示本店已上架商品。售价不得低于开发商最低价。</p>
  <div className="merchant-product-list">{catalog.map(item=>{const offer=offers.find(x=>x.product_id===item.product_id);return <div className="merchant-product-row" key={item.product_id}><div><strong>{item.game} · {item.product_name}</strong><small>开发商最低价：¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration}</small></div><div className="merchant-price-edit"><label>本店售价（¥）<input className="store-input" type="number" min={(item.developer_price_cents/100).toFixed(2)} step="0.01" value={prices[item.product_id]??(item.developer_price_cents/100).toFixed(2)} onChange={e=>setPrices(old=>({...old,[item.product_id]:e.target.value}))}/></label><button className="btn btn--primary" disabled={busy} onClick={()=>savePrice(item)}>{offer?'保存价格':'上架到本店'}</button>{offer&&<button className="btn btn--ghost" disabled={busy} onClick={()=>removeProduct(item)}>下架</button>}</div></div>})}</div>
- {merchant?.status === 'approved' && merchant?.server_enabled && <>
+ {merchant?.server_enabled && <>
  <div className="merchant-custom-product-form">
-  <h4>发布自有商品</h4><p className="store-note">无需选择开发商目录，可发布你自己的商品或项目服务。</p>
+  <h4>发布自有商品</h4><p className="store-note">无需选择开发商目录，可发布你自己的商品或项目服务。审核期间也可提前配置；开发商审核通过后才会对外展示。</p>
   <label className="store-label">商品分类 / 游戏名称</label><input className="store-input" value={customGame} onChange={e=>setCustomGame(e.target.value)} maxLength={80} placeholder="例如：自研工具 / 项目服务"/>
   <label className="store-label">商品名称</label><input className="store-input" value={customName} onChange={e=>setCustomName(e.target.value)} maxLength={80} placeholder="填写商品名称"/>
   <label className="store-label">商品说明</label><textarea className="store-input" value={customDescription} onChange={e=>setCustomDescription(e.target.value)} maxLength={500} placeholder="商品说明（选填）"/>
