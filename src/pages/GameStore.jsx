@@ -6,7 +6,8 @@ import '../styles/store.css'
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const QR = {
-  wechat: 'https://raw.githubusercontent.com/zhengqing634-source/aerifvx-site/main/public/aerifvx-wechat-payment.svg',
+  // 微信二维码当前仓库中的旧 SVG 是示意图，并非真实收款码；禁止展示为可付款二维码。
+  wechat: null,
   alipay: 'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'
 }
 const PRODUCTS = [
@@ -76,21 +77,21 @@ export default function GameStore() {
     window.setTimeout(() => { setShowPaymentModal(false); setClosingPaymentModal(false) }, 520)
   }
 
-  async function downloadPaymentQr() {
+  function downloadPaymentQr() {
     const method = currentOrder?.payment_method || paymentMethod
-    const filename = method === 'wechat' ? 'AeRifvX-微信收款码.svg' : 'AeRifvX-支付宝收款码.jpg'
-    try {
-      const response = await fetch(QR[method], { mode: 'cors', cache: 'no-cache' })
-      if (!response.ok) throw new Error('收款码下载失败')
-      const blob = await response.blob()
-      const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl; link.download = filename
-      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(objectUrl)
-      setMessage('收款码已开始下载。')
-    } catch {
-      window.open(QR[method], '_blank', 'noopener,noreferrer')
-      setMessage('浏览器未能直接下载，已尝试打开收款码；可长按图片保存。')
+    const qrUrl = QR[method]
+    if (!qrUrl) {
+      setMessage('微信真实收款码尚未配置。为避免误付款，暂不显示示意二维码；请上传有效的微信收款码图片。')
+      return
+    }
+    // 不使用跨域 fetch/blob 下载，移动端直接打开原图，避免 CORS 与 Blob 下载限制。
+    const opened = window.open(qrUrl, '_blank')
+    if (opened) {
+      opened.opener = null
+      setMessage('已打开收款码原图。请在图片页面长按，选择保存图片。')
+    } else {
+      window.location.href = qrUrl
+      setMessage('正在打开收款码原图；打开后可长按图片保存。')
     }
   }
 
@@ -249,8 +250,8 @@ export default function GameStore() {
       <section className="store-v2-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button type="button" className="store-v2-modal-close" onClick={closePaymentModal} aria-label="关闭付款窗口">×</button>
         <span className="store-v2-kicker">SECURE PAYMENT / ORDER</span><h2 id="store-payment-title">完成付款</h2><p>请使用{selectedMethod === 'wechat' ? '微信' : '支付宝'}扫描收款码，付款前核对金额与收款方。</p>
-        <div className="store-v2-payment-amount">¥{orderAmount}</div><div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div>
-        <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>保存收款码到设备 ↓</button>
+        <div className="store-v2-payment-amount">¥{orderAmount}</div>{QR[selectedMethod] ? <div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div> : <div className="store-v2-qr-unavailable" role="status"><strong>微信收款码暂不可用</strong><span>当前未配置真实收款码。为避免误付款，已停止展示旧示意图。</span></div>}
+        <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button>
         <div className="store-v2-modal-order"><span>订单号</span><code>{currentOrder.id}</code><span>商品</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong><span>付款方式</span><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div>
         {currentOrder.license?.status === 'revoked' ? <div className="store-v2-review rejected"><b>授权已撤销</b><p>该订单对应的授权已被管理员撤销。</p></div> :
           currentOrder.payment_review_status === 'pending' ? <div className="store-v2-review pending"><b>付款审核中</b><p>管理员正在核验支付订单号，系统会自动刷新状态。</p></div> :
