@@ -1,20 +1,29 @@
-# 商家源码隔离构建试点（Node.js）
+# 商家私有源码隔离构建试点（Node.js）
 
-此目录仅提供**第一阶段安全构建试点**，不是生产自动发卡或自动发布系统。
+## 已接通的私有任务链路
+1. 商家在工作台点击“创建 Node.js 隔离构建任务”。只有入驻已审核、维护服务有效、源码扫描完成、识别为 `javascript_node` 候选且需要中央授权适配的商品可以创建任务。
+2. 任务记录写入 Supabase 私有表 `store_merchant_build_tasks`。该表启用 RLS，不向 anon/authenticated 授权，只有 Edge Function 的 service role 可以访问。
+3. GitHub Actions 只接收任务 UUID，不接收源码 ZIP、源码内容、Supabase service-role key 或商家密码。
+4. Actions 使用 GitHub OIDC 获取身份令牌；Supabase `merchant-build-bridge` 验证签名、issuer、audience、仓库 ID/名称、workflow_ref、workflow_dispatch 事件和 run ID。
+5. 通过验证后，Edge Function 校验任务仍排队、商品仍属于该商家且源码扫描/工程类型未改变，然后生成 120 秒有效的 Supabase 私有 Storage 签名下载 URL。
+6. GitHub 临时 runner 直接从私有 Storage 下载 ZIP，不把源码写入公开 GitHub 仓库；下载后的 ZIP 在 runner 临时目录进行严格检查。
+7. npm 锁定依赖在受限容器内安装（禁用生命周期脚本）；构建容器禁用网络、丢弃 Linux capabilities、只读根文件系统并限制进程/内存/CPU。
+8. 结果通过同一受信 OIDC 工作流回写任务表。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
 
-## 试点边界
-- 仅支持含 `package.json`、`package-lock.json` 和 `scripts.build` 的 npm/Node.js 项目。
-- ZIP 限制：压缩文件最大 50 MB、最多 500 个条目、解压总量最大 25 MB、单文件最大 2 MB。
-- 拒绝目录穿越、绝对路径、反斜杠路径、重复路径、符号链接、加密 ZIP 和 ZIP64。
-- 依赖安装使用 `npm ci --ignore-scripts`。
-- 构建脚本在临时 GitHub-hosted runner 的 Docker 容器中执行，容器使用 `--network none`、无密钥、无仓库写权限、只读根文件系统及资源限制。
-- 构建产物进入隔离 Artifact，保留 1 天；**不会自动上传到 Supabase、不会替换商品运行文件、不会自动开启购买或发卡**。
+## 安全边界与限制
+- 当前只支持 `package.json`、`package-lock.json`、`scripts.build` 的 npm/Node.js 项目；构建输出目录要求为 `dist/`。
+- ZIP 限制：压缩文件最大 50 MB、最多 500 个条目、解压总量最大 25 MB、单文件最大 2 MB；拒绝目录穿越、绝对路径、重复路径、符号链接、加密 ZIP 和 ZIP64。
+- 安装依赖阶段容器需要网络访问 npm registry，但不挂载任何密钥/宿主凭证，禁用 npm 生命周期脚本并限制容器权限。真正执行 `npm run build` 时容器网络为 none。
+- 构建输出只计算摘要和大小，留在临时 runner 生命周期内；没有回传到 Supabase 私有 Storage，也没有发布到商品下载中心。
+- 目前没有注入 AeRifvX 授权 SDK，没有对构建产物做运行行为测试、签名发布或买家端验收。
+- 即使隔离构建验证成功，也**不会**把 `source_build_status` 设为可购买的 `success`，不会开放购买，不会发卡，不会替换商家原运行文件。
+- 商家原有授权模式不会进入中央改造队列。
 
-## 手动试跑方式
-1. 仅将**虚构/公开的测试项目** ZIP 放入仓库的 `incoming-merchant-source/` 目录。仓库为公开仓库，任何文件都可能被公众读取；严禁放入商家真实源码、客户资料、密钥或私有文件。
-2. 在 GitHub Actions 手动运行 **Merchant source isolated build pilot**。
-3. 输入 ZIP 相对路径，例如 `incoming-merchant-source/sample.zip`。
-4. 查看 Build 结果；成功时仅生成隔离 Artifact。
+## 手动试跑
+1. 商家先在工作台创建隔离构建任务并复制任务 UUID。
+2. 打开 GitHub Actions 的 **Merchant source isolated build pilot** 工作流，选择 `worker/merchant-source-build` 分支，点击 Run workflow。
+3. 仅在 `task_id` 输入框填写 UUID。不要上传 ZIP 或任何源码。
+4. 查看任务记录及 Actions 运行结果。构建成功后，Supabase 任务会显示“构建验证通过（产物未发布）”。
 
-## 生产接入尚未完成
-当前商家源码保存在 Supabase 私有存储中；此试点尚未从私有存储安全取件，也没有将构建产物回写到私有存储、更新 `source_build_status` 或完成中央授权 SDK 适配。正式接入前还需：由私有任务队列分配任务；通过 GitHub OIDC 绑定仓库/工作流/运行 ID；Edge Function 校验一次性任务凭证及商家/商品归属；从私有 Storage 取源码；将产物签名、哈希并回写私有 Storage；更新构建状态并执行验证、失败清理。**不能把私有源码放进此公开仓库。**不可将扫描通过当作构建通过。
+## 下一步生产化
+还需要把构建输出安全回传到 Supabase 私有 Storage（签名上传、内容哈希复核、产物扫描）、完成授权 SDK 注入/适配、建立构建产物与商品版本关联、签名发布和回滚流程，再由服务端明确切换购买状态。不能把扫描通过或单次构建成功当作中央授权适配完成。
