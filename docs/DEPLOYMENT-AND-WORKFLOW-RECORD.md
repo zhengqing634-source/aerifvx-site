@@ -122,6 +122,8 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 - ClamAV 特征库更新与 EICAR 无害测试签名自检；
 - 对生产 activation-gateway 执行安全 HTTP smoke test：10 次随机虚构密钥请求应返回 404，第 11 次应返回 429 / Retry-After: 60，超过 8 KB 的请求应返回 413。测试会在 UTC 分钟窗口边界后开始，避免跨分钟窗口造成假失败。
 
+push 触发的 CI 使用同一分支并发组，新的 push 会取消旧的 push CI，避免多个 smoke test 共用 runner 出口 IP 时互相影响限流测试；手动构建任务按 task UUID 独立串行，不会被 push CI 取消。
+
 真正的私有源码构建只能通过 workflow_dispatch 手动触发：
 1. 商家先在工作台创建符合条件的 Node.js 隔离构建任务。
 2. 从商家工作台取得任务 UUID。
