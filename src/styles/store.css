@@ -228,3 +228,14 @@
  .store-v2-card,.store-v2-tools button,.store-v2-submit{transition:none}
  .store-v2-card:before,.store-v2-checkout:before{animation:none;transform:translate3d(100%,0,0)}
 }
+
+/* 修复商城顶部四个导航入口在手机端被覆盖、无法点击的问题 */
+.store-v2-topbar{position:relative;z-index:30;isolation:isolate}
+.store-v2-nav{position:relative;z-index:31;display:flex;align-items:center;pointer-events:auto}
+.store-v2-nav a{position:relative;z-index:32;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 5px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(143,201,244,.18)}
+.store-v2-brand,.store-v2-tools{position:relative;z-index:31}
+@media(max-width:620px){
+ .store-v2-topbar{position:relative;z-index:30}
+ .store-v2-nav{width:100%;min-height:48px;gap:4px;justify-content:space-between;overflow:visible}
+ .store-v2-nav a{flex:1 1 0;min-width:0;padding:8px 2px;font-size:10px;white-space:nowrap;text-align:center}
+}
