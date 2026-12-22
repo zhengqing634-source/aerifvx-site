@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import '../styles/store.css'
@@ -8,9 +9,11 @@ const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 
 export default function StoreDownloads() {
+  const { slug } = useParams()
+  const merchantOrderKey = slug ? 'aerifvx_merchant_order_' + slug : ORDER_STORAGE_KEY
   useSEO({ title: '项目文件下载中心', description: 'AeRifvX 商城已购项目文件详情与安全下载中心。' })
   const [order, setOrder] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
+    try { return JSON.parse(localStorage.getItem(merchantOrderKey) || 'null') } catch { return null }
   })
   const [files, setFiles] = useState([])
   const [loading, setLoading] = useState(false)
@@ -37,7 +40,8 @@ export default function StoreDownloads() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单文件查询失败，请稍后重试。')
       const next = { ...saved, ...data.order, license: data.license || null, files: data.files || [] }
-      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(next))
+      localStorage.setItem(merchantOrderKey, JSON.stringify(next))
+      if (next.merchant_store_slug) localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(next))
       setOrder(next)
       setFiles(data.files || [])
       setUpdatedAt(new Date().toLocaleTimeString())
@@ -47,18 +51,20 @@ export default function StoreDownloads() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [merchantOrderKey])
 
   useEffect(() => { refresh() }, [refresh])
 
   const approved = order?.payment_status === 'paid' && order?.payment_review_status === 'approved'
-  const status = !order ? '尚无订单' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved ? '已授权下载' : '等待付款确认'
+  const merchantDeliveryReady = !order?.merchant_store_slug || ['delivered', 'merchant_managed'].includes(order?.delivery_status)
+  const canDownload = approved && merchantDeliveryReady
+  const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
 
   return <section className="section store-download-page">
     <div className="container">
-      <PageHead eyebrow="AERIFVX / DOWNLOAD CENTER" title="项目文件下载中心" lede="集中查看已购项目文件、文件详情与下载权限。文件下载权限以服务器实时审核状态为准。" crumbs={[{ label: 'GAME STORE', to: '/game-store' }, { label: 'DOWNLOAD CENTER' }]} />
+      <PageHead eyebrow="AERIFVX / DOWNLOAD CENTER" title="项目文件下载中心" lede="集中查看已购项目文件、文件详情与下载权限。文件下载权限以服务器实时审核状态为准。" crumbs={slug ? [{ label: '商家店铺', to: '/merchant/' + slug }, { label: '买家下载中心' }] : [{ label: 'GAME STORE', to: '/game-store' }, { label: 'DOWNLOAD CENTER' }]} />
       <div className="store-download-toolbar">
-        <div><span className="index-no">SECURE FILE ACCESS</span><h2 className="display-s">我的项目文件</h2><p className="muted">仅显示当前设备保存的订单凭证所对应的文件。无需重新进入订单审核页面。</p></div>
+        <div><span className="index-no">SECURE FILE ACCESS</span><h2 className="display-s">我的项目文件</h2><p className="muted">仅显示当前设备保存的订单凭证所对应的文件。商家店铺订单与开发商商城订单分别查询。</p></div>
         <button className="btn btn--primary" type="button" onClick={refresh} disabled={loading}>{loading ? '正在同步…' : '刷新文件列表 ↻'}</button>
       </div>
 
@@ -66,14 +72,14 @@ export default function StoreDownloads() {
         <article className="store-download-order">
           <div className="store-download-order-top"><div><span className="index-no">ORDER / {String(order.id).slice(0, 8).toUpperCase()}</span><h3>{order.selected_game || 'AeRifvX 项目'} · 文件权限</h3></div><span className={approved ? 'store-download-status is-approved' : 'store-download-status'}>{status}</span></div>
           <div className="store-download-meta"><div><small>订单编号</small><code>{order.id}</code></div><div><small>商品金额</small><strong>¥{((order.amount_cents || 0) / 100).toFixed(2)}</strong></div><div><small>联系邮箱</small><strong>{order.customer_email || order.email || '—'}</strong></div><div><small>付款审核</small><strong>{order.payment_review_status === 'approved' ? '已通过' : order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : '待提交'}</strong></div></div>
-          {!approved && <p className="store-download-lock">{order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回商城查看订单处理结果。' : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
+          {!canDownload && <p className="store-download-lock">{order.payment_status === 'cancelled' ? '该订单已取消，不能下载文件。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过且交付完成后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回店铺查看订单处理结果。' : approved && !merchantDeliveryReady ? (order.delivery_status === 'awaiting_integration' ? '付款已核实，中央授权适配仍在处理中，暂不开放下载。' : '付款已核实，商品授权模式仍待确认，暂不开放下载。') : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
         </article>
 
-        <div className="store-download-list-head"><div><span className="index-no">AVAILABLE ASSETS</span><h3>可下载文件 <small>({approved ? files.length : 0})</small></h3></div>{updatedAt && <small>最近同步：{updatedAt}</small>}</div>
-        {approved && files.length > 0 ? <div className="store-download-grid">{files.map(file => <article className="store-download-file" key={file.id}><div className="store-download-file-icon">↓</div><div className="store-download-file-copy"><strong>{file.file_name}</strong><p>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.mime_type || '项目文件'}</p><small>{file.description || 'AeRifvX 项目资源文件'} · 下载链接有效期约10分钟</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer" download>下载文件 ↗</a></article>)}</div> : <div className="store-download-empty compact"><h3>{approved ? '该商品暂未配置可下载文件' : '文件暂未开放'}</h3><p>{approved ? '付款审核已通过，但开发商或商家尚未为此商品上传文件。' : '当前订单尚未获得文件下载权限。'}</p></div>}
+        <div className="store-download-list-head"><div><span className="index-no">AVAILABLE ASSETS</span><h3>可下载文件 <small>({canDownload ? files.length : 0})</small></h3></div>{updatedAt && <small>最近同步：{updatedAt}</small>}</div>
+        {canDownload && files.length > 0 ? <div className="store-download-grid">{files.map(file => <article className="store-download-file" key={file.id}><div className="store-download-file-icon">↓</div><div className="store-download-file-copy"><strong>{file.file_name}</strong><p>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.mime_type || '项目文件'}</p><small>{file.description || 'AeRifvX 项目资源文件'} · 下载链接有效期约10分钟</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer" download>下载文件 ↗</a></article>)}</div> : <div className="store-download-empty compact"><h3>{canDownload ? '该商品暂未配置可下载文件' : '文件暂未开放'}</h3><p>{canDownload ? '付款审核已通过，但开发商或商家尚未为此商品上传文件。' : '当前订单尚未获得文件下载权限。'}</p></div>}
       </>}
       {error && order?.id && <p className="store-download-error">{error}</p>}
-      <div className="store-download-footer"><a href="#/game-store">← 返回商城</a><span>下载链接由服务器签发；已被开发商删除的文件不会出现在列表中。</span></div>
+      <div className="store-download-footer"><a href={slug ? "#/merchant/" + slug : "#/game-store"}>← 返回{slug ? "商家店铺" : "商城"}</a><span>下载链接由服务器签发；已被开发商删除的文件不会出现在列表中。</span></div>
     </div>
   </section>
 }
