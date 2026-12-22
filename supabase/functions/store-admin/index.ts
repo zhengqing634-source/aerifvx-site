@@ -232,15 +232,22 @@ Deno.serve(async (req: Request) => {
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
-      const rows = data || [];
-      const ids = rows.map((row: any) => row.id);
-      let keyById = new Map<string, string>();
-      if (ids.length) {
-        const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: ids });
-        if (keyError) throw keyError;
-        keyById = new Map((keyRows || []).map((row: any) => [row.license_id, row.license_key]));
-      }
-      return json({ licenses: rows.map((row: any) => ({ ...row, license_key: keyById.get(row.id) || null })) });
+      return json({ licenses: data || [] });
+    }
+
+    if (body.action === "reveal_license_key") {
+      const licenseId = String(body.license_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效" }, 400);
+      const { data: key, error: keyError } = await supabase.rpc("get_store_license_key", { p_license_id: licenseId });
+      if (keyError) throw keyError;
+      if (!key) return json({ error: "该授权密钥不存在或无法恢复" }, 404);
+      const { error: auditError } = await supabase.from("store_license_key_access_audit").insert({
+        license_id: licenseId,
+        accessed_by: user.id,
+        access_source: "admin_reveal"
+      });
+      if (auditError) throw auditError;
+      return json({ license_id: licenseId, license_key: key });
     }
 
     if (body.action === "reject_payment") {
