@@ -232,7 +232,18 @@ Deno.serve(async (req: Request) => {
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
-      return json({ licenses: data || [] });
+      const rows = data || [];
+      // The feature-branch UI explicitly opts into reveal-on-demand. Keep the
+      // old production UI compatible until its Pages deployment is updated.
+      if (body.secure_keys === true) return json({ licenses: rows });
+      const ids = rows.map((row: any) => row.id);
+      let keyById = new Map<string, string>();
+      if (ids.length) {
+        const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: ids });
+        if (keyError) throw keyError;
+        keyById = new Map((keyRows || []).map((row: any) => [row.license_id, row.license_key]));
+      }
+      return json({ licenses: rows.map((row: any) => ({ ...row, license_key: keyById.get(row.id) || null })) });
     }
 
     if (body.action === "reveal_license_key") {
