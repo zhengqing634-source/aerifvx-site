@@ -49,9 +49,36 @@ jobs:
       - name: Build website (no deployment)
         run: npm run build
 
+  clamav-validator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install ClamAV and update signatures
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --stdout
+      - name: Verify scanner detects the harmless EICAR test signature
+        run: |
+          set -euo pipefail
+          TEST_FILE="$RUNNER_TEMP/eicar.com"
+          printf '%s' 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$TEST_FILE"
+          set +e
+          clamscan --infected --no-summary "$TEST_FILE"
+          RESULT=$?
+          set -e
+          rm -f "$TEST_FILE"
+          if [ "$RESULT" -ne 1 ]; then
+            echo "ClamAV 自检失败：未按预期识别 EICAR 测试签名（exit=$RESULT）"
+            exit 1
+          fi
+          echo "ClamAV 特征库已更新，EICAR 检测自检通过。"
+
   claim-private-source:
     if: github.event_name == 'workflow_dispatch'
-    needs: [validator-tests, frontend-build-check]
+    needs: [validator-tests, frontend-build-check, clamav-validator]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -98,7 +125,7 @@ jobs:
 
   build-private-source:
     if: github.event_name == 'workflow_dispatch'
-    needs: [validator-tests, frontend-build-check, claim-private-source]
+    needs: [validator-tests, frontend-build-check, clamav-validator, claim-private-source]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
