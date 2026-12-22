@@ -664,3 +664,10 @@ body.light .merchant-store-head-actions .store-theme-toggle{color:#24577d}
 @keyframes storePaperPlaneLaunch{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-25deg)}15%{opacity:1}100%{opacity:0;transform:translate(78px,-72px) scale(1.2) rotate(24deg)}}
 @keyframes storeCloseParticle{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.1)}}
 @media(prefers-reduced-motion:reduce){.store-v2-leaf-field i,.merchant-public-leaf-field i,.store-v2-money-field i,.merchant-public-money-field i,.store-v2-modal-close.is-closing .store-v2-close-plane,.store-v2-modal-close.is-closing .store-v2-close-burst i{animation:none!important}.store-v2-leaf-field,.merchant-public-leaf-field,.store-v2-money-field,.merchant-public-money-field{opacity:.12}}
+
+/* Mirror the 4.6s translucent scan sweep on merchant-facing product and checkout cards */
+.merchant-public-product,.merchant-public-checkout{position:relative;isolation:isolate}
+.merchant-public-product>*:not(.merchant-public-leaf-field),.merchant-public-checkout>*:not(.merchant-public-money-field){position:relative;z-index:1}
+.merchant-public-product:before,.merchant-public-checkout:before{content:"";position:absolute;z-index:0;inset:0;width:200%;height:100%;pointer-events:none;opacity:0;background-image:linear-gradient(108deg,transparent 0 44%,rgba(255,255,255,.12) 46%,rgba(247,252,255,.42) 48%,rgba(255,255,255,.72) 50%,rgba(247,252,255,.42) 52%,rgba(255,255,255,.12) 54%,transparent 56% 100%);background-size:50% 100%;background-repeat:repeat-x;animation:storeV2PearlFlow 4.6s linear infinite;mix-blend-mode:screen;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
+.merchant-public-product:hover:before,.merchant-public-product.selected:before,.merchant-public-checkout:before{opacity:.82}
+@media(prefers-reduced-motion:reduce){.merchant-public-product:before,.merchant-public-checkout:before{animation:none!important}}
