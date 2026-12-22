@@ -11,6 +11,13 @@
 8. Edge Function 同时为唯一的任务产物路径生成 Supabase 私有 Storage 签名上传 URL；构建 job 将经过文件类型/符号链接/数量/体积检查的 `dist/` 打包为 tar.gz，并上传到 `store-project-files` 私有桶。
 9. 独立回写 job 通过 OIDC 回调；服务端核对任务 run ID、attempt、未过期的 90 分钟 claim、固定产物路径以及 Storage 对象确实存在且大小匹配，然后记录摘要和私有对象路径。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
 
+## AeRifvX 中央授权 SDK 参考实现
+- 仓库新增 `packages/aerifvx-license-sdk`，对接现有 `activation-gateway` 的 `validate_product_license` 接口。
+- SDK 只在网关明确返回 `valid: true` 且 `LICENSE_VALID` 时判定有效；超时、断网、异常响应和拒绝结果一律 fail-closed。
+- SDK 不缓存、不持久化、不记录授权密钥；调用方必须在解锁受保护功能前执行验证。
+- 该目录目前是参考客户端源码，不是已发布的 npm 包，也没有自动注入任何商家项目。单纯在浏览器端校验无法阻止被修改的客户端绕过，实际商品必须将校验接入真实功能门禁，并进行应用级验收。
+- `source_adapter_status` 仍不会因为 SDK 文件存在或构建通过而自动变为 `integrated`。
+
 ## 安全边界与限制
 - 当前只支持 `package.json`、`package-lock.json`、`scripts.build` 的 npm/Node.js 项目；构建输出目录要求为 `dist/`。
 - ZIP 限制：压缩文件最大 50 MB、最多 500 个条目、解压总量最大 25 MB、单文件最大 2 MB；拒绝目录穿越、绝对路径、重复路径、符号链接、加密 ZIP 和 ZIP64。
