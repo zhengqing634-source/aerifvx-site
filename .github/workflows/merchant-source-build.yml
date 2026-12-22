@@ -14,8 +14,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: merchant-source-build-${{ inputs.task_id || github.run_id }}
-  cancel-in-progress: false
+  # Serialize push-triggered smoke tests on the branch to avoid shared-runner IP
+  # rate-limit buckets colliding. Manual build tasks serialize by task UUID.
+  group: ${{ github.event_name == 'workflow_dispatch' && format('merchant-build-{0}', inputs.task_id) || format('merchant-ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   validator-tests:
