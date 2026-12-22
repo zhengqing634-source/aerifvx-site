@@ -712,3 +712,52 @@ body.light .store-download-order,body.light .store-download-empty,body.light .st
 body.light .store-download-lock{background:rgba(40,70,100,.055);color:#58677a}
 body.light .store-download-status.is-approved{color:#146b43;background:rgba(37,165,100,.09)}
 @media(max-width:700px){.store-download-toolbar,.store-download-order-top,.store-download-list-head,.store-download-footer{align-items:flex-start;flex-direction:column}.store-download-toolbar .btn{width:100%}.store-download-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.store-download-file{align-items:flex-start;flex-wrap:wrap}.store-download-file-copy{flex-basis:calc(100% - 60px)}.store-download-file>.btn{width:100%}.store-download-footer{gap:.5rem}}
+
+/* Payment dialog: keep the entire payment card centered in the viewport.
+   Safe-area padding and an independently scrollable card keep it usable on phones. */
+.store-modal-backdrop{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  box-sizing:border-box;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left))!important;
+  overflow-x:hidden;
+  overflow-y:auto;
+}
+.store-payment-modal{
+  flex:0 1 520px;
+  width:min(100%,520px)!important;
+  max-width:520px;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px)!important;
+  margin:auto!important;
+  box-sizing:border-box;
+  overscroll-behavior:contain;
+  scroll-margin-block:auto;
+}
+@keyframes storeModalIn{
+  from{opacity:0;filter:blur(5px)}
+  to{opacity:1;filter:blur(0)}
+}
+@media(max-width:520px){
+  .store-modal-backdrop{
+    padding:
+      max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left))!important;
+  }
+  .store-payment-modal{
+    width:100%!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+    margin:auto!important;
+  }
+}
