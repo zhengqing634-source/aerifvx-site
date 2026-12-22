@@ -408,11 +408,12 @@ export default function GameStoreAdmin() {
         <div className="store-account">
           <div className="auth-actions">
             <button className="btn btn--ghost" disabled={busy} onClick={() => loadMerchantAccount()}>刷新</button>
+            <button className="btn btn--primary" onClick={() => { window.location.hash = '#/game-store-merchant' }}>店铺配置 / 收款码 ↗</button>
             <button className="btn btn--ghost" onClick={() => { localStorage.removeItem('aerifvx_merchant_session'); localStorage.removeItem('aerifvx_store_session'); setMerchantSession(null); setMerchantProfile(null); setMerchantOrders([]); setMaintenance(null); window.dispatchEvent(new Event('aerifvx-merchant-session')); window.location.hash = '#/'; }}>退出登录</button>
           </div>
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
-            <strong>{merchantProfile?.status !== 'approved' ? '入驻审核中 · 赠送维护时长已开始计时' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
+            <strong>{merchantProfile?.status === 'pending' ? '入驻审核中 · 账号可正常登录和配置' : merchantProfile?.status === 'rejected' ? '入驻申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停，请联系开发商' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
             <p>维护费用：¥2.50 / 24小时</p>
             <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
             {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
@@ -440,7 +441,7 @@ export default function GameStoreAdmin() {
             <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
             <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
             <small>创建：{new Date(order.created_at).toLocaleString()}</small>
-          </article>) : <p className="muted">暂无本店订单。</p>) : <p className="store-note">服务器欠费期间暂停接单，缴费审核通过后恢复。</p>}
+          </article>) : <p className="muted">暂无本店订单。</p>) : <p className="store-note">{merchantProfile?.status !== 'approved' ? '当前入驻状态：' + (merchantProfile?.status === 'rejected' ? '申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停' : '等待开发商审核') + '。你仍可进入店铺配置页面维护资料、商品与收款码；审核通过后即可对外营业。' : '服务器维护欠费期间暂停接单，缴费审核通过后恢复。'}</p>}
         </div>
         {notice && <p className="store-message" role="status">{notice}</p>}
       </div></section>
