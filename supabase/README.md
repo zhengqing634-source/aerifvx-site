@@ -4,9 +4,9 @@ This folder tracks the currently deployed Edge Function source for the AeRifvX s
 
 ## Functions
 
-- `create-store-order`: developer-store guest orders, payment-reference submission, order lookup, secure cancellation and signed downloads.
+- `create-store-order`: developer-store guest orders, payment-reference submission, order lookup, order lookup and signed downloads.
 - `merchant-portal`: merchant registration, account-scoped management, store listing, maintenance status, source scanning and private build-task creation.
-- `merchant-storefront`: public merchant-store orders, payment-reference submission, secure cancellation, lookup and signed downloads.
+- `merchant-storefront`: public merchant-store orders, payment-reference submission, lookup and signed downloads.
 - `store-admin`: administrator-only order review, license delivery/revocation, merchant review, file management and maintenance review.
 - `activation-gateway`: product-license validation and project-key validation with server-side rate limiting.
 - `merchant-build-bridge`: GitHub OIDC validation and integrity verification for quarantined build artifacts.
