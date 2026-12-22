@@ -671,3 +671,32 @@ body.light .merchant-store-head-actions .store-theme-toggle{color:#24577d}
 .merchant-public-product:before,.merchant-public-checkout:before{content:"";position:absolute;z-index:0;inset:0;width:200%;height:100%;pointer-events:none;opacity:0;background-image:linear-gradient(108deg,transparent 0 44%,rgba(255,255,255,.12) 46%,rgba(247,252,255,.42) 48%,rgba(255,255,255,.72) 50%,rgba(247,252,255,.42) 52%,rgba(255,255,255,.12) 54%,transparent 56% 100%);background-size:50% 100%;background-repeat:repeat-x;animation:storeV2PearlFlow 4.6s linear infinite;mix-blend-mode:screen;transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform}
 .merchant-public-product:hover:before,.merchant-public-product.selected:before,.merchant-public-checkout:before{opacity:.82}
 @media(prefers-reduced-motion:reduce){.merchant-public-product:before,.merchant-public-checkout:before{animation:none!important}}
+
+
+/* Developer price-card ambience: one randomized GPU-friendly effect on the
+   active card; inactive cards keep only three quiet leaves near the top edge. */
+.store-v2-card{position:relative;isolation:isolate;overflow:hidden}
+.store-v2-card-effects,.store-v2-idle-leaves{position:absolute;inset:0;z-index:0;display:block;overflow:hidden;pointer-events:none;contain:layout paint}
+.store-v2-card-effects i,.store-v2-idle-leaves i{position:absolute;display:block;pointer-events:none}
+.store-v2-card>.store-v2-card-effects~*,
+.store-v2-card>.store-v2-idle-leaves~*{position:relative;z-index:1}
+.store-v2-idle-leaves{inset:0 0 auto;height:24px;opacity:.56}
+.store-v2-idle-leaves i{top:-7px;width:7px;height:11px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,rgba(192,224,172,.82),rgba(89,151,119,.52));box-shadow:0 0 5px rgba(151,206,165,.15);animation:storeIdleLeafDrift 9s ease-in-out infinite}
+@keyframes storeIdleLeafDrift{0%,100%{transform:translate3d(0,-2px,0) rotate(-12deg);opacity:0}22%{opacity:.62}52%{transform:translate3d(var(--idle-drift),7px,0) rotate(28deg);opacity:.5}78%{opacity:.18}95%{opacity:0}}
+.store-v2-card-effects{inset:0;opacity:.78}
+.store-v2-card-effects i{top:-14%;will-change:transform,opacity}
+.store-v2-card-effects.effect-leaves i{width:9px;height:15px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,rgba(231,208,143,.92),rgba(111,168,123,.78));box-shadow:0 0 7px rgba(174,211,159,.2);animation:storeCardLeafRain 7.8s linear infinite}
+@keyframes storeCardLeafRain{0%{transform:translate3d(0,-12%,0) rotate(0deg);opacity:0}14%{opacity:.86}55%{transform:translate3d(var(--fx-drift),52%,0) rotate(145deg);opacity:.68}100%{transform:translate3d(calc(var(--fx-drift)*-1),125%,0) rotate(310deg);opacity:0}}
+.store-v2-card-effects.effect-cash i{width:17px;height:25px;border:1px solid rgba(230,211,155,.48);border-radius:2px;background:linear-gradient(145deg,rgba(232,216,166,.34),rgba(110,157,126,.2));box-shadow:inset 0 0 0 2px rgba(241,223,171,.08);animation:storeCardCashFall 8.6s linear infinite}
+.store-v2-card-effects.effect-cash i:after{content:"";position:absolute;inset:5px 4px;border:1px solid rgba(237,220,168,.34);border-radius:50%}
+@keyframes storeCardCashFall{0%{transform:translate3d(0,-10%,0) rotate(var(--fx-rotation));opacity:0}16%{opacity:.72}52%{transform:translate3d(var(--fx-drift),54%,0) rotate(calc(var(--fx-rotation) + 95deg));opacity:.58}100%{transform:translate3d(calc(var(--fx-drift)*-1),128%,0) rotate(calc(var(--fx-rotation) + 205deg));opacity:0}}
+.store-v2-card-effects.effect-meteor i{top:var(--meteor-top,0);width:2px;height:48px;border-radius:99px;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(202,233,255,.95) 48%,rgba(135,191,255,.05));box-shadow:0 0 7px rgba(163,211,255,.65);transform:rotate(38deg);animation:storeCardMeteor 2.9s ease-in infinite}
+.store-v2-card-effects.effect-meteor i:nth-child(2n){height:34px;animation-duration:3.5s}
+.store-v2-card-effects.effect-meteor i:nth-child(3n){height:58px;animation-duration:3.9s}
+@keyframes storeCardMeteor{0%{transform:translate3d(34px,-90px,0) rotate(38deg);opacity:0}12%{opacity:.92}72%{opacity:.72}100%{transform:translate3d(-42px,260px,0) rotate(38deg);opacity:0}}
+.store-v2-card-effects.effect-aurora i{top:15%;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,rgba(132,220,210,.3),rgba(112,170,230,.12) 42%,transparent 72%);filter:blur(2px);animation:storeCardAurora 7s ease-in-out infinite}
+@keyframes storeCardAurora{0%,100%{transform:translate3d(-12px,0,0) scale(.72);opacity:.1}50%{transform:translate3d(18px,34px,0) scale(1.18);opacity:.64}}
+.store-v2-card-effects.effect-aurora i:nth-child(2n){animation-duration:8.5s}
+.store-v2-card-effects.effect-aurora i:nth-child(3n){animation-duration:6.4s}
+@media(hover:none),(pointer:coarse){.store-v2-card-effects{opacity:.62}.store-v2-card-effects.effect-meteor i{height:35px}}
+@media(prefers-reduced-motion:reduce){.store-v2-idle-leaves i,.store-v2-card-effects i{animation:none!important;will-change:auto}.store-v2-idle-leaves{opacity:.22}.store-v2-card-effects{opacity:.12}}
