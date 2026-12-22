@@ -1,5 +1,5 @@
 const PRODUCT_CYCLE_MS = 2600
-const CARD_SELECTOR = '.store-plan.selected'
+const CARD_SELECTOR = '.store-plan.selected[data-scan-beam="enabled"]'
 const TARGET_SELECTOR = '.store-plan h3, .plan-index, .plan-price, .plan-price small, .store-plan p, .plan-games span, .plan-select, .checkout-main h2, .store-label, .game-options button, .checkout-summary small, .checkout-summary strong, .store-create-order-copy strong, .store-create-order-copy span, .store-create-order-hint, .store-note, .store-account h3, .store-account p'
 const ANGLE_DEG = 20
 const SLOPE = Math.tan(ANGLE_DEG * Math.PI / 180)
