@@ -469,7 +469,7 @@ export default function GameStoreAdmin() {
   }
 
   return (
-    <section className="section">
+    <section className="section developer-admin-legacy">
       <div className="container" style={{ maxWidth: 900 }}>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>

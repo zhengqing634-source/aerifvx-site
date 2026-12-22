@@ -1,0 +1,303 @@
+/* Restored legacy developer review/admin visual system. Scoped to developer admin only. */
+/* AeRifvX Game Store */
+/* Theme-aware store tokens: aliases on :root are resolved before body.light overrides,
+   so rebind them on the themed body to keep every game plan card consistent. */
+body.light .developer-admin-legacy .store-input{
+
+  background:#ffffff;
+  color:var(--text-on-light);
+  border-color:var(--hairline-light);
+
+}
+body.light .developer-admin-legacy .store-account{
+border-left-color:var(--hairline-light)
+}
+@media(max-width:800px){
+body.light .developer-admin-legacy .store-account{
+border-top-color:var(--hairline-light)
+}
+
+}
+.developer-admin-legacy{
+--hairline:var(--hairline-dark);--text-muted:var(--text-on-dark-soft);--text-secondary:var(--text-on-light-soft);--surface:var(--ink-850)
+}
+.developer-admin-legacy .store-label{
+display:block;font-size:.78rem;margin:.9rem 0 .55rem;color:var(--text-muted)
+}
+.developer-admin-legacy .store-note,
+.developer-admin-legacy .store-legal p{
+font-size:.78rem;line-height:1.8;color:var(--text-muted)
+}
+.developer-admin-legacy .store-account{
+border-left:1px solid var(--hairline);padding-left:2rem
+}
+.developer-admin-legacy .store-account h3{
+font-size:1.25rem;margin:.7rem 0
+}
+.developer-admin-legacy .store-input{
+width:100%;padding:.85rem 1rem;border-radius:10px;border:1px solid var(--hairline);background:rgba(255,255,255,.035);color:inherit;outline:none
+}
+.developer-admin-legacy .store-input:focus{
+border-color:var(--ice-400)
+}
+.developer-admin-legacy .auth-actions{
+display:flex;gap:.6rem;margin-top:1rem
+}
+.developer-admin-legacy .auth-actions .btn{
+flex:1;justify-content:center
+}
+.developer-admin-legacy .store-message{
+margin-top:1rem;padding:1rem 1.2rem;border:1px solid var(--ice-400);border-radius:12px;font-size:.85rem;line-height:1.7
+}
+@media(max-width:800px){
+.developer-admin-legacy .store-account{
+border-left:0;border-top:1px solid var(--hairline);padding:1.5rem 0 0
+}
+
+}
+/* Activation project management */
+.developer-admin-legacy .activation-project-form{
+display:grid;gap:.35rem;margin:1rem 0 1.2rem;padding:1rem;border:1px solid var(--hairline);border-radius:14px;background:rgba(255,255,255,.025)
+}
+.developer-admin-legacy .activation-config-input{
+min-height:105px;font-family:ui-monospace,monospace;font-size:.78rem;resize:vertical
+}
+.developer-admin-legacy .activation-project-row{
+display:grid;gap:.55rem;padding:1rem 0;border-top:1px solid var(--hairline)
+}
+.developer-admin-legacy .activation-project-row>div:first-child{
+display:grid;gap:.35rem;min-width:0
+}
+.developer-admin-legacy .activation-project-row small{
+color:var(--text-muted);overflow-wrap:anywhere
+}
+.developer-admin-legacy .activation-project-actions{
+display:flex;gap:.55rem;flex-wrap:wrap
+}
+.developer-admin-legacy .activation-project-actions .btn{
+justify-content:center
+}
+.developer-admin-legacy .activation-key-panel{
+display:grid;gap:.7rem;margin:1rem 0;padding:1rem;border:1px solid rgba(105,214,164,.35);border-radius:14px;background:rgba(40,160,105,.09)
+}
+.developer-admin-legacy .activation-key-panel code{
+overflow-wrap:anywhere;color:#9ce8c2
+}
+@media(max-width:520px){
+.developer-admin-legacy .activation-project-actions{
+display:grid;grid-template-columns:1fr 1fr
+}
+.developer-admin-legacy .activation-project-actions .btn{
+font-size:.76rem;padding:.7rem .5rem
+}
+
+}
+.developer-admin-legacy .store-payment-modal .store-note{
+color:#a9b8cb;text-align:left
+}
+@keyframes storeBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes storeModalIn{from{opacity:0;transform:translateY(28px) scale(.94);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(max-width:520px){
+.developer-admin-legacy .store-modal-actions .btn{
+width:100%
+}
+
+}
+/* Clear primary order-creation action */
+/* Save the selected payment QR to the device */
+/* Direct payment-proof upload and private admin review */
+/* Payment confirmation and animated review journey */
+.developer-admin-legacy .store-reference-submit .store-input{
+border-color:rgba(151,190,235,.35);background:#071321;color:#fff
+}
+.developer-admin-legacy .admin-review-actions{
+display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-top:.3rem
+}
+.developer-admin-legacy .admin-review-actions .btn{
+justify-content:center;min-height:46px
+}
+.developer-admin-legacy .admin-review-result{
+padding:.75rem;border-radius:10px;background:rgba(130,150,180,.09);color:#bac9dc;font-size:.8rem
+}
+.developer-admin-legacy .admin-review-result.is-rejected{
+background:rgba(180,35,60,.12);color:#ff9baa
+}
+.developer-admin-legacy .admin-review-result.is-approved{
+background:rgba(40,160,105,.12);color:#85e0b5
+}
+@keyframes reviewSpin{to{transform:rotate(360deg)}}
+@keyframes reviewPulse{0%,100%{transform:scale(.75);opacity:.55}50%{transform:scale(1.45);opacity:1}}
+@keyframes reviewPanelIn{from{opacity:0;transform:translateY(22px) scale(.96);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes reviewStamp{from{opacity:0;transform:scale(.35) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(max-width:520px){
+.developer-admin-legacy .admin-review-actions{
+grid-template-columns:1fr
+}
+
+}
+/* Admin shortcut on the public store page */
+/* Store product card hover: lift, soft halo and clear keyboard focus */
+/* True 3D depth interaction for store product cards */
+/* Product-card hover is handled by the 3D lift; no legacy pseudo-element beam. */
+/* 3D hover interaction for the order confirmation card */
+/* Title-aligned admin shortcut and richer store interactions */
+@keyframes storePlanEnter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes storeStatusSweep{0%,65%{left:-45%}100%{left:125%}}
+@keyframes storeStatusPulse{0%{box-shadow:0 0 0 0 rgba(90,215,155,.45)}75%,100%{box-shadow:0 0 0 9px rgba(90,215,155,0)}}
+/* Dark-mode parity: keep the same 3D lift, sheen and depth as light mode, with
+   brighter cool-toned edge lighting and a readable shadow on dark surfaces. */
+/* Visible edge shadows in both themes: subtle perimeter depth at rest,
+   stronger layered edge shadow on hover and selected cards. */
+/* Merchant onboarding */
+/* Isolated merchant storefront */
+.developer-admin-legacy .merchant-public .store-label{
+color:#dce9f8
+}
+.developer-admin-legacy .merchant-public .store-input{
+background:rgba(2,10,20,.45);border-color:rgba(190,215,245,.22);color:#fff
+}
+.developer-admin-legacy .merchant-manage-block{
+margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--hairline);display:grid;gap:1rem
+}
+.developer-admin-legacy .merchant-qr-grid{
+display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem
+}
+.developer-admin-legacy .merchant-qr-grid>div{
+padding:1rem;border:1px solid var(--hairline);border-radius:16px;display:grid;gap:.6rem
+}
+.developer-admin-legacy .merchant-qr-grid p,
+.developer-admin-legacy .merchant-product-row small,
+.developer-admin-legacy .merchant-order-row small{
+color:var(--text-muted);font-size:.82rem
+}
+.developer-admin-legacy .merchant-price-edit .store-input{
+max-width:150px
+}
+@media(max-width:650px){
+.developer-admin-legacy .merchant-qr-grid{
+grid-template-columns:1fr
+}
+.developer-admin-legacy .merchant-price-edit .store-input{
+max-width:none
+}
+
+}
+/* 2026-12 store interaction polish: quick logout + layered ambient motion */
+/* Ambient status pulse and premium selection feedback */
+@keyframes storeStatusHalo{0%,100%{opacity:.25;transform:scale(.985)}50%{opacity:.8;transform:scale(1.015)}}
+@keyframes storeStatusDot{0%,100%{box-shadow:0 0 7px #48c78e;transform:scale(1)}50%{box-shadow:0 0 18px #48c78e,0 0 28px rgba(72,199,142,.35);transform:scale(1.18)}}
+@keyframes storeFilterGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+/* Merchant registration: dedicated storefront address reveal */
+.developer-admin-legacy .merchant-link-actions .btn{
+flex:1;justify-content:center;min-height:46px
+}
+.developer-admin-legacy .merchant-link-actions .btn:disabled{
+opacity:.48;cursor:not-allowed
+}
+@keyframes merchantOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes merchantModalIn{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes merchantOrbit{to{transform:rotate(360deg)}}
+/* Final theme-aware glass surfaces. Checkout sweep is rendered as a dedicated layer below. */
+.developer-admin-legacy .store-reference-submit .store-input{
+
+  background:rgba(8,13,20,.42);
+  border-color:rgba(255,255,255,.2);
+  color:#fff;
+
+}
+body.light .developer-admin-legacy .store-reference-submit .store-input{
+
+  background:rgba(255,255,255,.72);
+  border-color:rgba(105,115,128,.2);
+  color:#252c35;
+
+}
+.developer-admin-legacy .merchant-custom-product-form,
+.developer-admin-legacy .merchant-file-product,
+.developer-admin-legacy .developer-file-form,
+.developer-admin-legacy .developer-file-row,
+.developer-admin-legacy .merchant-file-row,
+.developer-admin-legacy .merchant-file-detail,
+.developer-admin-legacy .merchant-download-file{
+
+  display:grid;
+  gap:.65rem;
+  padding:1rem;
+  margin:.8rem 0;
+  border:1px solid var(--hairline);
+  border-radius:14px;
+  background:rgba(255,255,255,.045);
+
+}
+body.light .developer-admin-legacy .merchant-custom-product-form,
+body.light .developer-admin-legacy .merchant-file-product,
+body.light .developer-admin-legacy .developer-file-form,
+body.light .developer-admin-legacy .developer-file-row,
+body.light .developer-admin-legacy .merchant-file-row,
+body.light .developer-admin-legacy .merchant-file-detail,
+body.light .developer-admin-legacy .merchant-download-file{
+
+  background:rgba(255,255,255,.64);
+  border-color:rgba(100,110,122,.16);
+
+}
+.developer-admin-legacy .merchant-file-row,
+.developer-admin-legacy .merchant-download-file,
+.developer-admin-legacy .developer-file-row{
+grid-template-columns:minmax(0,1fr) auto;align-items:center
+}
+.developer-admin-legacy .merchant-file-row span,
+.developer-admin-legacy .merchant-download-file small,
+.developer-admin-legacy .developer-file-row small{
+overflow-wrap:anywhere;color:var(--text-muted);font-size:.76rem
+}
+.developer-admin-legacy .developer-file-row>div,
+.developer-admin-legacy .merchant-download-file>div{
+display:grid;gap:.3rem;min-width:0
+}
+@media(max-width:520px){
+.developer-admin-legacy .merchant-file-row,
+.developer-admin-legacy .merchant-download-file,
+.developer-admin-legacy .developer-file-row{
+grid-template-columns:1fr
+}
+
+}
+/* Definitive cleanup: remove legacy pseudo-element beams from order sub-panels only. */
+.developer-admin-legacy .store-order-download-entry .btn{
+min-width:145px
+}
+/* Quick jump to each account's project file management area. */
+@media(max-width:520px){
+.developer-admin-legacy .merchant-dashboard-actions .btn{
+min-height:40px;padding:.6rem .8rem
+}
+
+}
+/* Account-only shortcut displayed beside the public header quick logout. */
+/* Standalone customer project-download center */
+@media(max-width:700px){
+.developer-admin-legacy .store-download-toolbar .btn{
+width:100%
+}
+.developer-admin-legacy .store-download-file>.btn{
+width:100%
+}
+
+}
+/* Payment dialog: keep the entire payment card centered in the viewport.
+   Safe-area padding and an independently scrollable card keep it usable on phones. */
+@keyframes storeModalIn{
+  from{opacity:0;filter:blur(5px)}
+  to{opacity:1;filter:blur(0)}
+}
+/* Final payment-layer isolation and shared mobile/desktop visual system.
+   The dialog is rendered at document.body level; it cannot be trapped by
+   transformed page sections or overlap with the storefront stacking context. */
+/* AeRifvX card sweep — final CSS-only implementation.
+   No DOM child, no JS injection, no disabled control, no opacity pause. */
+@keyframes aerifvxCardSweepFinal{
+  0%{transform:translate3d(-145%,0,0) skewX(-18deg)}
+  100%{transform:translate3d(310%,0,0) skewX(-18deg)}
+}
+/* This decorative effect must remain animated even when the OS requests reduced motion. */
