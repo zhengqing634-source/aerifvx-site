@@ -228,15 +228,7 @@ export default function GameStore() {
   }, [])
 
   function goToAccountDownloads() {
-    if (accountDownloadTarget === 'developer') {
-      window.location.hash = '#/game-store-admin'
-      return
-    }
-    if (accountDownloadTarget === 'merchant') {
-      window.location.hash = '#/game-store-merchant'
-      return
-    }
-    window.location.hash = '#/game-store-admin'
+    window.location.hash = '#/game-store-downloads'
   }
 
   function quickLogout() {
