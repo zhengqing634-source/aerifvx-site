@@ -29,9 +29,27 @@ jobs:
       - name: Run ZIP safety regression tests
         run: python3 scripts/test_merchant_source_build.py
 
+  frontend-build-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install website dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build website (no deployment)
+        run: npm run build
+
   claim-private-source:
     if: github.event_name == 'workflow_dispatch'
-    needs: validator-tests
+    needs: [validator-tests, frontend-build-check]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -71,7 +89,7 @@ jobs:
 
   build-private-source:
     if: github.event_name == 'workflow_dispatch'
-    needs: [validator-tests, claim-private-source]
+    needs: [validator-tests, frontend-build-check, claim-private-source]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
