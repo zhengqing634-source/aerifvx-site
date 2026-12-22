@@ -419,66 +419,6 @@ body.light .merchant-link-address button{color:#174d7a}
 @media(prefers-reduced-motion:reduce){.merchant-link-overlay,.merchant-link-modal,.merchant-link-orbit{animation:none}}
 
 
-/* Selected product cards: a slow, soft pearl halo and dimensional lift.
-   No scan stripe; unselected cards stay completely still. */
-.store-grid button.store-plan{
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-}
-.store-grid button.store-plan::after{
-  content:none!important;
-  animation:none!important;
-}
-.store-grid button.store-plan.selected{
-  border-color:rgba(255,255,255,.64);
-  box-shadow:
-    0 0 0 1px rgba(255,255,255,.18),
-    0 14px 34px rgba(0,0,0,.2),
-    0 0 34px rgba(255,255,255,.12),
-    inset 0 1px 0 rgba(255,255,255,.26);
-  animation:storeSelectedCardFloat 5.2s ease-in-out infinite;
-}
-.store-grid button.store-plan.selected::before{
-  content:"";
-  position:absolute;
-  z-index:0;
-  inset:-55%;
-  pointer-events:none;
-  border-radius:50%;
-  background:
-    radial-gradient(ellipse 48% 38% at 30% 36%,rgba(255,255,255,.24),rgba(255,255,255,.09) 46%,transparent 76%),
-    radial-gradient(ellipse 42% 46% at 72% 68%,rgba(255,255,255,.15),transparent 72%);
-  opacity:.72;
-  transform:translate3d(-3%,0,0) rotate(0deg);
-  animation:storeSelectedPearlGlow 12s ease-in-out infinite alternate;
-  will-change:transform,opacity;
-}
-.store-grid button.store-plan.selected>*{
-  position:relative;
-  z-index:2;
-}
-.store-grid button.store-plan.selected>.aerifvx-atmosphere{
-  z-index:1;
-}
-@keyframes storeSelectedCardFloat{
-  0%,100%{transform:translate3d(0,0,0);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.18),0 0 26px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.22)}
-  50%{transform:translate3d(0,-4px,0);box-shadow:0 0 0 1px rgba(255,255,255,.28),0 18px 38px rgba(0,0,0,.22),0 0 42px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.34)}
-}
-@keyframes storeSelectedPearlGlow{
-  0%{transform:translate3d(-4%,-2%,0) rotate(-8deg);opacity:.42}
-  100%{transform:translate3d(5%,3%,0) rotate(8deg);opacity:.86}
-}
-body.light .store-grid button.store-plan.selected{
-  border-color:rgba(255,255,255,.96);
-  box-shadow:0 0 0 1px rgba(255,255,255,.72),0 16px 38px rgba(65,95,130,.14),0 0 34px rgba(255,255,255,.48);
-}
-@media(prefers-reduced-motion:reduce){
-  .store-grid button.store-plan.selected{animation:none}
-  .store-grid button.store-plan.selected::before{animation:none;opacity:.55;will-change:auto}
-}
-
-
 /* Final theme-aware glass surfaces. Checkout sweep is rendered as a dedicated layer below. */
 .store-create-order::before,
 .store-create-order::after{
@@ -745,3 +685,84 @@ body.light .store-download-status.is-approved{color:#146b43;background:rgba(37,1
 }
 
 
+
+/* AeRifvX reference-video sweep — clean CSS-only implementation.
+   A broad translucent pearl beam continuously traverses selected cards. */
+.store-grid button.store-plan,
+.store-checkout{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+}
+.store-grid button.store-plan > :not(.aerifvx-atmosphere),
+.store-checkout > :not(.aerifvx-atmosphere){
+  position:relative;
+  z-index:3;
+}
+.store-grid button.store-plan > .aerifvx-atmosphere,
+.store-checkout > .aerifvx-atmosphere{
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  pointer-events:none!important;
+}
+.store-grid button.store-plan.selected::after,
+.store-checkout.has-selection::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:2!important;
+  top:-38%!important;
+  left:-72%!important;
+  width:68%!important;
+  height:176%!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  pointer-events:none!important;
+  opacity:1!important;
+  background:linear-gradient(
+    108deg,
+    transparent 0%,
+    rgba(255,255,255,.025) 20%,
+    rgba(255,255,255,.10) 34%,
+    rgba(255,255,255,.30) 43%,
+    rgba(255,255,255,.62) 49%,
+    rgba(242,249,255,.48) 53%,
+    rgba(255,255,255,.20) 60%,
+    rgba(255,255,255,.055) 70%,
+    transparent 100%
+  )!important;
+  box-shadow:0 0 24px rgba(235,246,255,.12)!important;
+  transform:skewX(-18deg) translate3d(-5%,0,0);
+  animation:aerifvxReferenceCardSweep 2.4s linear infinite!important;
+  will-change:transform;
+}
+body.light .store-grid button.store-plan.selected::after,
+body.light .store-checkout.has-selection::after{
+  background:linear-gradient(
+    108deg,
+    transparent 0%,
+    rgba(255,255,255,.04) 20%,
+    rgba(255,255,255,.18) 34%,
+    rgba(255,255,255,.48) 43%,
+    rgba(255,255,255,.78) 49%,
+    rgba(248,251,255,.62) 53%,
+    rgba(255,255,255,.32) 60%,
+    rgba(255,255,255,.08) 70%,
+    transparent 100%
+  )!important;
+  box-shadow:0 0 28px rgba(255,255,255,.22)!important;
+}
+@keyframes aerifvxReferenceCardSweep{
+  0%{transform:skewX(-18deg) translate3d(-5%,0,0)}
+  100%{transform:skewX(-18deg) translate3d(245%,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-grid button.store-plan.selected::after,
+  .store-checkout.has-selection::after{
+    animation:none!important;
+    transform:skewX(-18deg) translate3d(90%,0,0);
+  }
+}
