@@ -323,3 +323,203 @@
 @media(max-width:620px){.merchant-shell .merchant-qr-grid{gap:10px}.merchant-shell .merchant-qr-grid>div{padding:12px}.merchant-shell .merchant-dashboard-actions{gap:7px}.merchant-shell .merchant-dashboard-actions .btn{font-size:11px;padding:9px 11px}}
 @media(hover:none),(pointer:coarse){.merchant-shell .merchant-manage-block:hover,.merchant-shell .merchant-qr-grid>div:hover{transform:none}.merchant-shell .merchant-manage-block:before,.merchant-shell .merchant-auth-card:before,.merchant-shell .merchant-dashboard:before{display:none}}
 @media(prefers-reduced-motion:reduce){.merchant-shell,.merchant-shell *,.merchant-shell *:before,.merchant-shell *:after{animation:none!important;transition:none!important}.merchant-shell .merchant-status:after{display:none}}
+
+
+/* Restored public merchant storefront and store-link modal styles. */
+/* Merchant onboarding */
+/* Isolated merchant storefront */
+.merchant-public{
+min-height:100vh;padding:clamp(2rem,6vw,5rem) 1rem;background:radial-gradient(circle at 85% 0%,rgba(69,140,210,.18),transparent 34%),linear-gradient(145deg,#07111f,#101c2d 55%,#091421);color:#f2f7ff
+}
+.merchant-public-inner{
+max-width:1120px;margin:0 auto
+}
+.merchant-public-head{
+padding:2rem 0 3.2rem;border-bottom:1px solid rgba(210,230,255,.16)
+}
+.merchant-public-head>span,
+.merchant-public-title>span{
+font-size:.72rem;letter-spacing:.18em;color:#8cb8e8
+}
+.merchant-public-head h1{
+font-size:clamp(2.2rem,7vw,4.6rem);margin:.8rem 0;font-weight:750;letter-spacing:-.05em
+}
+.merchant-public-head p{
+color:#b7c8dc;max-width:650px;line-height:1.8
+}
+.merchant-public-section{
+padding:2.5rem 0
+}
+.merchant-public-title h2,
+.merchant-public-checkout h2{
+font-size:clamp(1.5rem,4vw,2.2rem);margin:.5rem 0
+}
+.merchant-public-title p{
+color:#9fb2c9
+}
+.merchant-public-grid{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-top:1.4rem
+}
+.merchant-public-product{
+display:flex;flex-direction:column;align-items:flex-start;gap:.6rem;text-align:left;padding:1.35rem;border:1px solid rgba(190,215,245,.16);border-radius:20px;background:rgba(255,255,255,.055);color:#f4f8ff;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s
+}
+.merchant-public-product:hover,
+.merchant-public-product.selected{
+transform:translateY(-5px);border-color:rgba(110,185,255,.75);box-shadow:0 18px 42px rgba(0,0,0,.28),0 0 24px rgba(76,160,240,.15)
+}
+.merchant-public-product small{
+color:#9eb5d1
+}
+.merchant-public-product strong{
+font-size:1.15rem
+}
+.merchant-public-product span{
+font-size:1.8rem;font-weight:800;color:#9ed2ff
+}
+.merchant-public-product em{
+font-style:normal;color:#a8bad0;font-size:.82rem
+}
+.merchant-public-checkout{
+max-width:760px;margin:1.5rem 0;padding:clamp(1.2rem,4vw,2rem);border:1px solid rgba(190,215,245,.17);border-radius:24px;background:rgba(255,255,255,.06);display:grid;gap:.8rem
+}
+.merchant-public-checkout p{
+color:#b7c8dc
+}
+.merchant-public .store-label{
+color:#dce9f8
+}
+.merchant-public .store-input{
+background:rgba(2,10,20,.45);border-color:rgba(190,215,245,.22);color:#fff
+}
+.merchant-public .game-options button{
+color:#dce9f8;border-color:rgba(190,215,245,.22)
+}
+.merchant-public .game-options button.active{
+background:#8ccaff;color:#06111f
+}
+.merchant-payment-qr{
+display:block;width:min(100%,300px);aspect-ratio:1;object-fit:contain;background:#fff;padding:10px;border-radius:16px;margin:.5rem auto
+}
+.merchant-public-footer{
+margin-top:3rem;padding:1.5rem 0;border-top:1px solid rgba(210,230,255,.15);color:#8299b4;font-size:.8rem;text-align:center
+}
+.merchant-denied{
+max-width:720px;padding:5rem 1rem;text-align:center
+}
+.merchant-denied p{
+color:var(--text-muted);line-height:1.8
+}
+@media(max-width:650px){
+.merchant-public{
+padding:1.5rem .9rem
+}
+.merchant-public-head{
+padding:1.5rem 0 2rem
+}
+
+}
+.merchant-denied .store-quick-logout{
+margin-top:1.25rem;min-height:48px;padding:.85rem 1.35rem;font-size:.86rem
+}
+/* Merchant registration: dedicated storefront address reveal */
+.merchant-link-overlay{
+position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:1.15rem;background:rgba(3,8,16,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:merchantOverlayIn .38s ease both
+}
+.merchant-link-modal{
+position:relative;width:min(100%,620px);max-height:min(90svh,760px);overflow:auto;padding:clamp(1.45rem,5vw,2.6rem);border:1px solid rgba(135,195,255,.48);border-radius:28px;background:radial-gradient(circle at 50% -15%,rgba(75,160,245,.28),transparent 48%),linear-gradient(145deg,#101e31,#07111e 72%);color:#f3f8ff;box-shadow:0 34px 110px rgba(0,0,0,.55),0 0 0 1px rgba(120,190,255,.12),0 0 55px rgba(55,145,235,.2);animation:merchantModalIn .55s cubic-bezier(.16,1,.3,1) both
+}
+.merchant-link-modal h2{
+font-size:clamp(1.55rem,5vw,2.25rem);line-height:1.2;margin:1rem 0 .8rem;letter-spacing:-.035em
+}
+.merchant-link-modal>p{
+color:#b7c9de;line-height:1.8;font-size:.9rem
+}
+.merchant-link-address{
+display:flex;align-items:center;gap:.55rem;margin:1.35rem 0;padding:.65rem;border:1px solid rgba(145,195,245,.3);border-radius:14px;background:rgba(2,9,19,.58)
+}
+.merchant-link-address span{
+flex:1;min-width:0;overflow-wrap:anywhere;color:#c5e3ff;font-size:.78rem;line-height:1.6;user-select:all
+}
+.merchant-link-address button{
+flex:none;padding:.65rem .85rem;border:1px solid rgba(125,190,255,.5);border-radius:10px;background:rgba(90,165,235,.18);color:#e7f4ff;font:inherit;font-size:.76rem;font-weight:750
+}
+.merchant-link-status{
+padding:.85rem 1rem;border:1px solid rgba(125,190,255,.2);border-radius:12px;background:rgba(90,155,220,.09);color:#b8d8f7;font-size:.8rem;line-height:1.7
+}
+.merchant-link-actions{
+display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.25rem
+}
+.merchant-link-actions .btn{
+flex:1;justify-content:center;min-height:46px
+}
+.merchant-link-actions .btn:disabled{
+opacity:.48;cursor:not-allowed
+}
+.merchant-link-modal>small{
+display:block;margin-top:.9rem;color:#849ab3;font-size:.72rem;line-height:1.6
+}
+.merchant-link-orbit{
+position:absolute;right:2rem;top:1.7rem;width:48px;height:48px;border:1px solid rgba(125,190,255,.25);border-radius:50%;animation:merchantOrbit 8s linear infinite
+}
+.merchant-link-orbit span{
+position:absolute;width:7px;height:7px;border-radius:50%;background:#9bd4ff;box-shadow:0 0 13px #73bfff;left:50%;top:-3px
+}
+.merchant-link-orbit span:nth-child(2){
+transform:rotate(120deg);transform-origin:0 27px
+}
+.merchant-link-orbit span:nth-child(3){
+transform:rotate(240deg);transform-origin:0 27px
+}
+body.light .merchant-link-modal{
+background:radial-gradient(circle at 50% -15%,rgba(90,165,240,.2),transparent 48%),linear-gradient(145deg,#f7fbff,#e8f2fc 72%);color:#13243a;border-color:rgba(61,143,212,.4);box-shadow:0 30px 90px rgba(20,55,95,.28),0 0 35px rgba(65,145,220,.12)
+}
+body.light .merchant-link-modal>p,
+body.light .merchant-link-modal>small{
+color:#526b85
+}
+body.light .merchant-link-address{
+background:rgba(255,255,255,.78);border-color:rgba(61,143,212,.3)
+}
+body.light .merchant-link-address span{
+color:#174d7a
+}
+body.light .merchant-link-address button{
+color:#174d7a
+}
+@media(max-width:520px){
+.merchant-link-modal{
+border-radius:22px;padding:1.35rem
+}
+.merchant-link-orbit{
+right:1.25rem;top:1.25rem;width:38px;height:38px
+}
+.merchant-link-address{
+align-items:stretch;flex-direction:column
+}
+.merchant-link-address button{
+width:100%
+}
+.merchant-link-actions{
+flex-direction:column
+}
+
+}
+@media(prefers-reduced-motion:reduce){
+.merchant-link-overlay,
+.merchant-link-modal,
+.merchant-link-orbit{
+animation:none
+}
+
+}
+/* Final payment-layer isolation and shared mobile/desktop visual system.
+   The dialog is rendered at document.body level; it cannot be trapped by
+   transformed page sections or overlap with the storefront stacking context. */
+/* Merchant onboarding */
+/* Isolated merchant storefront */
+/* Merchant registration: dedicated storefront address reveal */
+@keyframes merchantOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes merchantOrbit{to{transform:rotate(360deg)}}
+/* Final payment-layer isolation and shared mobile/desktop visual system.
+   The dialog is rendered at document.body level; it cannot be trapped by
+   transformed page sections or overlap with the storefront stacking context. */
