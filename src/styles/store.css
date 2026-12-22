@@ -225,5 +225,5 @@
 }
 @media(prefers-reduced-motion:reduce){
  .store-v2-card,.store-v2-tools button,.store-v2-submit{transition:none}
- .store-v2-card:before,.store-v2-checkout:before{animation:none;transform:translate3d(-50%,0,0)}
+ .store-v2-card:before,.store-v2-checkout:before{animation:none;transform:translate3d(100%,0,0)}
 }
