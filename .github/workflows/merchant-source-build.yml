@@ -141,7 +141,7 @@ jobs:
         run: |
           set -euo pipefail
           AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
-          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $OIDC_REQUEST_TOKEN" "${OIDC_REQUEST_URL}&audience=$AUDIENCE")"
+          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$AUDIENCE")"
           OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
           if [ "$BUILD_OUTCOME" = "success" ]; then
             BODY="$(jq -cn --arg id "$TASK_ID" --arg sha "$ARTIFACT_SHA" --argjson size "$ARTIFACT_SIZE" '{action:"complete",task_id:$id,result:"succeeded_quarantined",artifact_sha256:$sha,artifact_size_bytes:$size,summary:"Node.js build verified in a network-disabled container; output was not persisted or published."}')"
