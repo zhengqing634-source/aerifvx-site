@@ -275,6 +275,11 @@ jobs:
           PRODUCT_ID="ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           BODY_FILE="$RUNNER_TEMP/gateway-response.json"
           STATUS=""
+          # The rate-limit buckets are minute-aligned; start just after a UTC minute boundary
+          # so all 11 probes are guaranteed to hit the same server-side window.
+          UTC_SECOND="$(date -u +%S)"
+          WAIT_SECONDS=$((60 - 10#$UTC_SECOND + 2))
+          sleep "$WAIT_SECONDS"
           for attempt in $(seq 1 10); do
             STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
               -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
