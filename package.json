@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node scripts/verify-project.mjs"
+    "test": "node scripts/verify-project.mjs && npm --prefix packages/aerifvx-license-sdk test && python3 scripts/test_merchant_source_build.py"
   },
   "dependencies": {
     "react": "^18.3.1",
