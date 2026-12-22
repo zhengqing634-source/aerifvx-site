@@ -19,7 +19,7 @@
 - `source_adapter_status` 仍不会因为 SDK 文件存在或构建通过而自动变为 `integrated`。
 
 ## 中央授权网关限流
-- `activation-gateway` v3 在查询授权记录前调用数据库原子 RPC，对来源 IP 指纹（60 次/分钟）和密钥+商品指纹（10 次/分钟）双重限流；超限返回 429/Retry-After。
+- `activation-gateway` v5 对 `validate_product_license` 与 `validate_project` 两条路径都在查询授权记录前调用数据库原子 RPC，对来源 IP 指纹（60 次/分钟）和授权密钥+商品/项目凭证指纹（10 次/分钟）双重限流；超限返回 429/Retry-After。请求体限制 8 KB，拒绝非 JSON，避免超大请求消耗资源。
 - 只存 SHA-256 指纹；限流表 RLS 开启且客户端无权限，RPC 仅授予 service_role。
 - 已在 SQL 中验证第 11 次相同密钥请求会被拒绝；真实客户端代理 IP 识别仍需结合上线日志复核。
 
