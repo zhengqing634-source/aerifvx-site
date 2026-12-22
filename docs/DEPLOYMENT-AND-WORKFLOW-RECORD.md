@@ -150,7 +150,7 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 该结果证明中央商品授权路径的 HTTP 限流与请求体限制已通过安全测试；旧 `validate_project` 路径、每 IP 60 次上限及真实授权成功/拒绝业务场景仍需单独覆盖。它也不是商家源码构建完成的证据。
 
 
-## 3A. 授权密钥 Vault 加密迁移（双读阶段已部署）
+## 3A. 授权密钥 Vault 加密迁移与明文切换
 
 ### 数据库迁移
 - `20261222110446_license_key_encryption_dual_read`：新增 `license_key_digest`、`license_key_ciphertext`、`license_key_version`；Vault 自动生成独立的 AES 加密密钥与 HMAC 摘要密钥；历史密钥回填为密文和 HMAC 摘要。
@@ -196,7 +196,7 @@ Supabase 项目：`pgcveuohlpvygipzbqio`
 
 1. 真实商家私有源码任务尚未完成端到端验证；目前商家自有商品和构建任务均为 0。
 2. 中央授权 SDK 仍是参考实现，没有自动注入真实商家项目；实际应用级授权门禁、运行验证、签名发布、回滚与买家端验收尚未完成。
-3. 授权密钥 Vault 加密、HMAC 摘要、历史回填和受限解密接口已部署；管理员列表默认隐藏、查看审计已接入。历史 license_key 明文值已清空，查询和解密 RPC 已移除明文回退；旧列暂时保留为 NULL。生产前端尚未部署按需查看交互，因此管理员 API 仍兼容旧版管理员页面，待 Pages 升级后关闭兼容。
+3. 授权密钥 Vault 加密、HMAC 摘要、历史回填和受限解密接口已部署；试点前端默认隐藏密钥并按需查看审计。历史 license_key 明文值已清空，查询和解密 RPC 已移除明文回退；旧列暂时保留为 NULL。生产前端尚未部署按需查看交互，因此管理员 API 对旧版管理员页面暂时兼容返回解密密钥，待 Pages 升级后关闭兼容。
 4. activation-gateway v5 的商品授权路径已通过真实 HTTP POST 验证：虚构密钥 10 次返回 404，第 11 次返回 429/Retry-After:60，超 8 KB 请求返回 413；Supabase 日志确认 cf_connecting_ip 可用。旧 validate_project 路径、每 IP 60 次阈值和真实授权有效/撤销/过期场景仍需独立测试。
 5. Supabase Auth 的泄露密码保护当前仍为 Disabled；现有连接工具未提供该 Auth 设置写入能力。
 6. 生产 Pages 最近一次可核实部署对应 main commit `d101949f...`，不是隔离构建 PR 的最新 commit。
