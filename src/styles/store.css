@@ -1338,3 +1338,117 @@ body.light .store-grid button.store-plan.selected{
   .store-grid button.store-plan.selected{animation:none}
   .store-grid button.store-plan.selected::before{animation:none;opacity:.55;will-change:auto}
 }
+
+
+/* Final theme-aware glass surfaces and scan removal.
+   The former diagonal scan layers are disabled on both checkout panels. */
+.store-checkout::before,
+.store-checkout::after,
+.store-create-order::before,
+.store-create-order::after{
+  content:none!important;
+  animation:none!important;
+  background:none!important;
+  box-shadow:none!important;
+}
+.store-checkout{
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.045) 55%,rgba(255,255,255,.075))!important;
+  border-color:rgba(255,255,255,.19)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+}
+body.light .store-checkout{
+  background:linear-gradient(145deg,rgba(231,234,238,.82),rgba(246,247,249,.72) 56%,rgba(224,228,233,.78))!important;
+  border-color:rgba(112,122,135,.2)!important;
+  box-shadow:0 18px 42px rgba(38,47,59,.10),inset 0 1px rgba(255,255,255,.9)!important;
+}
+.store-create-order,
+.store-reference-submit{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(145deg,rgba(238,241,245,.16),rgba(210,216,224,.09) 55%,rgba(245,247,249,.13))!important;
+  border:1px solid rgba(235,239,244,.24)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.15)!important;
+  -webkit-backdrop-filter:blur(14px);
+  backdrop-filter:blur(14px);
+}
+body.light .store-create-order,
+body.light .store-reference-submit{
+  background:linear-gradient(145deg,rgba(237,239,242,.88),rgba(222,226,231,.72) 58%,rgba(246,247,249,.84))!important;
+  border-color:rgba(112,122,135,.2)!important;
+  box-shadow:0 10px 28px rgba(42,50,60,.08),inset 0 1px rgba(255,255,255,.9)!important;
+}
+.store-create-order-copy strong,
+.store-reference-submit>strong{color:var(--text-on-dark,var(--text-muted))}
+.store-create-order-copy span{color:#f1f4f7}
+.store-reference-submit p,
+.store-reference-submit label{color:var(--text-on-dark-soft,#d1d8e0)}
+.store-reference-submit .store-input{
+  background:rgba(8,13,20,.42);
+  border-color:rgba(255,255,255,.2);
+  color:#fff;
+}
+body.light .store-create-order-copy strong,
+body.light .store-reference-submit>strong{color:#343b45}
+body.light .store-create-order-copy span{color:#4c5662}
+body.light .store-reference-submit p,
+body.light .store-reference-submit label{color:#555e69}
+body.light .store-reference-submit .store-input{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(105,115,128,.2);
+  color:#252c35;
+}
+.store-grid button.store-plan{
+  background:rgba(255,255,255,.065);
+  border-color:rgba(255,255,255,.15);
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.store-grid button.store-plan.selected{
+  background:rgba(255,255,255,.13);
+  border-color:rgba(255,255,255,.48);
+  box-shadow:0 0 0 1px rgba(255,255,255,.16),0 16px 36px rgba(0,0,0,.22),0 0 32px rgba(255,255,255,.12);
+}
+body.light .store-grid button.store-plan{
+  color:#29313b;
+  background:rgba(255,255,255,.66);
+  border-color:rgba(105,115,128,.16);
+  box-shadow:0 10px 28px rgba(40,48,58,.055);
+}
+body.light .store-grid button.store-plan.selected{
+  background:rgba(255,255,255,.86);
+  border-color:rgba(105,115,128,.34);
+  box-shadow:0 0 0 1px rgba(110,120,132,.12),0 16px 34px rgba(45,53,64,.10),0 0 30px rgba(255,255,255,.9);
+}
+body.light .store-grid button.store-plan.selected::before{
+  background:
+    radial-gradient(ellipse 48% 38% at 30% 36%,rgba(255,255,255,.92),rgba(226,230,235,.28) 46%,transparent 76%),
+    radial-gradient(ellipse 42% 46% at 72% 68%,rgba(255,255,255,.72),transparent 72%);
+}
+.merchant-custom-product-form,.merchant-file-product,.developer-file-form,.developer-file-row,.merchant-file-row,.merchant-file-detail,.merchant-download-file{
+  display:grid;
+  gap:.65rem;
+  padding:1rem;
+  margin:.8rem 0;
+  border:1px solid var(--hairline);
+  border-radius:14px;
+  background:rgba(255,255,255,.045);
+}
+body.light .merchant-custom-product-form,
+body.light .merchant-file-product,
+body.light .developer-file-form,
+body.light .developer-file-row,
+body.light .merchant-file-row,
+body.light .merchant-file-detail,
+body.light .merchant-download-file{
+  background:rgba(255,255,255,.64);
+  border-color:rgba(100,110,122,.16);
+}
+.merchant-file-row,.merchant-download-file,.developer-file-row{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.merchant-file-row span,.merchant-download-file small,.developer-file-row small{overflow-wrap:anywhere;color:var(--text-muted);font-size:.76rem}
+.developer-file-row>div,.merchant-download-file>div{display:grid;gap:.3rem;min-width:0}
+.merchant-order-files{display:grid;gap:.7rem;margin-top:1rem}
+.merchant-download-file a{white-space:nowrap}
+@media(max-width:520px){.merchant-file-row,.merchant-download-file,.developer-file-row{grid-template-columns:1fr}.merchant-download-file a{width:100%;justify-content:center}}
