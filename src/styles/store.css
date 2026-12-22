@@ -10,13 +10,13 @@
 .store-v2 button,.store-v2 input{font:inherit}
 .store-v2 button{cursor:pointer}
 .store-v2-topbar{max-width:1240px;margin:auto;min-height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--sv-line)}
-.store-v2-brand{display:flex;align-items:center;gap:12px;min-width:210px}
+.store-v2-brand{display:flex;align-items:center;gap:12px;min-width:210px;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .store-v2-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(151,211,255,.48);border-radius:14px;background:linear-gradient(145deg,rgba(127,194,255,.22),rgba(117,235,219,.06));color:#dff4ff;font-size:21px;font-weight:800;box-shadow:0 0 28px rgba(91,177,239,.13)}
 .store-v2-brand b{display:block;font-size:15px;letter-spacing:.16em}
 .store-v2-brand small{display:block;margin-top:4px;color:#74879b;font-size:9px;letter-spacing:.18em}
 .store-v2-nav{display:flex;gap:clamp(14px,2.3vw,34px);align-items:center}
-.store-v2-nav a{font-size:12px;color:#9aa9b9;transition:color .2s}
-.store-v2-nav a:hover{color:#fff}
+.store-v2-nav a,.store-v2-nav button{font-size:12px;color:#9aa9b9;transition:color .2s;border:0;background:transparent;padding:10px 4px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.store-v2-nav a:hover,.store-v2-nav button:hover{color:#fff}
 .store-v2-tools{display:flex;gap:9px}
 .store-v2-tools button{padding:10px 15px;border:1px solid var(--sv-line);border-radius:999px;background:rgba(255,255,255,.035);color:#dbe9f7;font-size:11px}
 .store-v2-tools button:first-child{background:linear-gradient(100deg,#d9efff,#8fc9f4);border-color:transparent;color:#101923;font-weight:700}
@@ -207,7 +207,7 @@
 .store-legal{max-width:1180px;padding:30px 0;color:#8798aa;font-size:11px;line-height:1.9}
 .store-v2 button:focus-visible,.store-v2 a:focus-visible{outline:2px solid #b8e4ff;outline-offset:3px}
 @media(max-width:900px){
- .store-v2{padding-inline:18px}.store-v2-topbar{min-height:70px}.store-v2-nav{gap:12px}.store-v2-nav a{font-size:10px}
+ .store-v2{padding-inline:18px}.store-v2-topbar{min-height:70px}.store-v2-nav{gap:12px}.store-v2-nav a,.store-v2-nav button{font-size:10px}
  .store-v2-hero{min-height:340px;padding:50px 2% 70px}.store-v2-hero-art{width:min(30vw,260px)}
  .store-v2-grid{gap:10px}.store-v2-card{min-height:220px;padding:18px}
  .store-v2-checkout{grid-template-columns:minmax(0,1.3fr) minmax(230px,.8fr)}
@@ -232,10 +232,10 @@
 /* 修复商城顶部四个导航入口在手机端被覆盖、无法点击的问题 */
 .store-v2-topbar{position:relative;z-index:30;isolation:isolate}
 .store-v2-nav{position:relative;z-index:31;display:flex;align-items:center;pointer-events:auto}
-.store-v2-nav a{position:relative;z-index:32;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 5px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(143,201,244,.18)}
+.store-v2-nav a,.store-v2-nav button{position:relative;z-index:32;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 5px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(143,201,244,.18)}
 .store-v2-brand,.store-v2-tools{position:relative;z-index:31}
 @media(max-width:620px){
  .store-v2-topbar{position:relative;z-index:30}
  .store-v2-nav{width:100%;min-height:48px;gap:4px;justify-content:space-between;overflow:visible}
- .store-v2-nav a{flex:1 1 0;min-width:0;padding:8px 2px;font-size:10px;white-space:nowrap;text-align:center}
+ .store-v2-nav a,.store-v2-nav button{flex:1 1 0;min-width:0;padding:8px 2px;font-size:10px;white-space:nowrap;text-align:center;min-height:44px}
 }
