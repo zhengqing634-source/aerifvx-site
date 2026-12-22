@@ -1,0 +1,3 @@
+[functions.merchant-build-bridge]
+# GitHub Actions presents a GitHub OIDC token; the function verifies its signature and claims itself.
+verify_jwt = false
