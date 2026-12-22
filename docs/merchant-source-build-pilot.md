@@ -9,7 +9,7 @@
 6. GitHub Actions 分成三个独立 job：领取任务的 job 有 OIDC 权限但不下载/解析源码；构建 job 没有 OIDC 权限，从短时签名 URL 下载 ZIP 并在临时目录检查/构建；回写 job 有 OIDC 权限但不接触源码。这样不可信 ZIP 解析与构建步骤无法读取或请求 OIDC 凭证。源码不写入公开 GitHub 仓库。
 7. npm 锁定依赖在受限容器内安装（禁用生命周期脚本）；构建容器禁用网络、丢弃 Linux capabilities、只读根文件系统并限制进程/内存/CPU。
 8. Edge Function 同时为唯一的任务产物路径生成 Supabase 私有 Storage 签名上传 URL；构建 job 将经过文件类型/符号链接/数量/体积检查的 `dist/` 打包为 tar.gz，并上传到 `store-project-files` 私有桶。
-9. 独立回写 job 通过 OIDC 回调；服务端核对任务 run ID、attempt、未过期的 90 分钟 claim、固定产物路径以及 Storage 对象确实存在且大小匹配，然后记录摘要和私有对象路径。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
+9. 独立回写 job 通过 OIDC 回调；服务端核对任务 run ID、attempt、未过期的 90 分钟 claim、固定产物路径和对象大小；随后由 Edge Function 以流式方式重新读取私有 Storage 对象，独立计算 SHA-256，并同时核对实际字节数。只有服务端复核通过才记录 verified 时间和私有对象路径。成功只标记为 `succeeded_quarantined` / 商品 `quarantined`，失败标记 `failed`。
 
 ## AeRifvX 中央授权 SDK 参考实现
 - 仓库新增 `packages/aerifvx-license-sdk`，对接现有 `activation-gateway` 的 `validate_product_license` 接口。
@@ -34,4 +34,4 @@
 4. 查看任务记录及 Actions 运行结果。构建成功后，Supabase 任务会显示“构建验证通过（产物未发布）”。
 
 ## 下一步生产化
-还需要把构建输出安全回传到 Supabase 私有 Storage（签名上传、内容哈希复核、产物扫描）、完成授权 SDK 注入/适配、建立构建产物与商品版本关联、签名发布和回滚流程，再由服务端明确切换购买状态。不能把扫描通过或单次构建成功当作中央授权适配完成。
+还需要完成产物恶意内容扫描、完成授权 SDK 注入/适配、建立构建产物与商品版本关联、签名发布和回滚流程，再由服务端明确切换购买状态。不能把扫描通过或单次构建成功当作中央授权适配完成。
