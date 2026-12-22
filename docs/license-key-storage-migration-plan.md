@@ -16,7 +16,7 @@
   - `license_key_ciphertext`：pgcrypto PGP 对称加密密文；
   - `license_key_version`：密钥版本号。
 - 历史记录回填完成；核验确认密文可还原为原密钥、摘要一致、摘要查询命中正确授权。
-- Migration `20261222111140_license_key_plaintext_cutover` 已清空历史明文值，并移除 lookup/decrypt RPC 对明文列的回退；旧列仍保留但当前值全部为 NULL。
+- Migration `20261222111140_license_key_plaintext_cutover` 已清空历史明文值，并移除 lookup/decrypt RPC 对明文列的回退；Migration `20261222111906_license_key_plaintext_write_guard` 已增加并验证 CHECK 约束，禁止今后写入明文；旧列保留但只能为 NULL。
 - 新发卡 RPC `admin_confirm_store_order` 先生成随机密钥，写入密文和摘要，`license_key` 明文列写入 NULL；原始密钥只在经过管理员身份校验的签发响应中返回一次。
 - 已建立受限解密 RPC：`get_store_license_key`、`get_store_license_keys`；授权查询 RPC：`lookup_store_license`。
 - 所有密钥 RPC 均为 SECURITY DEFINER，search_path 固定；执行权限只授予 service_role，anon/authenticated 均无执行权限。
