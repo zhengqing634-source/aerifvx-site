@@ -1,0 +1,22 @@
+{
+  "name": "@aerifvx/license-sdk",
+  "version": "0.1.0",
+  "description": "Minimal fail-closed AeRifvX product license verification client.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
