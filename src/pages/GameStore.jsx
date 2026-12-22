@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import '../styles/store.css'
@@ -170,6 +171,18 @@ export default function GameStore() {
   }
 
   useEffect(() => {
+    if (!showPaymentModal) return
+    const previousBodyOverflow = document.body.style.overflow
+    const previousRootOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousRootOverflow
+    }
+  }, [showPaymentModal])
+
+  useEffect(() => {
     if (!currentOrder?.id) return
     const shouldWatch = currentOrder.payment_review_status === 'pending' || (currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active')
     if (!shouldWatch) return
@@ -322,7 +335,7 @@ export default function GameStore() {
       </div>
       {message && <div className="store-message" role="status">{message}</div>}
     </div></section>
-    {showPaymentModal && currentOrder && <div className={`store-modal-backdrop${closingPaymentModal ? ' is-dismissing' : ''}`} role="presentation" onClick={closePaymentModal}>
+    {showPaymentModal && currentOrder && createPortal(<div className={`store-modal-backdrop${closingPaymentModal ? ' is-dismissing' : ''}`} role="presentation" onClick={closePaymentModal}>
       {!closingPaymentModal && <div className="store-paper-plane-flight" aria-hidden="true"><span /></div>}
       {closingPaymentModal && <div className="store-ion-burst" aria-hidden="true">{Array.from({ length: 32 }, (_, index) => <i key={index} style={{ '--particle-angle': `${index * 11.25}deg`, '--particle-distance': `${110 + (index % 5) * 26}px`, '--particle-delay': `${(index % 4) * 18}ms` }} />)}</div>}
       <section className={`store-payment-modal${confirmFlip ? ' is-confirming' : ''}${closingPaymentModal ? ' is-dismissing' : ''}`} role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
@@ -391,7 +404,7 @@ export default function GameStore() {
         <small className="store-cancel-order-note">当前版本暂不支持服务器撤销订单；此操作会关闭付款窗口，订单仍保留，可重新打开继续处理。</small>
         {currentOrder.license && <div className="license-row"><strong>授权密钥</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
       </section>
-    </div>}
+    </div>, document.body)}
     <section className="section theme-light"><div className="container store-legal"><h2 className="display-s">使用与安全说明</h2>
       <p>本商城仅面向合法合规的游戏效率辅助、信息展示及设备性能优化工具，不提供作弊、绕过反作弊、盗号或破坏游戏安全机制的服务。</p>
       <p>静态收款码无法向网站发送可靠的自动到账回调。订单必须由管理员核实实际到账后，才能生成并发放28位唯一授权密钥。付款截图本身不等于到账确认。</p>
