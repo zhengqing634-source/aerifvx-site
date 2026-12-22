@@ -43,7 +43,7 @@ assert.ok(downloads.includes("['delivered', 'merchant_managed'].includes(order?.
 assert.ok(gameStore.includes("currentOrder.payment_status === 'cancelled'"), 'developer store cancelled status UI missing')
 assert.ok(merchantStore.includes("order.payment_status==='cancelled'"), 'merchant store cancelled status UI missing')
 assert.ok(storeCss.includes('storeV2PearlFlow 4.6s'), 'scanline must use the requested 4.6 second cycle')
-assert.ok(storeCss.includes('storeLeafFall') && gameStore.includes('store-v2-leaf-field') && merchantStore.includes('merchant-public-leaf-field'), 'falling leaves missing from product cards')
+assert.ok(storeCss.includes('storeLeafFall') && gameStore.includes('store-v2-idle-leaves') && merchantStore.includes('merchant-public-leaf-field'), 'falling leaves missing from product cards')
 assert.ok(storeCss.includes('storeMoneyFall') && gameStore.includes('store-v2-money-field') && merchantStore.includes('merchant-public-money-field'), 'falling banknotes missing from checkout panels')
 assert.ok(storeCss.includes('storePaperPlaneLaunch') && storeCss.includes('storeCloseParticle') && gameStore.includes('store-v2-close-plane'), 'close-button paper plane / particle effect missing')
 assert.ok(gameStore.includes("const [cardEffect, setCardEffect] = useState('leaves')"), 'developer card effect state missing')
