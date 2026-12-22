@@ -282,31 +282,40 @@ export default function GameStoreAdmin() {
   async function loadOrders(activeSession = session) {
     if (!activeSession?.access_token) return
     setBusy(true)
+    const errors = []
     try {
-      // 商家入驻审核列表优先独立读取，不能被订单/项目配置/文件列表的异常阻断。
+      // 商家申请审核独立加载；即使订单或其他模块异常，也不能阻断申请管理界面。
       try {
         const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
-        setMerchants(sortMerchantRows(merchantData.merchants || []))
-      } catch (merchantError) {
-        setNotice('商家审核列表读取失败：' + (merchantError.message || '请点击刷新审核列表重试。'))
+        setMerchants(sortMerchantRows(Array.isArray(merchantData.merchants) ? merchantData.merchants : []))
+      } catch (error) {
+        errors.push('商家申请列表：' + (error.message || '读取失败'))
       }
-      const [orderData, licenseData, deliveryData] = await Promise.all([
+
+      const tasks = await Promise.allSettled([
         callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses' }, activeSession),
+        callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession)
       ])
-      setOrders(orderData.orders || [])
-      setLicenses(licenseData.licenses || [])
-      setDeliveryPending(deliveryData.orders || [])
-      try { await loadActivationProjects(activeSession) } catch (e) { setNotice('激活项目列表暂不可用：' + (e.message || '')) }
+      const [orderResult, licenseResult, deliveryResult] = tasks
+      if (orderResult.status === 'fulfilled') setOrders(orderResult.value.orders || [])
+      else { setOrders([]); errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败')) }
+      if (licenseResult.status === 'fulfilled') setLicenses(licenseResult.value.licenses || [])
+      else { setLicenses([]); errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败')) }
+      if (deliveryResult.status === 'fulfilled') setDeliveryPending(deliveryResult.value.orders || [])
+      else { setDeliveryPending([]); errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败')) }
+
+      try { await loadActivationProjects(activeSession) } catch (e) { errors.push('激活项目：' + (e.message || '读取失败')) }
       try {
         const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
         setMaintenancePayments(maintenanceData.payments || [])
-      } catch (e) { setNotice('维护费列表暂不可用：' + (e.message || '')) }
-      try { await loadProjectFiles(activeSession) } catch (e) { setNotice('项目文件列表暂不可用：' + (e.message || '')) }
-      setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单、${(deliveryData.orders || []).length} 笔待交付订单；商家审核列表已单独同步。`)
+      } catch (e) { errors.push('维护费申请：' + (e.message || '读取失败')) }
+      try { await loadProjectFiles(activeSession) } catch (e) { errors.push('项目文件：' + (e.message || '读取失败')) }
+
+      if (errors.length) setNotice('管理界面已加载，部分数据暂不可用：' + errors.join('；'))
+      else setNotice('管理界面已加载：商家申请、订单、授权、维护费及项目文件均已同步。')
     } catch (error) {
-      setNotice(error.message || '读取订单失败。')
+      setNotice(error.message || '管理数据读取失败。')
       if (/管理员|登录|验证|expired|JWT/i.test(error.message || '')) {
         localStorage.removeItem('aerifvx_store_session')
         setSession(null)
