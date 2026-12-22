@@ -50,7 +50,7 @@ export default function MerchantPortal(){
  {merchant?.server_enabled && <>
  <div className="merchant-custom-product-form">
   <h4>发布自有商品</h4><p className="store-note">无需选择开发商目录，可发布你自己的商品或项目服务。审核期间也可提前配置；开发商审核通过后才会对外展示。</p>
-  <label className="store-label">商品分类 / 游戏名称</label><input className="store-input" value={customGame} onChange={e=>setCustomGame(e.target.value)} maxLength={80} placeholder="例如：自研工具 / 项目服务"/>
+  <label className="store-label">商品分类 <span>· 选填</span></label><input className="store-input" value={customGame} onChange={e=>setCustomGame(e.target.value)} maxLength={80} placeholder="选填，例如：自研工具 / 项目服务"/>
   <label className="store-label">商品名称</label><input className="store-input" value={customName} onChange={e=>setCustomName(e.target.value)} maxLength={80} placeholder="填写商品名称"/>
   <label className="store-label">商品说明</label><textarea className="store-input" value={customDescription} onChange={e=>setCustomDescription(e.target.value)} maxLength={500} placeholder="商品说明（选填）"/>
   <label className="store-label">服务时长 / 规格</label><input className="store-input" value={customDuration} onChange={e=>setCustomDuration(e.target.value)} maxLength={40}/>
