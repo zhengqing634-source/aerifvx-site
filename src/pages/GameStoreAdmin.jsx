@@ -205,7 +205,7 @@ export default function GameStoreAdmin() {
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantAuth = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: username.trim().toLowerCase() + '@merchant.aerifvx.com', password }) })
+        const merchantAuth = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password }) })
         const merchantData = await merchantAuth.json()
         if (!merchantAuth.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确。请使用商家平台已注册的账号密码。')
         localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
@@ -237,7 +237,7 @@ export default function GameStoreAdmin() {
         const merchantResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
           method: 'POST',
           headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: username.trim().toLowerCase() + '@merchant.aerifvx.com', password })
+          body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password })
         })
         const merchantData = await merchantResponse.json()
         if (!merchantResponse.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确，请使用已注册的商家账号密码。')
