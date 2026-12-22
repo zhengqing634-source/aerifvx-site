@@ -21,7 +21,7 @@ export default function StoreDownloads() {
   const [updatedAt, setUpdatedAt] = useState('')
 
   const refresh = useCallback(async () => {
-    const saved = (() => { try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null } })()
+    const saved = (() => { try { return JSON.parse(localStorage.getItem(merchantOrderKey) || 'null') } catch { return null } })()
     setOrder(saved)
     if (!saved?.id || !saved?.guest_token) {
       setFiles([])
@@ -68,9 +68,9 @@ export default function StoreDownloads() {
         <button className="btn btn--primary" type="button" onClick={refresh} disabled={loading}>{loading ? '正在同步…' : '刷新文件列表 ↻'}</button>
       </div>
 
-      {!order?.id ? <div className="store-download-empty"><span className="index-no">NO ORDER CREDENTIAL</span><h3>暂时没有可显示的订单</h3><p>{error || '请先在商城创建订单。订单凭证会安全保存在当前设备。'}</p><a className="btn btn--primary" href="#/game-store">返回游戏工具商城</a></div> : <>
+      {!order?.id ? <div className="store-download-empty"><span className="index-no">NO ORDER CREDENTIAL</span><h3>暂时没有可显示的订单</h3><p>{error || '请先在商城创建订单。订单凭证会安全保存在当前设备。'}</p><a className="btn btn--primary" href={slug ? "#/merchant/" + slug : "#/game-store"}>{slug ? "返回商家店铺" : "返回游戏工具商城"}</a></div> : <>
         <article className="store-download-order">
-          <div className="store-download-order-top"><div><span className="index-no">ORDER / {String(order.id).slice(0, 8).toUpperCase()}</span><h3>{order.selected_game || 'AeRifvX 项目'} · 文件权限</h3></div><span className={approved ? 'store-download-status is-approved' : 'store-download-status'}>{status}</span></div>
+          <div className="store-download-order-top"><div><span className="index-no">ORDER / {String(order.id).slice(0, 8).toUpperCase()}</span><h3>{order.selected_game || 'AeRifvX 项目'} · 文件权限</h3></div><span className={canDownload ? 'store-download-status is-approved' : 'store-download-status'}>{status}</span></div>
           <div className="store-download-meta"><div><small>订单编号</small><code>{order.id}</code></div><div><small>商品金额</small><strong>¥{((order.amount_cents || 0) / 100).toFixed(2)}</strong></div><div><small>联系邮箱</small><strong>{order.customer_email || order.email || '—'}</strong></div><div><small>付款审核</small><strong>{order.payment_review_status === 'approved' ? '已通过' : order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : '待提交'}</strong></div></div>
           {!canDownload && <p className="store-download-lock">{order.payment_status === 'cancelled' ? '该订单已取消，不能下载文件。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过且交付完成后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回店铺查看订单处理结果。' : approved && !merchantDeliveryReady ? (order.delivery_status === 'awaiting_integration' ? '付款已核实，中央授权适配仍在处理中，暂不开放下载。' : '付款已核实，商品授权模式仍待确认，暂不开放下载。') : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
         </article>
