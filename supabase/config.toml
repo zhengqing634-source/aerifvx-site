@@ -1,3 +1,7 @@
 [functions.merchant-build-bridge]
 # GitHub Actions presents a GitHub OIDC token; the function verifies its signature and claims itself.
 verify_jwt = false
+
+[functions.activation-gateway]
+# Public license validation is rate-limited and authenticated by per-request license checks.
+verify_jwt = false
