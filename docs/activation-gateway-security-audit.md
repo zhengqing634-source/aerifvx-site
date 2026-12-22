@@ -19,7 +19,7 @@
 - IP 来源优先使用 `cf-connecting-ip`，其次使用 `x-forwarded-for` 链末端。Supabase v5/v6 Edge Logs 已观察到 `cf_connecting_ip` 可用，`x_forwarded_for` 为空。
 - GitHub Actions 安全 HTTP smoke test 使用随机虚构密钥：商品授权与旧项目两条路径各自 10 次请求返回预期未命中/未配置响应，第 11 次返回 429 且 Retry-After 为 60；超 8 KB 请求返回 413。测试不触碰真实客户密钥或订单。
 - SQL 回归脚本 `supabase/tests/activation_gateway_rate_limits.sql` 现已覆盖每密钥/项目凭证 10 次阈值，以及每 IP 60 次阈值；两组测试均在事务中回滚，执行通过。真实 HTTP 的每 IP 60 次压力测试未执行，以避免共享 GitHub runner 出口 IP 带来误伤/假失败。
-- 最近一次确认通过的记录：[GitHub Actions run 51040171671](https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51040171671)。后续分支运行继续重复该检查。
+- 最近一次确认通过的记录：[GitHub Actions run 51043372487](https://github.com/zhengqing634-source/aerifvx-site/actions/runs/51043372487)。该运行覆盖商品授权与旧项目两条 HTTP 路径的每密钥限流阈值。
 
 ## Vault 授权密钥存储
 
