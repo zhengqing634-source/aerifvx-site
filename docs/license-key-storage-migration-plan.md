@@ -1,76 +1,51 @@
-# AeRifvX 授权密钥存储迁移评估
+# AeRifvX 授权密钥安全存储迁移记录
 
 更新时间：2026-12-22
 
-## 结论
+## 当前结论
 
-当前 `store_licenses.license_key` 仍以明文保存，并由唯一索引保证唯一性。公开授权网关和管理/订单界面都依赖明文匹配或展示。**本阶段不删除、不覆盖、不重置现有密钥，也不立即切换为仅哈希存储。**
+授权密钥已进入 Vault-backed 加密双读阶段。新签发记录不再将明文写入 `store_licenses.license_key`；数据库保存 HMAC-SHA-256 摘要和 AES-256 对称加密密文。历史记录已完成加密回填，但旧明文列暂时保留，等待线上接口回归后再清理。
 
-仅把明文改成 SHA-256 哈希会破坏现有交付体验：买家订单页需要显示密钥，管理员列表目前展示密钥，人工撤销流程也依赖列表行。单向哈希不能恢复密钥，因此必须先完成密钥交付界面和管理员操作的迁移。
+## 数据库实施
 
-## 当前数据库核查
+- Vault secret `aerifvx_license_key_encryption_v1`：独立随机生成的加密密钥。
+- Vault secret `aerifvx_license_key_hmac_v1`：独立随机生成的 HMAC pepper。
+- 两个 secret 只存于 Supabase Vault；密钥值没有输出到 SQL 结果、GitHub 或前端。
+- `store_licenses` 新增：
+  - `license_key_digest`：HMAC-SHA-256 查询摘要；
+  - `license_key_ciphertext`：pgcrypto PGP 对称加密密文；
+  - `license_key_version`：密钥版本号。
+- 历史记录回填完成；核验确认密文可还原为原密钥、摘要一致、摘要查询命中正确授权。
+- 新发卡 RPC `admin_confirm_store_order` 先生成随机密钥，写入密文和摘要，`license_key` 明文列写入 NULL；原始密钥只在经过管理员身份校验的签发响应中返回一次。
+- 已建立受限解密 RPC：`get_store_license_key`、`get_store_license_keys`；授权查询 RPC：`lookup_store_license`。
+- 所有密钥 RPC 均为 SECURITY DEFINER，search_path 固定；执行权限只授予 service_role，anon/authenticated 均无执行权限。
+- 新建 `store_license_key_access_audit`，记录管理员查看授权密钥的 license_id、管理员 user_id 和时间，不记录密钥值。表启用 RLS，客户端无权限。
 
-- `store_licenses` 当前 3 条记录。
-- 3 条密钥均非空，均符合当前大写十六进制 20–80 字符格式。
-- `license_key` 有唯一索引；`order_id` 也有唯一索引。
-- 表已启用 RLS。
-- 本次只读取数量、格式、索引和函数定义，没有读取或输出任何真实密钥值。
+## 已部署 Edge Functions
 
-## 已确认的读取/签发路径
+| Function | 版本 | 变更 |
+|---|---:|---|
+| activation-gateway | v6 | 授权验证改用 HMAC 摘要 RPC，不直接按明文列查询 |
+| store-admin | v19 | 授权列表默认不返回密钥；管理员点击“查看密钥”后才通过受限 RPC 解密，并写入审计表 |
+| merchant-storefront | v11 | 先校验订单 ID 与 guest token，再按已付款且已交付的订单解密密钥 |
+| create-store-order | v9 | 先校验订单 guest token，再按已付款订单解密密钥 |
 
-1. `public.admin_confirm_store_order(uuid, timestamptz)`
-   - 生成随机授权密钥并写入 `store_licenses.license_key`。
-   - 返回新密钥给管理员确认流程。
-2. `activation-gateway` v5
-   - `validate_product_license` 按 `license_key + product_id` 查询。
-   - 旧 `validate_project` 按 `license_key` 查询，并校验游戏。
-3. `store-admin` v17
-   - `list_licenses` 当前读取并返回明文密钥。
-   - `revoke_license` 按授权记录 ID 更新状态；不需要把密钥作为撤销条件。
-4. `merchant-storefront` v10
-   - 买家订单查询按 `order_id` 读取密钥，供订单交付展示。
-5. 前端
-   - `src/pages/GameStore.jsx` 展示当前订单的授权密钥。
-   - `src/pages/GameStoreAdmin.jsx` 展示管理员授权列表中的密钥，并在撤销前显示密钥。
-   - `src/pages/StoreDownloads.jsx` 未发现明文密钥引用。
+前端 `GameStoreAdmin.jsx` 已改为默认隐藏授权密钥；管理员查看后可隐藏，撤销授权只使用 license ID，不需要在确认对话框中暴露密钥。付款核验签发时仍会将新密钥一次性返回给已登录管理员，保持现有发卡流程。
 
-## 推荐迁移方案（分阶段、向后兼容）
+## 验证结果
 
-### 阶段 A：先补充加密存储能力，不切换读路径
+- 当前历史授权记录的密文、摘要和版本字段已全部回填。
+- SQL 核验：所有历史记录均通过密文解密、HMAC 摘要核对、摘要查询。
+- 使用虚构测试订单执行事务式回归：新签发明文列为 NULL；密文和摘要存在；单条解密、批量解密、HMAC 查询均匹配；测试订单和授权已清理。
+- RPC 权限检查：anon_execute=false、authenticated_execute=false、service_role_execute=true。
+- `supabase/tests/license_key_encryption.sql` 已加入仓库，作为重复回归测试脚本。
 
-- 先确认 Supabase Vault/密钥管理能力、数据库加密扩展和 Edge Function secrets 的可用性。
-- 选择服务端可用、不可从浏览器读取的加密密钥；不得把加密主密钥写入 Git、前端环境变量、SQL迁移文本或日志。
-- 新增 `license_key_digest`（HMAC-SHA-256，服务端 pepper）用于恒定格式的验证索引，并新增可逆密文列（例如 `license_key_ciphertext`），用于有权限的买家交付/管理员恢复显示。
-- 保留旧 `license_key`，直到所有读取方都迁移并完成回归验证。
-- 为新签发记录同时写入 digest 与密文；明文旧列只在兼容窗口内保留。不要把普通无 pepper SHA-256 当作完整保护。
+## 仍待完成的 cutover
 
-### 阶段 B：迁移所有读取方
+1. 运行最新 GitHub Actions，确认前端构建与安全检查通过。
+2. 使用受控测试订单完成真实 Edge Function HTTP 流程：管理员列表不返回密钥、查看密钥返回正确值并写审计、买家订单查询在付款交付后返回密钥、未付款订单不返回密钥。
+3. 对 activation-gateway 的新摘要查询路径做真实 HTTP 验证（虚构密钥只验证 404/429；真实有效/撤销状态需使用受控测试授权，不使用真实客户密钥）。
+4. 确认所有已部署函数和前端均不再直接依赖 `license_key` 明文列后，执行单独 cutover：将历史 `license_key` 置空，并移除 lookup RPC 对明文列的回退。
+5. 观察生产流量、确认无旧版代码调用，再考虑删除旧列和旧唯一索引；保留 digest 唯一索引和密文列。
 
-- `activation-gateway` 双读：优先用 HMAC digest 查询；对未迁移旧记录回退明文查询。限流指纹继续使用服务端 pepper，不记录原始密钥。
-- 买家订单交付接口只在经过订单所有权/访客令牌验证后解密并返回密钥。
-- 管理员列表默认掩码显示；仅管理员明确执行受审计的“查看密钥”动作时，服务端解密返回。
-- 撤销始终按授权记录 ID 操作，不把密钥暴露到确认对话框或日志。
-- 新签发 RPC 不再向无关调用方返回密钥；改由经过鉴权的交付流程返回。
-
-### 阶段 C：回填、验证、移除明文
-
-- 在服务端安全上下文内对旧记录逐条生成 digest 和密文；绝不将真实密钥打印到 SQL 结果、CI日志或聊天。
-- 对每条记录核对：digest 可匹配、密文可解密、买家交付可读取、管理员撤销仍可用。
-- 观察一个完整兼容窗口，确认没有旧客户端继续查询明文列。
-- 最后才移除明文列、唯一索引迁移到 digest，并更新所有函数、前端与文档。
-- 迁移前后均保留回滚方案；不得批量重签发用户密钥。
-
-## 本阶段未执行的事项
-
-- 未新增/修改数据库列。
-- 未回填或改写任何授权记录。
-- 未部署授权网关新版本。
-- 未更改买家订单交付、管理员列表或撤销逻辑。
-- 未读取真实授权密钥。
-
-## 进入实施前的阻断项
-
-1. 确认服务端密钥托管方案（Vault 或 Edge Function secret）及轮换策略。
-2. 先实现并测试受保护的买家密钥交付和管理员按需查看流程。
-3. 确认现有 RPC、Edge Function 与前端所有调用点均已完成双读兼容。
-4. 使用测试密钥完成签发、验证、查看、撤销、订单重读回归测试后，才可开始回填。
+不会批量重签发用户授权，不会重置现有密钥，也不会在未验证买家交付前清空历史明文。
