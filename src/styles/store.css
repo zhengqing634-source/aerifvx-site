@@ -1237,9 +1237,7 @@ body.light .store-create-order::after{
   .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
 }
 
-/* AeRifvX scan redesign: translucent white beam with a pure-white core
-   and feathered transparent edges. The beam sweeps across each card and reverses
-   smoothly at the ends instead of snapping back to its starting point. */
+/* AeRifvX scan beam: strictly neutral white only — no blue tint or color blend. */
 .store-plan.selected,
 .store-checkout{
   position:relative;
@@ -1259,17 +1257,17 @@ body.light .store-create-order::after{
   border-radius:50%;
   background:linear-gradient(180deg,
     rgba(255,255,255,0) 0%,
-    rgba(255,255,255,.025) 18%,
-    rgba(255,255,255,.10) 35%,
-    rgba(255,255,255,.34) 46%,
-    rgba(255,255,255,.92) 50%,
-    rgba(255,255,255,.34) 54%,
-    rgba(255,255,255,.10) 65%,
-    rgba(255,255,255,.025) 82%,
+    rgba(255,255,255,.035) 18%,
+    rgba(255,255,255,.14) 35%,
+    rgba(255,255,255,.42) 46%,
+    rgba(255,255,255,.98) 50%,
+    rgba(255,255,255,.42) 54%,
+    rgba(255,255,255,.14) 65%,
+    rgba(255,255,255,.035) 82%,
     rgba(255,255,255,0) 100%);
-  filter:blur(1.4px) drop-shadow(0 0 7px rgba(255,255,255,.34)) drop-shadow(0 0 18px rgba(255,255,255,.16));
-  opacity:.78;
-  mix-blend-mode:screen;
+  filter:blur(1.1px) drop-shadow(0 0 6px rgba(255,255,255,.38)) drop-shadow(0 0 15px rgba(255,255,255,.18));
+  opacity:.88;
+  mix-blend-mode:normal;
   transform:rotate(-18deg) translate3d(0,-115%,0);
   transform-origin:50% 50%;
   animation:storeWhiteBeamSweep 7.2s ease-in-out infinite alternate;
@@ -1281,24 +1279,24 @@ body.light .store-plan.selected::after,
 body.light .store-checkout::after{
   background:linear-gradient(180deg,
     rgba(255,255,255,0) 0%,
-    rgba(255,255,255,.035) 18%,
-    rgba(255,255,255,.14) 35%,
-    rgba(255,255,255,.48) 46%,
-    rgba(255,255,255,.98) 50%,
-    rgba(255,255,255,.48) 54%,
-    rgba(255,255,255,.14) 65%,
-    rgba(255,255,255,.035) 82%,
+    rgba(255,255,255,.025) 18%,
+    rgba(255,255,255,.10) 35%,
+    rgba(255,255,255,.34) 46%,
+    rgba(255,255,255,.96) 50%,
+    rgba(255,255,255,.34) 54%,
+    rgba(255,255,255,.10) 65%,
+    rgba(255,255,255,.025) 82%,
     rgba(255,255,255,0) 100%);
-  filter:blur(1.6px) drop-shadow(0 0 8px rgba(255,255,255,.42)) drop-shadow(0 0 20px rgba(255,255,255,.2));
-  opacity:.72;
+  filter:blur(1.3px) drop-shadow(0 0 6px rgba(255,255,255,.3)) drop-shadow(0 0 14px rgba(255,255,255,.12));
+  opacity:.78;
   mix-blend-mode:normal;
 }
 @keyframes storeWhiteBeamSweep{
-  0%{transform:rotate(-18deg) translate3d(0,-115%,0);opacity:.48}
-  50%{opacity:.86}
-  100%{transform:rotate(-18deg) translate3d(0,115%,0);opacity:.68}
+  0%{transform:rotate(-18deg) translate3d(0,-115%,0);opacity:.56}
+  50%{opacity:.92}
+  100%{transform:rotate(-18deg) translate3d(0,115%,0);opacity:.72}
 }
 @media(prefers-reduced-motion:reduce){
   .store-plan.selected::after,
-  .store-checkout::after{animation:none;opacity:.68;transform:rotate(-18deg) translate3d(0,0,0)}
+  .store-checkout::after{animation:none;opacity:.76;transform:rotate(-18deg) translate3d(0,0,0)}
 }
