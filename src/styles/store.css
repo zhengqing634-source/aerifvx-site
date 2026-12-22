@@ -383,7 +383,6 @@ body.light .store-quick-logout:hover{background:linear-gradient(120deg,rgba(220,
 .store-plan:hover .plan-price,.store-plan:focus-visible .plan-price{transform:translateY(-2px) scale(1.035);text-shadow:0 0 22px rgba(125,190,255,.24)}
 .store-filter-bar{background-size:220% 100%;animation:storeFilterGlow 12s ease-in-out infinite}
 @keyframes storeFilterGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-.store-checkout{position:relative;isolation:isolate;overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.16),0 0 0 1px rgba(125,190,255,.07)}
 @media(max-width:600px){.store-title-actions{width:100%}.store-title-actions .store-quick-logout{flex:1;min-height:38px;padding:.58rem .65rem;font-size:.67rem}}
 @media(hover:none),(pointer:coarse){.store-quick-logout:hover{transform:none;box-shadow:none}.store-quick-logout:active{transform:scale(.97)}}
 @media(prefers-reduced-motion:reduce){
@@ -419,53 +418,6 @@ body.light .merchant-link-address button{color:#174d7a}
 @media(max-width:520px){.merchant-link-modal{border-radius:22px;padding:1.35rem}.merchant-link-orbit{right:1.25rem;top:1.25rem;width:38px;height:38px}.merchant-link-address{align-items:stretch;flex-direction:column}.merchant-link-address button{width:100%}.merchant-link-actions{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.merchant-link-overlay,.merchant-link-modal,.merchant-link-orbit{animation:none}}
 
-
-/* AeRifvX visual refresh:
-   - no scanning beam on the large order configuration panel;
-   - translucent pearl-white panel with falling banknotes;
-   - selected product cards alone receive the animated ambient highlight. */
-.store-checkout{
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.16),transparent 48%),
-    linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.045) 54%,rgba(255,255,255,.085));
-  border:1px solid rgba(255,255,255,.24);
-  box-shadow:0 18px 48px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.18);
-}
-.store-checkout::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-  border-radius:inherit;
-  background:
-    radial-gradient(ellipse at 84% 18%,rgba(255,255,255,.11),transparent 34%),
-    linear-gradient(110deg,transparent 12%,rgba(255,255,255,.045) 48%,transparent 78%);
-  opacity:.9;
-}
-.store-checkout>.checkout-main,
-.store-checkout>.store-account{
-  position:relative;
-  z-index:2;
-}
-.store-checkout>.aerifvx-atmosphere{
-  z-index:1;
-}
-body.light .store-checkout{
-  background:
-    radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.82),transparent 48%),
-    linear-gradient(135deg,rgba(255,255,255,.78),rgba(248,251,255,.62) 54%,rgba(255,255,255,.72));
-  border-color:rgba(255,255,255,.78);
-  box-shadow:0 18px 48px rgba(44,70,100,.10),inset 0 1px 0 rgba(255,255,255,.92);
-}
-body.light .store-checkout::before{
-  background:
-    radial-gradient(ellipse at 84% 18%,rgba(255,255,255,.64),transparent 34%),
-    linear-gradient(110deg,transparent 12%,rgba(255,255,255,.22) 48%,transparent 78%);
-}
 
 /* Selected product cards: a slow, soft pearl halo and dimensional lift.
    No scan stripe; unselected cards stay completely still. */
@@ -534,18 +486,6 @@ body.light .store-grid button.store-plan.selected{
   animation:none!important;
   background:none!important;
   box-shadow:none!important;
-}
-.store-checkout{
-  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.045) 55%,rgba(255,255,255,.075))!important;
-  border-color:rgba(255,255,255,.19)!important;
-  box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.12)!important;
-  -webkit-backdrop-filter:blur(16px);
-  backdrop-filter:blur(16px);
-}
-body.light .store-checkout{
-  background:linear-gradient(145deg,rgba(231,234,238,.82),rgba(246,247,249,.72) 56%,rgba(224,228,233,.78))!important;
-  border-color:rgba(112,122,135,.2)!important;
-  box-shadow:0 18px 42px rgba(38,47,59,.10),inset 0 1px rgba(255,255,255,.9)!important;
 }
 .store-create-order,
 .store-reference-submit{
@@ -644,8 +584,6 @@ body.light .merchant-download-file{
   content:none!important;display:none!important;animation:none!important;
   background:none!important;box-shadow:none!important;filter:none!important;
 }
-.store-checkout{background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.045) 55%,rgba(255,255,255,.075))!important}
-body.light .store-checkout{background:linear-gradient(145deg,rgba(231,234,238,.82),rgba(246,247,249,.72) 56%,rgba(224,228,233,.78))!important}
 .store-create-order{background:linear-gradient(145deg,rgba(238,241,245,.16),rgba(210,216,224,.09) 55%,rgba(245,247,249,.13))!important}
 body.light .store-create-order{background:linear-gradient(145deg,rgba(237,239,242,.88),rgba(222,226,231,.72) 58%,rgba(246,247,249,.84))!important}
 .store-create-order-button{overflow:hidden;isolation:isolate}
@@ -886,23 +824,61 @@ body.light .store-grid button.store-plan.selected::after{
 }
 
 
-/* Order configuration panel: dedicated pearl-white sweep layer.
-   A real child element avoids collisions with older pseudo-element cleanup rules. */
-.store-checkout-sweep{
-  position:absolute;z-index:2;top:-62%;left:-58%;width:43%;height:224%;
-  border:0;border-radius:50%;pointer-events:none;opacity:0;
-  transform:translate3d(-35%,0,0) rotate(19deg);
-  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.035) 22%,rgba(255,255,255,.19) 48%,rgba(218,239,255,.34) 53%,rgba(255,255,255,.11) 72%,transparent 100%);
-  filter:blur(5px);mix-blend-mode:screen;
-  animation:storeSelectedPriceSweep 2.4s cubic-bezier(.42,0,.28,1) infinite;
-  will-change:transform,opacity;
+
+/* CONFIGURE ORDER — clean pearl sweep implementation.
+   Dedicated child layer; independent from the global scan-beam system. */
+.store-checkout{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
 }
-.store-checkout>.checkout-main,.store-checkout>.store-account{position:relative;z-index:3}
-.store-checkout>.aerifvx-atmosphere{z-index:1}
-body.light .store-checkout-sweep{
-  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.08) 22%,rgba(255,255,255,.48) 48%,rgba(215,235,255,.66) 53%,rgba(255,255,255,.28) 72%,transparent 100%);
-  mix-blend-mode:normal;filter:blur(6px);
+.store-checkout > .store-checkout-sweep{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  z-index:2!important;
+  width:auto!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:inherit;
+  pointer-events:none!important;
+  opacity:.92;
+  background-image:linear-gradient(112deg,transparent 0%,transparent 35%,rgba(255,255,255,.025) 40%,rgba(255,255,255,.12) 45%,rgba(255,255,255,.42) 50%,rgba(224,240,255,.24) 54%,rgba(255,255,255,.07) 59%,transparent 66%,transparent 100%)!important;
+  background-size:220% 100%!important;
+  background-position:100% 50%;
+  background-repeat:no-repeat;
+  animation:checkoutPearlSweep 2.4s linear infinite!important;
+  transform:none!important;
+  filter:none!important;
+  mix-blend-mode:screen;
+  will-change:background-position;
+}
+.store-checkout > .aerifvx-atmosphere{
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+}
+.store-checkout > .checkout-main,
+.store-checkout > .store-account{
+  position:relative;
+  z-index:3;
+}
+body.light .store-checkout > .store-checkout-sweep{
+  opacity:.78;
+  background-image:linear-gradient(112deg,transparent 0%,transparent 35%,rgba(255,255,255,.04) 40%,rgba(255,255,255,.22) 45%,rgba(255,255,255,.72) 50%,rgba(210,231,250,.42) 54%,rgba(255,255,255,.12) 59%,transparent 66%,transparent 100%)!important;
+  mix-blend-mode:normal;
+}
+@keyframes checkoutPearlSweep{
+  from{background-position:100% 50%}
+  to{background-position:0% 50%}
 }
 @media(prefers-reduced-motion:reduce){
-  .store-checkout-sweep{animation:none;opacity:.22;left:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);filter:blur(8px)}
+  .store-checkout > .store-checkout-sweep{
+    animation:none!important;
+    background-position:50% 50%;
+    opacity:.32;
+  }
 }
