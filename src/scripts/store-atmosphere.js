@@ -1,8 +1,5 @@
 const PRODUCT_CARD_SELECTOR = '.store-grid button.store-plan'
 const CHECKOUT_SELECTOR = '.store-checkout'
-const REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-
-if (!REDUCED_MOTION?.matches) {
   const random = (min, max) => min + Math.random() * (max - min)
   const leafKinds = ['maple', 'ginkgo', 'oak', 'willow', 'round']
   const noteKinds = ['jade', 'blue', 'rose', 'gold', 'mint']
@@ -58,6 +55,7 @@ if (!REDUCED_MOTION?.matches) {
   }
 
   decorate()
+  requestAnimationFrame(syncProductLeaves)
 
   function ensureStoreCosmos() {
     const section = document.querySelector('.store-cosmos-section')
@@ -102,10 +100,9 @@ if (!REDUCED_MOTION?.matches) {
       syncProductLeaves()
     })
   })
-  observer.observe(document.querySelector('.store-grid') || document.documentElement, {
+  observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: ['class']
   })
-}
