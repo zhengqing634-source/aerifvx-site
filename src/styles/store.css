@@ -258,3 +258,29 @@
 @media(prefers-reduced-motion:reduce){
  .store-v2-orbit,.store-v2-orbit:after,.store-v2-core,.store-v2-core:before,.store-v2-star{animation:none!important;will-change:auto}
 }
+
+
+/* Merchant storefront motion + title-adjacent admin access */
+.merchant-public{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 8% 0%,rgba(69,126,177,.18),transparent 34%),radial-gradient(ellipse at 96% 24%,rgba(93,163,187,.10),transparent 30%),var(--sv-bg)}
+.merchant-public:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.24;background-image:radial-gradient(rgba(204,225,246,.42) .65px,transparent .65px);background-size:26px 26px;mask-image:linear-gradient(180deg,#000,transparent 75%);animation:merchantStarDrift 28s linear infinite}
+.merchant-public-inner{position:relative;animation:merchantPageEnter .65s cubic-bezier(.2,.75,.25,1) both}
+.merchant-public-head{position:relative;overflow:hidden;animation:merchantHeaderEnter .75s ease-out both}
+.merchant-public-head:after{content:"";position:absolute;top:0;bottom:0;left:-45%;width:28%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(207,235,255,.10),transparent);transform:skewX(-18deg);animation:merchantHeaderSheen 8s ease-in-out infinite}
+.merchant-store-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+.merchant-store-title-row h1{margin:13px 0;font-size:clamp(30px,5vw,48px);line-height:1.18;letter-spacing:-.035em}
+.merchant-store-title-row .store-merchant-entry{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 15px;border:1px solid rgba(139,200,255,.38);border-radius:999px;background:linear-gradient(110deg,rgba(139,200,255,.16),rgba(156,232,238,.08));color:#d8efff;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.03em;box-shadow:0 0 22px rgba(104,172,221,.08);transition:transform .22s ease,border-color .22s ease,background .22s ease,box-shadow .22s ease}
+.merchant-store-title-row .store-merchant-entry:hover{transform:translateY(-2px);border-color:rgba(166,220,255,.75);background:rgba(139,200,255,.18);box-shadow:0 8px 24px rgba(75,147,202,.18)}
+.merchant-public-section,.merchant-public-checkout{animation:merchantSectionRise .65s ease both}
+.merchant-public-section{animation-delay:.08s}.merchant-public-checkout{animation-delay:.16s}
+.merchant-public-product{position:relative;overflow:hidden;transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease,background .24s ease}
+.merchant-public-product:after{content:"";position:absolute;inset:-120% auto -120% -45%;width:30%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(220,241,255,.12),transparent);pointer-events:none;transition:left .55s ease}
+.merchant-public-product:hover{transform:translateY(-4px);border-color:rgba(139,200,255,.48);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+.merchant-public-product:hover:after{left:125%}
+.merchant-public-product.selected{box-shadow:0 0 0 1px rgba(139,200,255,.14),0 10px 28px rgba(59,123,174,.12)}
+@keyframes merchantPageEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes merchantHeaderEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes merchantSectionRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes merchantHeaderSheen{0%,65%{left:-45%;opacity:0}72%{opacity:1}100%{left:130%;opacity:0}}
+@keyframes merchantStarDrift{from{background-position:0 0}to{background-position:52px 104px}}
+@media(max-width:620px){.merchant-store-title-row{gap:10px}.merchant-store-title-row h1{font-size:clamp(26px,7vw,38px);overflow-wrap:anywhere}.merchant-store-title-row .store-merchant-entry{min-height:34px;padding:7px 11px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.merchant-public:before,.merchant-public-inner,.merchant-public-head,.merchant-public-head:after,.merchant-public-section,.merchant-public-checkout{animation:none!important}.merchant-public-product,.merchant-store-title-row .store-merchant-entry{transition:none!important}.merchant-public-product:hover{transform:none}}
