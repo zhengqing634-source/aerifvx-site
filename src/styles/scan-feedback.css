@@ -1,13 +1,11 @@
 /* AeRifvX diagonal scan: one GPU-transformed beam; no text feedback. */
-.store-plan,
-.store-checkout {
+.store-plan {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-.store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere),
-.store-checkout > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
+.store-plan > :not(.aerifvx-scan-beam):not(.aerifvx-atmosphere) {
   position: relative;
   z-index: 1;
 }
@@ -69,29 +67,15 @@
   background-size: 100% 100% !important;
 }
 
-.store-checkout::after {
-  animation: none !important;
-  background-image: radial-gradient(ellipse at 8% 0%, rgba(100, 180, 255, .10), transparent 48%) !important;
-  background-size: 100% 100% !important;
-}
-
-body.light .store-plan.selected::after,
-body.light .store-checkout::after {
+body.light .store-plan.selected::after {
   background-image: radial-gradient(ellipse at 8% 0%, rgba(61, 143, 212, .08), transparent 48%) !important;
 }
 
 @media (hover: none), (pointer: coarse) {
-  .store-plan, .store-checkout { -webkit-tap-highlight-color: transparent; }
+  .store-plan { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .aerifvx-scan-beam { display: none !important; }
   .store-plan [data-scan-state],
-  .store-checkout [data-scan-state] {
-    background-image: none !important;
-    color: inherit !important;
-    -webkit-text-fill-color: currentColor !important;
-    transition: none !important;
-    animation: none !important;
-  }
 }
