@@ -5,3 +5,15 @@ verify_jwt = false
 [functions.activation-gateway]
 # Public license validation is rate-limited and authenticated by per-request license checks.
 verify_jwt = false
+
+[functions.store-admin]
+# The function verifies the Supabase user JWT and developer-admin identity itself.
+verify_jwt = true
+
+[functions.merchant-storefront]
+# Public storefront routes validate order guest tokens and enforce download gates.
+verify_jwt = false
+
+[functions.create-store-order]
+# Public order routes validate guest order tokens and server-side payment state.
+verify_jwt = false
