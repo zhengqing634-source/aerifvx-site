@@ -26,7 +26,7 @@
 - Supabase Vault 保存两个独立随机 secret：`aerifvx_license_key_encryption_v1` 和 `aerifvx_license_key_hmac_v1`。密钥值不进入 GitHub、前端或 SQL 输出。
 - `store_licenses` 存储 HMAC-SHA-256 摘要、AES-256 PGP 对称加密密文和版本号。
 - 历史授权已完成密文/摘要回填；数据库中的历史明文 `license_key` 值已通过 migration `20261222111140_license_key_plaintext_cutover` 清空。
-- 新签发授权写入密文与 HMAC 摘要，明文列写 NULL；原始密钥只在受管理员认证的签发响应中返回。
+- 新签发授权写入密文与 HMAC 摘要，明文列写 NULL；数据库 CHECK 约束进一步禁止任何后续写入明文；原始密钥只在受管理员认证的签发响应中返回。
 - `lookup_store_license`、`get_store_license_key`、`get_store_license_keys` 只使用摘要或密文，不再回退到明文列。
 - 三个密钥 RPC 的执行权限仅授予 `service_role`；anon/authenticated 无执行权限。
 - 买家订单查询只有在 guest token 校验成功后，且订单已付款/审核通过/交付完成时才调用解密 RPC。
