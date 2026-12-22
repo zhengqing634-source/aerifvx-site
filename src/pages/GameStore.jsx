@@ -159,6 +159,12 @@ export default function GameStore() {
     localStorage.removeItem(ORDER_STORAGE_KEY); setCurrentOrder(null); setMessage('本设备的订单查询凭证已清除。')
   }
 
+  function openOrderDownloads() {
+    setFilesOpen(true)
+    closePaymentModal()
+    window.setTimeout(() => { window.location.hash = '#/game-store-downloads' }, 560)
+  }
+
   function goToAccountDownloads() { window.location.hash = '#/game-store-downloads' }
   function quickLogout() {
     localStorage.removeItem('aerifvx_merchant_session')
