@@ -26,11 +26,11 @@
 | Function | 版本 | 变更 |
 |---|---:|---|
 | activation-gateway | v6 | 授权验证改用 HMAC 摘要 RPC，不直接按明文列查询 |
-| store-admin | v19 | 授权列表默认不返回密钥；管理员点击“查看密钥”后才通过受限 RPC 解密，并写入审计表 |
+| store-admin | v20 | 新试点前端发送 secure_keys=true 时列表不返回密钥；点击“查看密钥”后才通过受限 RPC 解密并写入审计表。旧生产前端暂时兼容原列表返回，待 Pages 更新后移除 |
 | merchant-storefront | v11 | 先校验订单 ID 与 guest token，再按已付款且已交付的订单解密密钥 |
 | create-store-order | v9 | 先校验订单 guest token，再按已付款订单解密密钥 |
 
-前端 `GameStoreAdmin.jsx` 已改为默认隐藏授权密钥；管理员查看后可隐藏，撤销授权只使用 license ID，不需要在确认对话框中暴露密钥。付款核验签发时仍会将新密钥一次性返回给已登录管理员，保持现有发卡流程。
+试点分支前端 `GameStoreAdmin.jsx` 已改为默认隐藏授权密钥；管理员查看后可隐藏，查看会写审计。旧生产前端尚未部署该交互，因此 API 暂时兼容旧列表返回；待 Pages 前端升级后关闭兼容。撤销授权只使用 license ID。付款核验签发时仍会将新密钥一次性返回给已登录管理员，保持现有发卡流程。
 
 ## 验证结果
 
