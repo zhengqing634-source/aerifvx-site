@@ -27,7 +27,7 @@ def safe_extract(archive: Path, destination: Path) -> Path:
             total = 0
             for info in infos:
                 name = info.filename
-                if not name or "\x00" in name or "\\" in name:
+                if not name or any(ord(ch) < 32 for ch in name) or "\x00" in name or "\\" in name:
                     fail("文件名包含非法字符")
                 path = PurePosixPath(name)
                 if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
