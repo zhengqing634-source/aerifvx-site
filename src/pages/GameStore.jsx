@@ -19,7 +19,8 @@ const PRODUCTS = [
   { id: 'pubg_month', game: '和平精英', name: '月卡', price: 65, duration: '30 天', expiryType: 'fixed', category: '射击竞技', accent: 'violet' },
   { id: 'zzz_season', game: '绝区零', name: '赛季卡', price: 5.5, duration: '本赛季结束', expiryType: 'season', category: '动作冒险', accent: 'rose' },
   { id: 'genshin_season', game: '原神', name: '赛季卡', price: 6.5, duration: '本赛季结束', expiryType: 'season', category: '开放世界', accent: 'gold' },
-  { id: 'yihuan_version', game: '异环', name: '版本卡', price: 5, duration: '本版本结束', expiryType: 'version', category: '开放世界', accent: 'mint' },
+  { id: 'yihuan_version', game: '异环', name: '版本卡', price: 12.5, duration: '本版本结束', expiryType: 'version', category: '开放世界', accent: 'mint' },
+  { id: 'yihuan_version_5', game: '异环', name: '版本卡', price: 5, duration: '本版本结束', expiryType: 'version', category: '开放世界', accent: 'mint' },
   { id: 'silvercity_version', game: '白银之城', name: '版本卡', price: 16, duration: '本版本结束', expiryType: 'version', category: '开放世界', accent: 'silver' }
 ]
 const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
