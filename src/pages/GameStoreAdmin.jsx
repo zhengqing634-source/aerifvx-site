@@ -428,6 +428,7 @@ export default function GameStoreAdmin() {
           <div className="store-account">
             <div className="auth-actions">
               <button className="btn btn--ghost" disabled={busy} onClick={() => loadOrders()}>刷新订单</button>
+              <button className="btn btn--primary store-go-download" type="button" onClick={() => document.getElementById('developer-project-downloads')?.scrollIntoView({behavior:'smooth',block:'start'})}>前往下载 ↓</button>
               <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
             </div>
 
@@ -527,7 +528,7 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无激活项目。创建后将在此处管理。</p>}
 
 
-            <h3 style={{ marginTop: '2rem' }}>开发商项目文件管理</h3>
+            <h3 id="developer-project-downloads" style={{ marginTop: '2rem', scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
             <p className="store-note">上传开发商项目安装包、补丁、资源和文档。文件使用私有存储；用户完成付款审核后才会获得限时下载入口。删除文件会同步撤销所有订单详情中的下载入口。</p>
             <div className="developer-file-form">
               <label className="store-label">关联商品</label>
