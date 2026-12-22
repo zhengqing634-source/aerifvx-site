@@ -118,13 +118,12 @@ Deno.serve(async (req: Request) => {
       const rateLimited = await enforceRateLimit(supabase, req, serviceKey, licenseKey + ":" + productId);
       if (rateLimited) return rateLimited;
 
-      const { data: license, error: licenseError } = await supabase
-        .from("store_licenses")
-        .select("id, game, product_id, status, starts_at, expires_at")
-        .eq("license_key", licenseKey)
-        .eq("product_id", productId)
-        .maybeSingle();
+      const { data: matchedLicenses, error: licenseError } = await supabase.rpc("lookup_store_license", {
+        p_license_key: licenseKey,
+        p_product_id: productId
+      });
       if (licenseError) throw licenseError;
+      const license = matchedLicenses?.[0] || null;
       if (!license) return json({ valid: false, code: "LICENSE_NOT_FOUND", message: "授权密钥不存在或不属于该商品" }, 404);
       const now = Date.now();
       if (license.status === "revoked") return json({ valid: false, code: "LICENSE_REVOKED", message: "授权已被撤销" }, 403);
@@ -150,12 +149,12 @@ Deno.serve(async (req: Request) => {
       return json({ valid: false, code: "PROJECT_NOT_CONFIGURED", message: "项目未启用或项目凭证无效" }, 403);
     }
 
-    const { data: license, error: licenseError } = await supabase
-      .from("store_licenses")
-      .select("id, game, product_id, status, starts_at, expires_at")
-      .eq("license_key", licenseKey)
-      .maybeSingle();
+    const { data: matchedLicenses, error: licenseError } = await supabase.rpc("lookup_store_license", {
+      p_license_key: licenseKey,
+      p_product_id: null
+    });
     if (licenseError) throw licenseError;
+    const license = matchedLicenses?.[0] || null;
     if (!license) return json({ valid: false, code: "LICENSE_NOT_FOUND", message: "授权密钥不存在" }, 404);
     if (license.game !== project.game) return json({ valid: false, code: "GAME_MISMATCH", message: "授权与项目不匹配" }, 403);
     if (license.status === "revoked") return json({ valid: false, code: "LICENSE_REVOKED", message: "授权已被撤销" }, 403);
