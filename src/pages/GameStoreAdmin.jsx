@@ -294,7 +294,7 @@ export default function GameStoreAdmin() {
 
       const tasks = await Promise.allSettled([
         callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
+        callAdmin({ action: 'list_licenses' }, activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession)
       ])
       const [orderResult, licenseResult, deliveryResult] = tasks
