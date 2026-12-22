@@ -313,6 +313,31 @@ jobs:
             exit 1
           fi
 
+          # Also exercise the legacy validate_project path with a fake project code/key.
+          PROJECT_CODE="ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          PROJECT_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          for attempt in $(seq 1 10); do
+            STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+              -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+              -H "x-project-key: $PROJECT_KEY" \
+              --data "$(jq -cn --arg key "$TEST_KEY" --arg project "$PROJECT_CODE" '{action:"validate_project",license_key:$key,project_code:$project}')")"
+            if [ "$STATUS" != "403" ] || [ "$(jq -r '.code // empty' "$BODY_FILE")" != "PROJECT_NOT_CONFIGURED" ]; then
+              echo "旧项目路径第 ${attempt} 次请求预期 403 PROJECT_NOT_CONFIGURED，实际 HTTP $STATUS"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+          done
+          STATUS="$(curl -sS --max-time 15 -D "$RUNNER_TEMP/legacy-headers.txt" -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            -H "x-project-key: $PROJECT_KEY" \
+            --data "$(jq -cn --arg key "$TEST_KEY" --arg project "$PROJECT_CODE" '{action:"validate_project",license_key:$key,project_code:$project}')")"
+          RETRY="$(grep -i '^retry-after:' "$RUNNER_TEMP/legacy-headers.txt" | tail -n1 | awk -F': *' '{gsub("\\r",""); print $2}')"
+          if [ "$STATUS" != "429" ] || [ "$(jq -r '.code // empty' "$BODY_FILE")" != "RATE_LIMITED" ] || [ "$RETRY" != "60" ]; then
+            echo "旧项目路径第 11 次请求预期 429 / Retry-After: 60，实际 HTTP $STATUS Retry-After=$RETRY"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+
           python3 - "$RUNNER_TEMP/oversize.json" <<'PY'
           import json, sys
           body = {"action":"validate_product_license","license_key":"A"*40,"product_id":"oversize-smoke","padding":"x"*9000}
@@ -326,4 +351,4 @@ jobs:
             cat "$BODY_FILE"
             exit 1
           fi
-          echo "实时 HTTP 自检通过：Cloudflare/Supabase 请求来源可识别；10 次虚构密钥请求均返回 404；第 11 次返回 429/Retry-After: 60；超 8 KB 请求返回 413。"
+          echo "实时 HTTP 自检通过：Cloudflare/Supabase 请求来源可识别；商品授权与旧项目两条路径均完成 10 次允许/未配置响应、第 11 次 429/Retry-After: 60；超 8 KB 请求返回 413。"
