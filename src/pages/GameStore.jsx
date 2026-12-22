@@ -224,7 +224,7 @@ export default function GameStore() {
       <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{CATEGORIES.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       <div className="store-v2-grid">
         {visibleProducts.map((item, index) => <button key={item.id} type="button" className={'store-v2-card accent-' + item.accent + (productId === item.id && !customSelected ? ' is-selected' : '')} aria-pressed={productId === item.id && !customSelected} onClick={() => { setCustomSelected(false); setProductId(item.id) }}>
-          <span className="store-v2-card-top"><small>{String(index + 1).padStart(2, '0')} / {item.game}</small>{item.popular && <em>POPULAR</em>}</span>
+          <span className="store-v2-leaf-field" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{left:`${(i*37)%95}%`,animationDelay:`-${(i*7)%13}s`,animationDuration:`${7+(i%7)}s`,'--leaf-hue':`${(i*47)%360}deg`,'--leaf-size':`${6+(i%4)*2}px`}} />)}</span><span className="store-v2-card-top"><small>{String(index + 1).padStart(2, '0')} / {item.game}</small>{item.popular && <em>POPULAR</em>}</span>
           <span className="store-v2-card-symbol" aria-hidden="true">{item.game === '三角洲' ? '△' : item.game === '和平精英' ? '◈' : item.game === '绝区零' ? '✳' : item.game === '原神' ? '✧' : item.game === '异环' ? '◎' : '◇'}</span>
           <strong className="store-v2-card-title">{item.game}<small>{item.name}授权</small></strong>
           <span className="store-v2-price"><b>¥{item.price.toFixed(2)}</b><small>/{item.duration}</small></span>
@@ -240,7 +240,7 @@ export default function GameStore() {
     <section className="store-v2-checkout-wrap">
       <div className="store-v2-checkout-head"><div><span className="store-v2-kicker">02 / ORDER CONFIGURATION</span><h2>配置订单</h2><p>确认商品、联系邮箱与付款方式后创建订单。</p></div><span className="store-v2-step">STEP <b>02</b> / 03</span></div>
       <div className={'store-v2-checkout' + (!customSelected ? ' has-selection' : '')}>
-        <div className="store-v2-checkout-main">
+        <span className="store-v2-money-field" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:`${(i*29)%96}%`,animationDelay:`-${(i*11)%15}s`,animationDuration:`${8+(i%6)}s`,'--bill-tilt':`${(i*19)%45-22}deg`}} />)}</span><div className="store-v2-checkout-main">
           <div className="store-v2-selected-line"><span className="store-v2-selected-icon">✓</span><div><small>当前选择</small><strong>{customSelected ? '专属定制服务' : product.game + ' · ' + product.name}</strong></div><b>{customSelected ? '咨询报价' : '¥' + product.price.toFixed(2)}</b></div>
           {!customSelected ? <>
             <div className="store-v2-summary-grid"><div><small>授权游戏</small><strong>{product.game}</strong></div><div><small>授权时长</small><strong>{product.duration}</strong></div><div><small>到期规则</small><strong>{product.expiryType === 'fixed' ? '购买后计时' : '按赛季 / 版本结束'}</strong></div></div>
@@ -267,7 +267,7 @@ export default function GameStore() {
 
     {showPaymentModal && currentOrder && createPortal(<div className={'store-v2-modal-backdrop' + (closingPaymentModal ? ' closing' : '')} role="presentation" onClick={closePaymentModal}>
       <section className="store-v2-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
-        <button type="button" className="store-v2-modal-close" onClick={closePaymentModal} aria-label="关闭付款窗口">×</button>
+        <button type="button" className={'store-v2-modal-close'+(closingPaymentModal?' is-closing':'')} onClick={event=>{event.stopPropagation();closePaymentModal()}} aria-label="关闭付款窗口"><span className="store-v2-close-x">×</span><span className="store-v2-close-plane" aria-hidden="true">✈</span><span className="store-v2-close-burst" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} />)}</span></button>
         <span className="store-v2-kicker">SECURE PAYMENT / ORDER</span><h2 id="store-payment-title">完成付款</h2><p>请使用{selectedMethod === 'wechat' ? '微信' : '支付宝'}扫描收款码，付款前核对金额与收款方。</p>
         <div className="store-v2-payment-amount">¥{orderAmount}</div>{QR[selectedMethod] ? <div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div> : <div className="store-v2-qr-unavailable" role="status"><strong>微信收款码暂不可用</strong><span>当前未配置真实收款码。为避免误付款，已停止展示旧示意图。</span></div>}
         <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button>
