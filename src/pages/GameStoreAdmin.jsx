@@ -23,6 +23,7 @@ export default function GameStoreAdmin() {
   const [deliveryPending, setDeliveryPending] = useState([])
   const [merchants, setMerchants] = useState([])
   const [licenses, setLicenses] = useState([])
+  const [revealedLicenseKeys, setRevealedLicenseKeys] = useState({})
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [expiryDates, setExpiryDates] = useState({})
@@ -378,8 +379,23 @@ export default function GameStoreAdmin() {
     }
   }
 
+  async function revealLicenseKey(license) {
+    if (revealedLicenseKeys[license.id]) {
+      setRevealedLicenseKeys(items => { const next = { ...items }; delete next[license.id]; return next })
+      return
+    }
+    setBusy(true); setNotice('')
+    try {
+      const data = await callAdmin({ action: 'reveal_license_key', license_id: license.id })
+      setRevealedLicenseKeys(items => ({ ...items, [license.id]: data.license_key }))
+      setNotice('已记录本次授权密钥查看操作。')
+    } catch (error) {
+      setNotice(error.message || '读取授权密钥失败。')
+    } finally { setBusy(false) }
+  }
+
   async function revokeLicense(license) {
-    if (!window.confirm(`确定吊销 ${license.license_key} 吗？吊销后该授权将无法继续使用。`)) return
+    if (!window.confirm('确定吊销这条授权记录吗？吊销后该授权将无法继续使用。')) return
     setBusy(true)
     setNotice('')
     try {
@@ -398,6 +414,7 @@ export default function GameStoreAdmin() {
     setSession(null)
     setOrders([])
     setLicenses([])
+    setRevealedLicenseKeys({})
     setPassword('')
     setNotice('已退出管理员账户。')
   }
@@ -628,9 +645,14 @@ export default function GameStoreAdmin() {
               <article key={license.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.4rem' }}>
                 <strong>{license.game} · {license.status}</strong>
                 <small>客户：{license.customer_email}</small>
-                <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
+                {revealedLicenseKeys[license.id]
+                  ? <code style={{ overflowWrap: 'anywhere' }}>{revealedLicenseKeys[license.id]}</code>
+                  : <small>授权密钥默认隐藏，查看操作会记录审计。</small>}
                 <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
-                {license.status === 'active' && <button className="btn btn--ghost" disabled={busy} onClick={() => revokeLicense(license)}>吊销授权</button>}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem' }}>
+                  <button className="btn btn--ghost" disabled={busy} onClick={() => revealLicenseKey(license)}>{revealedLicenseKeys[license.id] ? '隐藏密钥' : '查看密钥'}</button>
+                  {license.status === 'active' && <button className="btn btn--ghost" disabled={busy} onClick={() => revokeLicense(license)}>吊销授权</button>}
+                </div>
               </article>
             )) : <p className="muted">暂无授权记录。</p>}
           </div>
