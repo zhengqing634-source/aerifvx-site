@@ -5,17 +5,18 @@ on:
     branches: ['worker/merchant-source-build']
   workflow_dispatch:
     inputs:
-      source_archive:
-        description: "仓库中 incoming-merchant-source/ 下的源码 ZIP 相对路径"
+      task_id:
+        description: "Supabase 商家隔离构建任务 UUID（不可填写源码文件或源码内容）"
         required: true
         type: string
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
-  group: merchant-source-build-pilot
-  cancel-in-progress: true
+  group: merchant-source-build-${{ inputs.task_id || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   validator-tests:
@@ -40,63 +41,117 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate input path
+      - name: Validate task identifier
         id: input
         env:
-          ARCHIVE_INPUT: ${{ inputs.source_archive }}
+          TASK_ID: ${{ inputs.task_id }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, re
-          raw = os.environ["ARCHIVE_INPUT"]
-          p = pathlib.PurePosixPath(raw)
-          if not re.fullmatch(r"incoming-merchant-source/[A-Za-z0-9._/-]+\.zip", raw, re.I) or p.is_absolute() or ".." in p.parts:
-              raise SystemExit("只允许 incoming-merchant-source/ 下使用安全文件名 ZIP")
+          import os, re
+          task = os.environ["TASK_ID"]
+          if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", task):
+              raise SystemExit("task_id 必须是 Supabase 生成的 UUID")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"archive={raw}\n")
+              f.write(f"task_id={task}\n")
           PY
 
-      - name: Prepare and validate source archive
+      - name: Claim private source task using GitHub OIDC
+        id: claim
+        env:
+          TASK_ID: ${{ steps.input.outputs.task_id }}
+          OIDC_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
         run: |
-          python3 scripts/merchant_source_build.py "${{ steps.input.outputs.archive }}" "${{ runner.temp }}/merchant-source"
+          set -euo pipefail
+          AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
+          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $OIDC_REQUEST_TOKEN" "${OIDC_REQUEST_URL}&audience=$AUDIENCE")"
+          OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
+          RESPONSE="$(curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" \
+            --data "$(jq -cn --arg id "$TASK_ID" '{action:"claim",task_id:$id}')")"
+          SOURCE_URL="$(printf '%s' "$RESPONSE" | jq -er '.source_url')"
+          SOURCE_NAME="$(printf '%s' "$RESPONSE" | jq -er '.source_file_name')"
+          echo "::add-mask::$SOURCE_URL"
+          echo "source_url=$SOURCE_URL" >> "$GITHUB_OUTPUT"
+          echo "source_file_name=$SOURCE_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Download private source directly to ephemeral runner
+        id: source
+        env:
+          SOURCE_URL: ${{ steps.claim.outputs.source_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${{ runner.temp }}/merchant-source-download"
+          curl -fL --retry 2 --max-time 120 "$SOURCE_URL" -o "${{ runner.temp }}/merchant-source-download/source.zip"
+          test -s "${{ runner.temp }}/merchant-source-download/source.zip"
+          echo "archive=${{ runner.temp }}/merchant-source-download/source.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Run strict ZIP intake and project validation
+        id: prepare
+        run: |
+          python3 scripts/merchant_source_build.py "${{ steps.source.outputs.archive }}" "${{ runner.temp }}/merchant-source"
           PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Install locked dependencies without lifecycle scripts
-        run: |
-          cd "$PROJECT_DIR"
-          npm ci --ignore-scripts --no-audit --no-fund
-
-      - name: Build inside network-isolated container
+      - name: Install locked dependencies inside a restricted container
         run: |
           docker pull node:20-bookworm-slim
           sudo chown -R 10001:10001 "$PROJECT_DIR"
           chmod -R u+rwX "$PROJECT_DIR"
-          mkdir -p "${{ runner.temp }}/merchant-build-output"
-          chmod 0777 "${{ runner.temp }}/merchant-build-output"
+          docker run --rm --network bridge --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user 10001:10001 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+            -v "$PROJECT_DIR:/workspace:rw" -w /workspace \
+            -e HOME=/tmp -e npm_config_cache=/tmp/.npm -e CI=true \
+            node:20-bookworm-slim npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build without network access
+        id: build
+        run: |
           docker run --rm --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges \
             --pids-limit 128 --memory 2g --cpus 2 --user 10001:10001 \
             --tmpfs /tmp:rw,nosuid,nodev,size=512m \
-            -v "$PROJECT_DIR:/workspace:rw" \
-            -w /workspace \
+            -v "$PROJECT_DIR:/workspace:rw" -w /workspace \
             -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
             -e CI=true -e NODE_ENV=production \
             node:20-bookworm-slim npm run build
 
-      - name: Verify build output
+      - name: Verify output and calculate digest
+        id: verify
         run: |
+          set -euo pipefail
           test -d "$PROJECT_DIR/dist"
           test -n "$(find "$PROJECT_DIR/dist" -type f -print -quit)"
-          mkdir -p "${{ runner.temp }}/merchant-build-output"
-          cp -a "$PROJECT_DIR/dist/." "${{ runner.temp }}/merchant-build-output/"
-          echo "Build succeeded in isolated, network-disabled container."
-          echo "This artifact is quarantined and is NOT published to any storefront."
+          DIGEST="$(find "$PROJECT_DIR/dist" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          SIZE="$(du -sb "$PROJECT_DIR/dist" | cut -f1)"
+          test "$SIZE" -le 209715200
+          echo "artifact_sha256=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "artifact_size_bytes=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "Node.js build succeeded. Output digest: $DIGEST; size: $SIZE bytes."
+          echo "Output remains ephemeral on this runner and is not published or persisted."
 
-      - name: Upload quarantined build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: merchant-node-build-quarantine
-          path: ${{ runner.temp }}/merchant-build-output
-          retention-days: 1
-          if-no-files-found: error
+      - name: Record build result using GitHub OIDC
+        if: always() && steps.claim.outcome == 'success'
+        env:
+          TASK_ID: ${{ steps.input.outputs.task_id }}
+          BUILD_OUTCOME: ${{ steps.verify.outcome }}
+          ARTIFACT_SHA: ${{ steps.verify.outputs.artifact_sha256 }}
+          ARTIFACT_SIZE: ${{ steps.verify.outputs.artifact_size_bytes }}
+          OIDC_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
+          OIDC_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
+          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $OIDC_REQUEST_TOKEN" "${OIDC_REQUEST_URL}&audience=$AUDIENCE")"
+          OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
+          if [ "$BUILD_OUTCOME" = "success" ]; then
+            BODY="$(jq -cn --arg id "$TASK_ID" --arg sha "$ARTIFACT_SHA" --argjson size "$ARTIFACT_SIZE" '{action:"complete",task_id:$id,result:"succeeded_quarantined",artifact_sha256:$sha,artifact_size_bytes:$size,summary:"Node.js build verified in a network-disabled container; output was not persisted or published."}')"
+          else
+            BODY="$(jq -cn --arg id "$TASK_ID" '{action:"complete",task_id:$id,result:"failed",error_code:"BUILD_OR_VALIDATION_FAILED",summary:"Isolated Node.js build did not complete; original private source remains unchanged."}')"
+          fi
+          curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY"
+
