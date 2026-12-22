@@ -284,6 +284,7 @@ export default function GameStore() {
         </button>
       </div>
       <div className={`store-checkout${customSelected ? '' : ' has-selection'}`}>
+        <div className="store-checkout-sweep" aria-hidden="true" />
         <div className="checkout-main">
           <span className="index-no">— CONFIGURE ORDER</span><h2 className="display-s">配置订单</h2>
           <label className="store-label">授权游戏</label>
