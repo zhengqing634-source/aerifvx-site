@@ -1,0 +1,356 @@
+name: Merchant source isolated build pilot
+
+on:
+  push:
+    branches: ['worker/merchant-source-build']
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "Supabase 商家隔离构建任务 UUID（不可填写源码文件或源码内容）"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # Serialize push-triggered smoke tests on the branch to avoid shared-runner IP
+  # rate-limit buckets colliding. Manual build tasks serialize by task UUID.
+  group: ${{ github.event_name == 'workflow_dispatch' && format('merchant-build-{0}', inputs.task_id) || format('merchant-ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  validator-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run ZIP safety regression tests
+        run: python3 scripts/test_merchant_source_build.py
+      - name: Run AeRifvX license SDK tests
+        run: node --test packages/aerifvx-license-sdk/test/*.test.js
+
+  frontend-build-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install website dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build website (no deployment)
+        run: npm run build
+
+  clamav-validator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install ClamAV and update signatures
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y clamav clamav-freshclam
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam --stdout
+      - name: Verify scanner detects the harmless EICAR test signature
+        run: |
+          set -euo pipefail
+          TEST_FILE="$RUNNER_TEMP/eicar.com"
+          printf '%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$TEST_FILE"
+          set +e
+          clamscan --infected --no-summary "$TEST_FILE"
+          RESULT=$?
+          set -e
+          rm -f "$TEST_FILE"
+          if [ "$RESULT" -ne 1 ]; then
+            echo "ClamAV 自检失败：未按预期识别 EICAR 测试签名（exit=$RESULT）"
+            exit 1
+          fi
+          echo "ClamAV 特征库已更新，EICAR 检测自检通过。"
+
+  claim-private-source:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [validator-tests, frontend-build-check, clamav-validator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    outputs:
+      source_url_b64: ${{ steps.claim.outputs.source_url_b64 }}
+      artifact_upload_url_b64: ${{ steps.claim.outputs.artifact_upload_url_b64 }}
+      artifact_storage_path: ${{ steps.claim.outputs.artifact_storage_path }}
+      task_id: ${{ steps.claim.outputs.task_id }}
+    steps:
+      - name: Validate task identifier
+        id: input
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          task = os.environ["TASK_ID"]
+          if not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", task):
+              raise SystemExit("task_id 必须是 Supabase 生成的 UUID")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"task_id={task}\n")
+          PY
+
+      - name: Claim private source task using GitHub OIDC
+        id: claim
+        env:
+          TASK_ID: ${{ steps.input.outputs.task_id }}
+        run: |
+          set -euo pipefail
+          AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
+          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$AUDIENCE")"
+          OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
+          RESPONSE="$(curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" \
+            --data "$(jq -cn --arg id "$TASK_ID" '{action:"claim",task_id:$id}')")"
+          SOURCE_URL="$(printf '%s' "$RESPONSE" | jq -er '.source_url')"
+          UPLOAD_URL="$(printf '%s' "$RESPONSE" | jq -er '.artifact_upload_url')"
+          ARTIFACT_PATH="$(printf '%s' "$RESPONSE" | jq -er '.artifact_storage_path')"
+          printf 'source_url_b64=%s\n' "$(printf '%s' "$SOURCE_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          printf 'artifact_upload_url_b64=%s\n' "$(printf '%s' "$UPLOAD_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "artifact_storage_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
+          echo "task_id=$TASK_ID" >> "$GITHUB_OUTPUT"
+
+  build-private-source:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [validator-tests, frontend-build-check, clamav-validator, claim-private-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      artifact_sha256: ${{ steps.verify.outputs.artifact_sha256 }}
+      artifact_size_bytes: ${{ steps.verify.outputs.artifact_size_bytes }}
+      artifact_storage_path: ${{ needs.claim-private-source.outputs.artifact_storage_path }}
+    steps:
+      - name: Checkout build validator
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download private source directly to ephemeral runner
+        env:
+          SOURCE_URL_B64: ${{ needs.claim-private-source.outputs.source_url_b64 }}
+        run: |
+          set -euo pipefail
+          SOURCE_URL="$(printf '%s' "$SOURCE_URL_B64" | base64 -d)"
+          mkdir -p "${{ runner.temp }}/merchant-source-download"
+          curl -fL --retry 2 --max-time 120 "$SOURCE_URL" -o "${{ runner.temp }}/merchant-source-download/source.zip"
+          test -s "${{ runner.temp }}/merchant-source-download/source.zip"
+
+      - name: Run strict ZIP intake and project validation
+        run: |
+          python3 scripts/merchant_source_build.py "${{ runner.temp }}/merchant-source-download/source.zip" "${{ runner.temp }}/merchant-source"
+          PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies inside a restricted container
+        run: |
+          docker pull node:20-bookworm-slim
+          sudo chown -R 10001:10001 "$PROJECT_DIR"
+          chmod -R u+rwX "$PROJECT_DIR"
+          docker run --rm --network bridge --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user 10001:10001 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+            -v "$PROJECT_DIR:/workspace:rw" -w /workspace \
+            -e HOME=/tmp -e npm_config_cache=/tmp/.npm -e CI=true \
+            node:20-bookworm-slim npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build without network access
+        id: build
+        run: |
+          docker run --rm --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user 10001:10001 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=512m \
+            -v "$PROJECT_DIR:/workspace:rw" -w /workspace \
+            -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
+            -e CI=true -e NODE_ENV=production \
+            node:20-bookworm-slim npm run build
+
+      - name: Scan build output with current ClamAV signatures
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y clamav clamav-freshclam
+          sudo freshclam --stdout
+          clamscan --recursive --infected --no-summary --max-filesize=50M --max-scansize=200M "$PROJECT_DIR/dist"
+
+      - name: Verify and package quarantined build output
+        id: verify
+        env:
+          ARTIFACT_UPLOAD_URL_B64: ${{ needs.claim-private-source.outputs.artifact_upload_url_b64 }}
+        run: |
+          set -euo pipefail
+          test -d "$PROJECT_DIR/dist"
+          python3 - "$PROJECT_DIR/dist" <<'PY'
+          import os, stat, sys
+          root = sys.argv[1]
+          total = 0
+          count = 0
+          for base, dirs, files in os.walk(root, followlinks=False):
+              for name in list(dirs):
+                  p = os.path.join(base, name)
+                  if stat.S_ISLNK(os.lstat(p).st_mode):
+                      raise SystemExit("拒绝构建输出中的符号链接")
+              for name in files:
+                  p = os.path.join(base, name)
+                  st = os.lstat(p)
+                  if not stat.S_ISREG(st.st_mode):
+                      raise SystemExit("拒绝构建输出中的非普通文件")
+                  count += 1
+                  total += st.st_size
+                  if count > 10000 or total > 180 * 1024 * 1024:
+                      raise SystemExit("构建输出文件数或解压体积超限")
+          if count < 1:
+              raise SystemExit("dist 目录为空")
+          PY
+          ARTIFACT="${{ runner.temp }}/merchant-build-output.tar.gz"
+          tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner -czf "$ARTIFACT" -C "$PROJECT_DIR" dist
+          SIZE="$(stat -c%s "$ARTIFACT")"
+          test "$SIZE" -le 200000000
+          DIGEST="$(sha256sum "$ARTIFACT" | cut -d' ' -f1)"
+          UPLOAD_URL="$(printf '%s' "$ARTIFACT_UPLOAD_URL_B64" | base64 -d)"
+          curl -fsS --max-time 600 -X PUT "$UPLOAD_URL" -H "Content-Type: application/gzip" --data-binary "@$ARTIFACT" -o /dev/null
+          echo "artifact_sha256=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "artifact_size_bytes=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "隔离构建产物已上传到 Supabase 私有隔离存储；摘要：$DIGEST；大小：$SIZE bytes。"
+
+  report-build-result:
+    if: always() && needs.claim-private-source.result == 'success'
+    needs: [claim-private-source, build-private-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Record build result using GitHub OIDC
+        env:
+          TASK_ID: ${{ needs.claim-private-source.outputs.task_id }}
+          BUILD_OUTCOME: ${{ needs.build-private-source.result }}
+          ARTIFACT_SHA: ${{ needs.build-private-source.outputs.artifact_sha256 }}
+          ARTIFACT_SIZE: ${{ needs.build-private-source.outputs.artifact_size_bytes }}
+          ARTIFACT_PATH: ${{ needs.build-private-source.outputs.artifact_storage_path }}
+        run: |
+          set -euo pipefail
+          AUDIENCE="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge"
+          OIDC_JSON="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$AUDIENCE")"
+          OIDC_TOKEN="$(printf '%s' "$OIDC_JSON" | jq -er '.value')"
+          if [ "$BUILD_OUTCOME" = "success" ]; then
+            BODY="$(jq -cn --arg id "$TASK_ID" --arg sha "$ARTIFACT_SHA" --argjson size "$ARTIFACT_SIZE" '{action:"complete",task_id:$id,result:"succeeded_quarantined",artifact_sha256:$sha,artifact_size_bytes:$size,artifact_storage_path:env.ARTIFACT_PATH,summary:"Node.js build verified in a network-disabled container and uploaded to private quarantine storage; not published or authorized."}')"
+          else
+            BODY="$(jq -cn --arg id "$TASK_ID" '{action:"complete",task_id:$id,result:"failed",error_code:"BUILD_OR_VALIDATION_FAILED",summary:"Isolated Node.js build did not complete; original private source remains unchanged."}')"
+          fi
+          curl -fsS -X POST "https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/merchant-build-bridge" \
+            -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: application/json" --data "$BODY"
+
+
+  activation-gateway-http-smoke:
+    # Safe live HTTP checks use a random fake credential that cannot match a real license.
+    # This verifies the public gateway, proxy IP availability, body-size rejection,
+    # per-key rate limiting and Retry-After without changing any real license/order.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify live gateway body limit and rate limiting
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENDPOINT="https://pgcveuohlpvygipzbqio.supabase.co/functions/v1/activation-gateway"
+          TEST_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(20).upper())')"
+          PRODUCT_ID="ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          BODY_FILE="$RUNNER_TEMP/gateway-response.json"
+          STATUS=""
+          # The rate-limit buckets are minute-aligned; start just after a UTC minute boundary
+          # so all 11 probes are guaranteed to hit the same server-side window.
+          UTC_SECOND="$(date -u +%S)"
+          WAIT_SECONDS=$((60 - 10#$UTC_SECOND + 2))
+          sleep "$WAIT_SECONDS"
+          for attempt in $(seq 1 10); do
+            STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+              -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+              --data "$(jq -cn --arg key "$TEST_KEY" --arg product "$PRODUCT_ID" '{action:"validate_product_license",license_key:$key,product_id:$product}')")"
+            if [ "$STATUS" != "404" ]; then
+              echo "第 ${attempt} 次测试预期返回 404 LICENSE_NOT_FOUND，实际 HTTP $STATUS"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+            CODE="$(jq -r '.code // empty' "$BODY_FILE")"
+            if [ "$CODE" != "LICENSE_NOT_FOUND" ]; then
+              echo "响应码不符合预期：$CODE"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+          done
+
+          STATUS="$(curl -sS --max-time 15 -D "$RUNNER_TEMP/gateway-headers.txt" -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            --data "$(jq -cn --arg key "$TEST_KEY" --arg product "$PRODUCT_ID" '{action:"validate_product_license",license_key:$key,product_id:$product}')")"
+          if [ "$STATUS" != "429" ]; then
+            echo "第 11 次同密钥请求预期返回 HTTP 429，实际为 $STATUS"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+          CODE="$(jq -r '.code // empty' "$BODY_FILE")"
+          RETRY="$(grep -i '^retry-after:' "$RUNNER_TEMP/gateway-headers.txt" | tail -n1 | awk -F': *' '{gsub("\\r",""); print $2}')"
+          if [ "$CODE" != "RATE_LIMITED" ] || [ "$RETRY" != "60" ]; then
+            echo "限流响应内容不符合预期：code=$CODE Retry-After=$RETRY"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+
+          # Also exercise the legacy validate_project path with a fake project code/key.
+          PROJECT_CODE="ci-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          PROJECT_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          for attempt in $(seq 1 10); do
+            STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+              -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+              -H "x-project-key: $PROJECT_KEY" \
+              --data "$(jq -cn --arg key "$TEST_KEY" --arg project "$PROJECT_CODE" '{action:"validate_project",license_key:$key,project_code:$project}')")"
+            if [ "$STATUS" != "403" ] || [ "$(jq -r '.code // empty' "$BODY_FILE")" != "PROJECT_NOT_CONFIGURED" ]; then
+              echo "旧项目路径第 ${attempt} 次请求预期 403 PROJECT_NOT_CONFIGURED，实际 HTTP $STATUS"
+              cat "$BODY_FILE"
+              exit 1
+            fi
+          done
+          STATUS="$(curl -sS --max-time 15 -D "$RUNNER_TEMP/legacy-headers.txt" -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            -H "x-project-key: $PROJECT_KEY" \
+            --data "$(jq -cn --arg key "$TEST_KEY" --arg project "$PROJECT_CODE" '{action:"validate_project",license_key:$key,project_code:$project}')")"
+          RETRY="$(grep -i '^retry-after:' "$RUNNER_TEMP/legacy-headers.txt" | tail -n1 | awk -F': *' '{gsub("\\r",""); print $2}')"
+          if [ "$STATUS" != "429" ] || [ "$(jq -r '.code // empty' "$BODY_FILE")" != "RATE_LIMITED" ] || [ "$RETRY" != "60" ]; then
+            echo "旧项目路径第 11 次请求预期 429 / Retry-After: 60，实际 HTTP $STATUS Retry-After=$RETRY"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+
+          python3 - "$RUNNER_TEMP/oversize.json" <<'PY'
+          import json, sys
+          body = {"action":"validate_product_license","license_key":"A"*40,"product_id":"oversize-smoke","padding":"x"*9000}
+          with open(sys.argv[1],"w") as f: json.dump(body,f,separators=(",",":"))
+          PY
+          STATUS="$(curl -sS --max-time 15 -o "$BODY_FILE" -w '%{http_code}' \
+            -X POST "$ENDPOINT" -H 'Content-Type: application/json' \
+            --data-binary "@$RUNNER_TEMP/oversize.json")"
+          if [ "$STATUS" != "413" ]; then
+            echo "超过 8 KB 请求体预期返回 HTTP 413，实际为 $STATUS"
+            cat "$BODY_FILE"
+            exit 1
+          fi
+          echo "实时 HTTP 自检通过：Cloudflare/Supabase 请求来源可识别；商品授权与旧项目两条路径均完成 10 次允许/未配置响应、第 11 次 429/Retry-After: 60；超 8 KB 请求返回 413。"
