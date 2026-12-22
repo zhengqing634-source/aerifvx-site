@@ -46,6 +46,7 @@ const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
 const MerchantPortal = lazyWithRetry(() => import('./pages/MerchantPortal'))
 const StoreDownloads = lazyWithRetry(() => import('./pages/StoreDownloads'))
 const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
+const MerchantAdminLogin = lazyWithRetry(() => import('./pages/MerchantAdminLogin'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
 const ServiceDetail = lazyWithRetry(() => import('./pages/ServiceDetail'))
@@ -91,6 +92,7 @@ function RouteShell() {
           <Route path="/game-store" element={<GameStore />} />
           <Route path="/game-store-downloads" element={<StoreDownloads />} />
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
+          <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
           <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
           <Route path="/web4" element={<Web4 />} />
@@ -118,7 +120,7 @@ function AppChrome() {
     window.addEventListener('aerifvx-merchant-session', sync)
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
   }, [])
-  const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname.startsWith('/merchant/')
+  const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/merchant/')
   const isolatedMode = location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
