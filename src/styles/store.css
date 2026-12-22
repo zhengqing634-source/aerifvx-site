@@ -1237,9 +1237,9 @@ body.light .store-create-order::after{
   .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
 }
 
-/* AeRifvX scan redesign: volumetric white light field.
-   Replaces all former stripe/beam implementations with a soft spatial glow.
-   A full 360-degree orbit returns to the same visual phase without a hard reset. */
+/* AeRifvX scan redesign: translucent white beam with a pure-white core
+   and feathered transparent edges. The beam sweeps across each card and reverses
+   smoothly at the ends instead of snapping back to its starting point. */
 .store-plan.selected,
 .store-checkout{
   position:relative;
@@ -1250,42 +1250,55 @@ body.light .store-create-order::after{
 .store-checkout::after{
   content:"";
   position:absolute;
-  inset:-58%;
+  left:-42%;
+  top:34%;
+  width:184%;
+  height:32%;
   display:block;
   pointer-events:none;
   border-radius:50%;
-  background:
-    radial-gradient(ellipse 29% 22% at 31% 38%,rgba(255,255,255,.38) 0%,rgba(255,255,255,.19) 34%,rgba(255,255,255,.055) 66%,transparent 100%),
-    radial-gradient(ellipse 25% 31% at 69% 58%,rgba(255,255,255,.25) 0%,rgba(255,255,255,.12) 42%,transparent 100%),
-    radial-gradient(ellipse 46% 35% at 50% 50%,rgba(255,255,255,.10) 0%,rgba(255,255,255,.035) 58%,transparent 100%);
-  filter:blur(22px) drop-shadow(0 0 24px rgba(255,255,255,.16)) drop-shadow(0 0 58px rgba(255,255,255,.09));
-  opacity:.82;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,.025) 18%,
+    rgba(255,255,255,.10) 35%,
+    rgba(255,255,255,.34) 46%,
+    rgba(255,255,255,.92) 50%,
+    rgba(255,255,255,.34) 54%,
+    rgba(255,255,255,.10) 65%,
+    rgba(255,255,255,.025) 82%,
+    rgba(255,255,255,0) 100%);
+  filter:blur(1.4px) drop-shadow(0 0 7px rgba(255,255,255,.34)) drop-shadow(0 0 18px rgba(255,255,255,.16));
+  opacity:.78;
   mix-blend-mode:screen;
+  transform:rotate(-18deg) translate3d(0,-115%,0);
   transform-origin:50% 50%;
-  animation:storeWhiteFieldOrbit 15s linear infinite,storeWhiteFieldBreath 5.8s ease-in-out infinite;
+  animation:storeWhiteBeamSweep 7.2s ease-in-out infinite alternate;
   will-change:transform,opacity;
 }
 .store-plan.selected::after{z-index:2}
 .store-checkout::after{z-index:0}
 body.light .store-plan.selected::after,
 body.light .store-checkout::after{
-  background:
-    radial-gradient(ellipse 29% 22% at 31% 38%,rgba(255,255,255,.54) 0%,rgba(255,255,255,.26) 34%,rgba(255,255,255,.08) 66%,transparent 100%),
-    radial-gradient(ellipse 25% 31% at 69% 58%,rgba(255,255,255,.38) 0%,rgba(255,255,255,.17) 42%,transparent 100%),
-    radial-gradient(ellipse 46% 35% at 50% 50%,rgba(255,255,255,.16) 0%,rgba(255,255,255,.055) 58%,transparent 100%);
-  filter:blur(24px) drop-shadow(0 0 28px rgba(255,255,255,.22)) drop-shadow(0 0 64px rgba(255,255,255,.12));
-  opacity:.9;
-  mix-blend-mode:soft-light;
+  background:linear-gradient(180deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,.035) 18%,
+    rgba(255,255,255,.14) 35%,
+    rgba(255,255,255,.48) 46%,
+    rgba(255,255,255,.98) 50%,
+    rgba(255,255,255,.48) 54%,
+    rgba(255,255,255,.14) 65%,
+    rgba(255,255,255,.035) 82%,
+    rgba(255,255,255,0) 100%);
+  filter:blur(1.6px) drop-shadow(0 0 8px rgba(255,255,255,.42)) drop-shadow(0 0 20px rgba(255,255,255,.2));
+  opacity:.72;
+  mix-blend-mode:normal;
 }
-@keyframes storeWhiteFieldOrbit{
-  from{transform:rotate(0deg) scale(1)}
-  to{transform:rotate(360deg) scale(1)}
-}
-@keyframes storeWhiteFieldBreath{
-  0%,100%{opacity:.58;filter:blur(25px) drop-shadow(0 0 18px rgba(255,255,255,.10))}
-  50%{opacity:.96;filter:blur(18px) drop-shadow(0 0 34px rgba(255,255,255,.24)) drop-shadow(0 0 68px rgba(255,255,255,.12))}
+@keyframes storeWhiteBeamSweep{
+  0%{transform:rotate(-18deg) translate3d(0,-115%,0);opacity:.48}
+  50%{opacity:.86}
+  100%{transform:rotate(-18deg) translate3d(0,115%,0);opacity:.68}
 }
 @media(prefers-reduced-motion:reduce){
   .store-plan.selected::after,
-  .store-checkout::after{animation:none;opacity:.72}
+  .store-checkout::after{animation:none;opacity:.68;transform:rotate(-18deg) translate3d(0,0,0)}
 }
