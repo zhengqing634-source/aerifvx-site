@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
       if (order.payment_review_status === "pending" || order.payment_review_status === "approved") return json({ error: "该订单已提交审核，请勿重复提交" }, 409);
       if (order.payment_review_status === "rejected") return json({ error: "该订单审核已拒绝，请重新创建订单后提交" }, 409);
 
-      const { error: updateError } = await supabase
+      const { data: updated, error: updateError } = await supabase
         .from("store_orders")
         .update({
           payment_reference: reference,
@@ -107,8 +107,12 @@ Deno.serve(async (req: Request) => {
         })
         .eq("id", orderId)
         .eq("guest_token_hash", tokenHash)
-        .eq("payment_status", "pending");
+        .eq("payment_status", "pending")
+        .eq("payment_review_status", "not_submitted")
+        .select("id")
+        .maybeSingle();
       if (updateError) throw updateError;
+      if (!updated) return json({ error: "订单状态已变化，请刷新后重试。" }, 409);
       return json({ success: true, payment_review_status: "pending" });
     }
 
