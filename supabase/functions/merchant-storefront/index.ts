@@ -74,8 +74,9 @@ Deno.serve(async(req:Request)=>{
    const {data:o,error}=await db.from("store_orders").select("id,payment_status,payment_review_status").eq("id",id).eq("guest_token_hash",await sha256(token)).not("merchant_id","is",null).maybeSingle();
    if(error)throw error;if(!o)return json({error:"订单不存在或查询凭证不正确"},404);
    if(o.payment_status!=="pending"||["pending","approved","rejected"].includes(o.payment_review_status))return json({error:"该订单已处理或已提交审核"},409);
-   const {error:ue}=await db.from("store_orders").update({payment_reference:ref,payment_review_status:"pending",payment_reviewed_at:null,payment_rejection_reason:null}).eq("id",id).eq("guest_token_hash",await sha256(token));
-   if(ue)throw ue;return json({success:true,payment_review_status:"pending"});
+   const {data:updated,error:ue}=await db.from("store_orders").update({payment_reference:ref,payment_review_status:"pending",payment_reviewed_at:null,payment_rejection_reason:null})
+    .eq("id",id).eq("guest_token_hash",await sha256(token)).eq("payment_status","pending").eq("payment_review_status","not_submitted").select("id").maybeSingle();
+   if(ue)throw ue;if(!updated)return json({error:"订单状态已变化，请刷新后重试。"},409);return json({success:true,payment_review_status:"pending"});
   }
   if(action==="lookup"){
    const id=String(b.order_id||""),token=String(b.guest_token||"");
