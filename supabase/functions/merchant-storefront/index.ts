@@ -65,17 +65,6 @@ Deno.serve(async(req:Request)=>{
    const {error:ue}=await db.from("store_orders").update({payment_reference:ref,payment_review_status:"pending",payment_reviewed_at:null,payment_rejection_reason:null}).eq("id",id).eq("guest_token_hash",await sha256(token));
    if(ue)throw ue;return json({success:true,payment_review_status:"pending"});
   }
-  if(action==="cancel_order"){
-   const id=String(b.order_id||""),token=String(b.guest_token||"");
-   if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f]{64}$/i.test(token))return json({error:"订单凭证无效"},400);
-   const {data:cancelled,error}=await db.from("store_orders").update({payment_status:"cancelled",delivery_status:"failed"})
-    .eq("id",id).eq("guest_token_hash",await sha256(token)).not("merchant_id","is",null)
-    .eq("payment_status","pending").neq("payment_review_status","pending").neq("payment_review_status","approved")
-    .select("id,payment_status,payment_review_status").maybeSingle();
-   if(error)throw error;
-   if(!cancelled)return json({error:"订单已提交审核、已付款、已取消或查询凭证无效，当前不能取消。"},409);
-   return json({success:true,order:cancelled});
-  }
   if(action==="lookup"){
    const id=String(b.order_id||""),token=String(b.guest_token||"");
    if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f]{64}$/i.test(token))return json({error:"订单凭证无效"},400);
