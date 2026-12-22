@@ -40,6 +40,9 @@ jobs:
               f.write(f"archive={raw}\n")
           PY
 
+      - name: Test ZIP intake validator
+        run: python3 scripts/test_merchant_source_build.py
+
       - name: Prepare and validate source archive
         run: |
           python3 scripts/merchant_source_build.py "${{ steps.input.outputs.archive }}" "${{ runner.temp }}/merchant-source"
