@@ -289,7 +289,7 @@ Deno.serve(async (req: Request) => {
       if (!reviewOrder?.payment_reference || reviewOrder.payment_review_status !== "pending" || reviewOrder.payment_status !== "pending") {
         return json({ error: "该订单尚未提交支付订单号或不处于待审核状态。" }, 409);
       }
-      const variableExpiryProducts = ["zzz_season", "genshin_season", "yihuan_version", "yihuan_version_5", "silvercity_version"];
+      const variableExpiryProducts = ["zzz_season", "genshin_season", "yihuan_version", "silvercity_version"];
       let expiresAt: string | null = null;
       if (variableExpiryProducts.includes(reviewOrder.product_id)) {
         const suppliedExpiry = String(body.expires_at || "").trim();
