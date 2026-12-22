@@ -602,11 +602,11 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   transform:rotate(-12deg);transform-origin:center;border-radius:2px;
 }
 @keyframes aerifvxLeafFall{
-  0%{top:-18%;opacity:0;transform:translate3d(0,0,0) scale(var(--leaf-scale)) rotate(-25deg)}
+  0%{opacity:0;transform:translate3d(0,-28px,0) scale(var(--leaf-scale)) rotate(-25deg)}
   9%{opacity:.78}
-  48%{transform:translate3d(calc(var(--fall-drift)*-.42),0,0) scale(var(--leaf-scale)) rotate(calc(var(--fall-spin)*.48))}
+  48%{transform:translate3d(calc(var(--fall-drift)*-.42),calc(var(--fall-distance)*.48),0) scale(var(--leaf-scale)) rotate(calc(var(--fall-spin)*.48))}
   90%{opacity:.68}
-  100%{top:118%;opacity:0;transform:translate3d(var(--fall-drift),0,0) scale(var(--leaf-scale)) rotate(var(--fall-spin))}
+  100%{opacity:0;transform:translate3d(var(--fall-drift),var(--fall-distance),0) scale(var(--leaf-scale)) rotate(var(--fall-spin))}
 }
 .aerifvx-falling-note{
   position:absolute;left:var(--fall-x);top:-20%;
@@ -639,11 +639,11 @@ body.light .store-plan:hover,body.light .store-account:hover,body.light .merchan
   border-right:1px solid rgba(91,112,72,.56);border-bottom:1px solid rgba(91,112,72,.56);
 }
 @keyframes aerifvxNoteFall{
-  0%{top:-20%;opacity:0;transform:translate3d(0,0,0) rotate(var(--note-tilt)) scale(var(--note-scale))}
+  0%{opacity:0;transform:translate3d(0,-30px,0) rotate(var(--note-tilt)) scale(var(--note-scale))}
   8%{opacity:.68}
-  45%{transform:translate3d(calc(var(--fall-drift)*-.35),0,0) rotate(calc(var(--note-tilt) + 65deg)) scale(var(--note-scale))}
+  45%{transform:translate3d(calc(var(--fall-drift)*-.35),calc(var(--fall-distance)*.45),0) rotate(calc(var(--note-tilt) + 65deg)) scale(var(--note-scale))}
   88%{opacity:.62}
-  100%{top:120%;opacity:0;transform:translate3d(var(--fall-drift),0,0) rotate(calc(var(--note-tilt) + 155deg)) scale(var(--note-scale))}
+  100%{opacity:0;transform:translate3d(var(--fall-drift),var(--fall-distance),0) rotate(calc(var(--note-tilt) + 155deg)) scale(var(--note-scale))}
 }
 .store-grid button.store-plan{position:relative;isolation:isolate;overflow:hidden}
 .store-checkout{position:relative;isolation:isolate;overflow:hidden}
@@ -1237,16 +1237,17 @@ body.light .store-create-order::after{
   .store-create-order::after{animation:storeCreateOrderWhiteSweep 4.6s linear infinite!important}
 }
 
-/* AeRifvX card scan — reference-matched neutral white beam.
-   One broad translucent streak, a bright white center line, and fully feathered edges. */
-.store-plan,
+/* AeRifvX white scan: product beam is visible ONLY on the selected product card.
+   Transform/opacity-only animation keeps the sweep on the compositor. */
+.store-plan.selected,
 .store-checkout,
 .store-create-order{
   position:relative;
   isolation:isolate;
   overflow:hidden;
 }
-.store-plan::after,
+.store-plan::after{content:none!important}
+.store-plan.selected::after,
 .store-checkout::after,
 .store-create-order::after{
   content:"";
@@ -1271,38 +1272,36 @@ body.light .store-create-order::after{
     rgba(255,255,255,.09) 64%,
     rgba(255,255,255,.025) 77%,
     rgba(255,255,255,0) 100%);
-  filter:blur(2px) drop-shadow(0 0 7px rgba(255,255,255,.34)) drop-shadow(0 0 20px rgba(255,255,255,.13));
+  filter:blur(1.5px) drop-shadow(0 0 6px rgba(255,255,255,.30));
   opacity:.78;
   mix-blend-mode:normal;
   transform:translate3d(0,0,0) rotate(18deg);
-  animation:storeReferenceWhiteScan 5.8s cubic-bezier(.42,0,.28,1) infinite alternate;
+  animation:storeReferenceWhiteScan 7.2s linear infinite alternate;
   will-change:transform,opacity;
 }
-.store-plan>*,
+.store-plan.selected>*,
 .store-checkout>.checkout-main,
 .store-checkout>.store-account,
 .store-create-order>*{
   position:relative;
   z-index:1;
 }
-.store-plan::after{opacity:.72}
-.store-checkout::after{opacity:.78}
-.store-create-order::after{opacity:.82}
-body.light .store-plan::after,
+.store-plan.selected::after{opacity:.78}
+.store-checkout::after{opacity:.72}
+.store-create-order::after{opacity:.76}
+body.light .store-plan.selected::after,
 body.light .store-checkout::after,
 body.light .store-create-order::after{
   opacity:.58;
-  filter:blur(2.2px) drop-shadow(0 0 6px rgba(255,255,255,.28)) drop-shadow(0 0 16px rgba(255,255,255,.10));
+  filter:blur(1.7px) drop-shadow(0 0 5px rgba(255,255,255,.24));
 }
 @keyframes storeReferenceWhiteScan{
   0%{transform:translate3d(0,0,0) rotate(18deg);opacity:.48}
-  18%{opacity:.82}
-  50%{opacity:.92}
-  82%{opacity:.76}
-  100%{transform:translate3d(310%,0,0) rotate(18deg);opacity:.58}
+  50%{opacity:.88}
+  100%{transform:translate3d(310%,0,0) rotate(18deg);opacity:.62}
 }
 @media(prefers-reduced-motion:reduce){
-  .store-plan::after,
+  .store-plan.selected::after,
   .store-checkout::after,
-  .store-create-order::after{animation:none;opacity:.56;transform:translate3d(95%,0,0) rotate(18deg)}
+  .store-create-order::after{animation:none;opacity:.56;transform:translate3d(95%,0,0) rotate(18deg);will-change:auto}
 }
