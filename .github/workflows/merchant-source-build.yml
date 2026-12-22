@@ -17,7 +17,6 @@ concurrency:
 
 jobs:
   isolated-node-build:
-    # 手动运行；只使用临时 GitHub-hosted runner，不运行在部署工作流中。
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -42,7 +41,6 @@ jobs:
           PY
 
       - name: Prepare and validate source archive
-        id: prepare
         run: |
           python3 scripts/merchant_source_build.py "${{ steps.input.outputs.archive }}" "${{ runner.temp }}/merchant-source"
           PROJECT_DIR="$(find "${{ runner.temp }}/merchant-source" -name package.json -not -path '*/node_modules/*' -printf '%h\n' | head -n 1)"
@@ -57,21 +55,21 @@ jobs:
       - name: Build inside network-isolated container
         run: |
           docker pull node:20-bookworm-slim
-          sudo chown -R 10001:10001 "$PROJECT_DIR"\n          chmod -R u+rwX "$PROJECT_DIR"
+          sudo chown -R 10001:10001 "$PROJECT_DIR"
+          chmod -R u+rwX "$PROJECT_DIR"
           mkdir -p "${{ runner.temp }}/merchant-build-output"
           chmod 0777 "${{ runner.temp }}/merchant-build-output"
           docker run --rm --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges \
-            --pids-limit 128 --memory 2g --cpus 2 \
+            --pids-limit 128 --memory 2g --cpus 2 --user 10001:10001 \
             --tmpfs /tmp:rw,nosuid,nodev,size=512m \
             -v "$PROJECT_DIR:/workspace:rw" \
             -w /workspace \
+            -e HOME=/tmp -e npm_config_cache=/tmp/.npm \
             -e CI=true -e NODE_ENV=production \
             node:20-bookworm-slim npm run build
 
       - name: Verify build output
-        env:
-          PROJECT_DIR: ${{ env.PROJECT_DIR }}
         run: |
           test -d "$PROJECT_DIR/dist"
           test -n "$(find "$PROJECT_DIR/dist" -type f -print -quit)"
