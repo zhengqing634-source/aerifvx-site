@@ -20,6 +20,7 @@ export default function GameStoreAdmin() {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
   const [orders, setOrders] = useState([])
+  const [deliveryPending, setDeliveryPending] = useState([])
   const [merchants, setMerchants] = useState([])
   const [licenses, setLicenses] = useState([])
   const [busy, setBusy] = useState(false)
@@ -289,19 +290,21 @@ export default function GameStoreAdmin() {
       } catch (merchantError) {
         setNotice('商家审核列表读取失败：' + (merchantError.message || '请点击刷新审核列表重试。'))
       }
-      const [orderData, licenseData] = await Promise.all([
+      const [orderData, licenseData, deliveryData] = await Promise.all([
         callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses' }, activeSession)
+        callAdmin({ action: 'list_licenses' }, activeSession),
+        callAdmin({ action: 'list_delivery_pending' }, activeSession)
       ])
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
+      setDeliveryPending(deliveryData.orders || [])
       try { await loadActivationProjects(activeSession) } catch (e) { setNotice('激活项目列表暂不可用：' + (e.message || '')) }
       try {
         const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
         setMaintenancePayments(maintenanceData.payments || [])
       } catch (e) { setNotice('维护费列表暂不可用：' + (e.message || '')) }
       try { await loadProjectFiles(activeSession) } catch (e) { setNotice('项目文件列表暂不可用：' + (e.message || '')) }
-      setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单；商家审核列表已单独同步。`)
+      setNotice(`已加载 ${(orderData.orders || []).length} 笔待核验订单、${(deliveryData.orders || []).length} 笔待交付订单；商家审核列表已单独同步。`)
     } catch (error) {
       setNotice(error.message || '读取订单失败。')
       if (/管理员|登录|验证|expired|JWT/i.test(error.message || '')) {
@@ -605,6 +608,20 @@ export default function GameStoreAdmin() {
                 {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
               </article>
             )) : <p className="muted">暂无项目运行文件。</p>}
+
+            <h3 style={{ marginTop: '2rem' }}>付款已核实 · 待交付订单</h3>
+            <p className="store-note">此处单独显示已确认真实到账、但授权适配或授权模式仍未完成的订单。付款审核已完成不代表软件交付完成；未完成适配的商品不会开放下载或错误签发中央授权。</p>
+            {deliveryPending.length ? deliveryPending.map(item => (
+              <article key={item.id} className="developer-file-row">
+                <div>
+                  <strong>{item.selected_game} · {item.product_id}</strong>
+                  <small>订单：{item.id} · 客户：{item.customer_email}</small>
+                  <small>金额：¥{(item.amount_cents / 100).toFixed(2)} · 店铺：{item.merchant_store_name || 'AeRifvX'}</small>
+                  <small>交付状态：{item.delivery_status === 'awaiting_integration' ? '等待中央授权适配/构建' : item.delivery_status === 'awaiting_review' ? '等待人工确认授权模式' : '交付异常'}</small>
+                  <small>{item.delivery_note || '等待处理'}</small>
+                </div>
+              </article>
+            )) : <p className="muted">暂无待交付订单。</p>}
 
             <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
