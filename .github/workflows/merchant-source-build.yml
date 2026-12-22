@@ -89,8 +89,8 @@ jobs:
           SOURCE_URL="$(printf '%s' "$RESPONSE" | jq -er '.source_url')"
           UPLOAD_URL="$(printf '%s' "$RESPONSE" | jq -er '.artifact_upload_url')"
           ARTIFACT_PATH="$(printf '%s' "$RESPONSE" | jq -er '.artifact_storage_path')"
-          printf 'source_url_b64=%s\\n' "$(printf '%s' "$SOURCE_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
-          printf 'artifact_upload_url_b64=%s\\n' "$(printf '%s' "$UPLOAD_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          printf 'source_url_b64=%s\n' "$(printf '%s' "$SOURCE_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          printf 'artifact_upload_url_b64=%s\n' "$(printf '%s' "$UPLOAD_URL" | base64 -w0)" >> "$GITHUB_OUTPUT"
           echo "artifact_storage_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
           echo "task_id=$TASK_ID" >> "$GITHUB_OUTPUT"
 
