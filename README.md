@@ -5,8 +5,8 @@ Apple 式极简 × 国际化科技企业视觉语言（黑曜石 / 银白 / 冰�
 
 ## 技术栈
 
-- **React 18** + **Vite 5**（组件化、按页面代码分割、构建产物约 64KB gzip 主包）
-- **React Router 6**（HashRouter，任意静态托管环境免服务端配置即可运行）
+- **React 18** + **Vite 8**（组件化、按页面代码分割、构建产物约 64KB gzip 主包）
+- **React Router 7**（HashRouter，任意静态托管环境免服务端配置即可运行）
 - 纯 CSS 设计系统（CSS 自定义属性 + 流式排版），零 UI 框架依赖
 - Canvas 粒子背景、CSS transform/opacity 动效，全面支持 `prefers-reduced-motion`
 
