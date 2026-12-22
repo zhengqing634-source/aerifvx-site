@@ -27,7 +27,7 @@ for (const id of ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_
   assert.ok(adminPage.includes("'" + id + "'"), 'admin review UI missing variable-expiry product: ' + id)
   assert.ok(adminFunction.includes('"' + id + '"'), 'server review validation missing variable-expiry product: ' + id)
 }
-for (const route of ['/game-store', '/game-store-downloads', '/game-store-merchant', '/merchant-admin', '/merchant/:slug', '/game-store-admin']) {
+for (const route of ['/game-store', '/game-store-downloads', '/game-store-merchant', '/merchant-admin', '/merchant/:slug', '/merchant/:slug/downloads', '/game-store-admin']) {
   assert.ok(app.includes('path="' + route + '"'), 'missing route: ' + route)
 }
 assert.ok(orderFunction.includes('body.action === "cancel_order"') && orderFunction.includes('.eq("payment_review_status", "not_submitted")'), 'developer cancellation must be guarded by server state')
@@ -36,6 +36,10 @@ assert.ok(orderFunction.includes('if (!updated) return json({ error: "订单状�
 assert.ok(merchantFunction.includes('if(!updated)return json({error:"订单状态已变化，请刷新后重试。"},409)'), 'merchant payment submission must be race-safe with cancellation')
 assert.ok(gameStore.includes('async function cancelOrder()') && gameStore.includes('onClick={cancelOrder}'), 'developer store cancel action missing')
 assert.ok(merchantStore.includes('async function cancelOrder()') && merchantStore.includes('onClick={cancelOrder}'), 'merchant store cancel action missing')
+assert.ok(merchantStore.includes("href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}"), 'merchant storefront buyer download entry missing')
+assert.ok(merchantStore.includes("window.location.hash='#/merchant/'+encodeURIComponent(slug)+'/downloads'"), 'approved merchant order must navigate to its own download center')
+assert.ok(downloads.includes("'aerifvx_merchant_order_' + slug") && downloads.includes('localStorage.getItem(merchantOrderKey)'), 'merchant downloads must use the store-scoped order credential')
+assert.ok(downloads.includes("['delivered', 'merchant_managed'].includes(order?.delivery_status)"), 'merchant downloads must wait for a completed delivery state')
 assert.ok(gameStore.includes("currentOrder.payment_status === 'cancelled'"), 'developer store cancelled status UI missing')
 assert.ok(merchantStore.includes("order.payment_status==='cancelled'"), 'merchant store cancelled status UI missing')
 assert.ok(storeCss.includes('storeV2PearlFlow 4.6s'), 'scanline must use the requested 4.6 second cycle')
