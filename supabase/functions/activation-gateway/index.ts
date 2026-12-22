@@ -50,14 +50,15 @@ Deno.serve(async (req: Request) => {
 
       // Supabase's edge proxy supplies the client address. Prefer the platform
       // client-IP header; do not accept caller-provided custom identity fields.
-      const forwardedFor = req.headers.get("x-forwarded-for") || "";
-      const forwardedChain = forwardedFor.split(",").map(value => value.trim()).filter(Boolean);
-      const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+      const clientIp = req.headers.get("cf-connecting-ip")
+        || req.headers.get("x-real-ip")
+        || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
       if (!clientIp || clientIp.length > 128) {
         return json({ valid: false, code: "RATE_LIMIT_ID_UNAVAILABLE", message: "暂时无法验证请求来源，请稍后重试" }, 503);
       }
-      const ipFingerprint = await sha256("activation-ip:" + clientIp);
-      const keyFingerprint = await sha256("activation-key:" + licenseKey + ":" + productId);
+      const rateLimitPepper = serviceKey;
+      const ipFingerprint = await sha256("activation-ip:" + clientIp + ":" + rateLimitPepper);
+      const keyFingerprint = await sha256("activation-key:" + licenseKey + ":" + productId + ":" + rateLimitPepper);
       const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
         "consume_activation_rate_limit",
         { p_ip_fingerprint: ipFingerprint, p_key_fingerprint: keyFingerprint }
