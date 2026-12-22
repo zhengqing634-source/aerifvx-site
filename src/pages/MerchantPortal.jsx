@@ -9,7 +9,42 @@ export default function MerchantPortal(){
  const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10)
  async function auth(path,payload){const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
  async function portal(payload,s=session){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(s?.access_token?{Authorization:'Bearer '+s.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'商家服务暂时不可用');return d}
- async function profile(s){const d=await portal({action:'profile'},s);setMerchant(d.merchant);setStoreName(d.merchant.store_name||'');setContact(d.merchant.contact||'');setDescription(d.merchant.description||'');const next={...s,merchant_slug:d.merchant.slug};localStorage.setItem(SK,JSON.stringify(next));setSession(next);window.dispatchEvent(new Event('aerifvx-merchant-session'));const [cat,ord,files]=await Promise.all([portal({action:'merchant_catalog'},next),portal({action:'merchant_orders'},next),portal({action:'merchant_files'},next)]);setCatalog(cat.catalog||[]);setOffers(cat.products||[]);setCustomProducts(cat.custom_products||[]);setProductFiles(files.files||[]);setOrders(ord.orders||[]);setPrices(Object.fromEntries((cat.products||[]).map(x=>[x.product_id,(x.merchant_price_cents/100).toFixed(2)])));return d.merchant}
+ async function profile(s){
+  const d=await portal({action:'profile'},s)
+  const merchantData=d.merchant
+  if(!merchantData?.id)throw Error('商家资料不存在，请重新登录或重新提交入驻申请。')
+  setMerchant(merchantData)
+  setStoreName(merchantData.store_name||'')
+  setContact(merchantData.contact||'')
+  setDescription(merchantData.description||'')
+  const next={...s,merchant_slug:merchantData.slug}
+  localStorage.setItem(SK,JSON.stringify(next))
+  setSession(next)
+  window.dispatchEvent(new Event('aerifvx-merchant-session'))
+
+  // 商品、订单和文件是独立模块；单个接口异常不再让整个商家工作台无法显示。
+  const results=await Promise.allSettled([
+    portal({action:'merchant_catalog'},next),
+    portal({action:'merchant_orders'},next),
+    portal({action:'merchant_files'},next)
+  ])
+  const [catResult,orderResult,fileResult]=results
+  if(catResult.status==='fulfilled'){
+    const cat=catResult.value
+    setCatalog(cat.catalog||[])
+    setOffers(cat.products||[])
+    setCustomProducts(cat.custom_products||[])
+    setPrices(Object.fromEntries((cat.products||[]).map(x=>[x.product_id,(x.merchant_price_cents/100).toFixed(2)])))
+  }else{
+    setCatalog([]);setOffers([]);setCustomProducts([])
+    setNotice('商家账号已验证，但商品管理模块暂不可用：'+(catResult.reason?.message||'请稍后刷新。'))
+  }
+  if(orderResult.status==='fulfilled')setOrders(orderResult.value.orders||[])
+  else{setOrders([]);setNotice('商家账号已验证；订单模块暂不可用：'+(orderResult.reason?.message||'请稍后刷新。'))}
+  if(fileResult.status==='fulfilled')setProductFiles(fileResult.value.files||[])
+  else{setProductFiles([]);setNotice('商家账号已验证；文件管理模块暂不可用：'+(fileResult.reason?.message||'请稍后刷新。'))}
+  return merchantData
+ }
  async function sendOtp(){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setNotice('请填写有效邮箱地址');setBusy(true);setNotice('');try{await auth('otp',{email:email.trim().toLowerCase(),create_user:mode==='register'});setOtpSent(true);setNotice('验证码已发送，请检查邮箱（包括垃圾邮件）')}catch(e){setNotice(e.message)}finally{setBusy(false)}}
  async function verifyOtp(){if(!/^\d{6}$/.test(otp.trim()))return setNotice('请输入6位验证码');setBusy(true);setNotice('');try{const s=await auth('verify',{email:email.trim().toLowerCase(),token:otp.trim(),type:'email'});if(!s.access_token)throw Error('验证未返回登录凭证');localStorage.setItem(SK,JSON.stringify(s));setSession(s);if(mode==='register'){await portal({action:'complete_email_registration',store_name:storeName,contact,description},s);const createdMerchant=await profile(s);setRegistrationPopup({slug:createdMerchant.slug,url:window.location.origin+window.location.pathname+'#/merchant/'+createdMerchant.slug,status:createdMerchant.status});setPopupCountdown(10);setNotice('邮箱验证成功，入驻申请已提交，等待管理员审核')}else{await profile(s);setNotice('登录成功')}}catch(e){setNotice(e.message)}finally{setBusy(false)}}
  async function usernameRegister(){if(!/^[a-z0-9_]{4,24}$/.test(username.trim().toLowerCase()))return setNotice('账号需为4–24位英文字母、数字或下划线');if(password.length<10)return setNotice('密码至少10位');setBusy(true);setNotice('');try{await portal({action:'register_username',username:username.trim().toLowerCase(),password,store_name:storeName,contact,description},null);const s=await auth('token?grant_type=password',{email:username.trim().toLowerCase()+'@'+DOMAIN,password});localStorage.setItem(SK,JSON.stringify(s));setSession(s);const createdMerchant=await profile(s);setRegistrationPopup({slug:createdMerchant.slug,url:window.location.origin+window.location.pathname+'#/merchant/'+createdMerchant.slug,status:createdMerchant.status});setPopupCountdown(10);setPassword('');setNotice('注册成功，入驻申请已提交，等待管理员审核')}catch(e){setNotice(e.message)}finally{setBusy(false)}}
