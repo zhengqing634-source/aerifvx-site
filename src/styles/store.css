@@ -244,3 +244,12 @@
 .store-v2-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;position:relative;z-index:40;pointer-events:auto;text-decoration:none;touch-action:manipulation}
 .store-v2-brand{display:flex;align-items:center;text-decoration:none;cursor:pointer}
 .store-v2-tools .store-v2-download-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border:1px solid transparent;border-radius:999px;background:linear-gradient(100deg,#d9efff,#8fc9f4);color:#101923;font-size:11px;font-weight:700;text-decoration:none;position:relative;z-index:40;pointer-events:auto;touch-action:manipulation}
+
+
+/* 独立商城功能区：移出品牌顶栏，避免与主站固定导航重叠 */
+.store-v2-actionbar{position:relative;z-index:50;max-width:1240px;margin:0 auto 18px;min-height:62px;padding:9px 14px;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,24px);border:1px solid rgba(190,211,235,.14);border-radius:16px;background:linear-gradient(110deg,rgba(18,29,42,.98),rgba(11,18,27,.98));box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.store-v2-actionbar a{position:relative;z-index:51;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:11px;color:#c1d0df;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:rgba(143,201,244,.2)}
+.store-v2-actionbar a:active{background:rgba(139,200,255,.16);transform:scale(.98)}
+.store-v2-actionbar .store-v2-action-download{margin-left:auto;border-radius:999px;background:linear-gradient(100deg,#d9efff,#8fc9f4);color:#101923}
+.store-v2-topbar{justify-content:space-between}
+@media(max-width:620px){.store-v2-actionbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;margin-bottom:14px}.store-v2-actionbar a{width:100%;min-height:48px;padding:10px 5px;font-size:12px}.store-v2-actionbar .store-v2-action-download{grid-column:1/-1;margin:0}}
