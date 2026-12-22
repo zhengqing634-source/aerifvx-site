@@ -67,6 +67,12 @@ npm run build
 | `/#/news` | 公告中心（搜索、分类筛选、空状态） |
 | `/#/news/:id` | 公告详情页 |
 | `/#/contact` | 联系我们（表单校验、提交反馈） |
+| `/#/game-store` | 开发商游戏工具商城 |
+| `/#/game-store-downloads` | 订单与项目文件下载中心 |
+| `/#/game-store-merchant` | 商家入驻与商家工作台 |
+| `/#/merchant-admin` | 商家登录入口 |
+| `/#/merchant/:slug` | 商家独立公开店铺 |
+| `/#/game-store-admin` | 开发商审核与商城管理后台 |
 | `/#/404` | 404 页面 |
 
 ## 内容与数据修改
@@ -135,3 +141,16 @@ aerifvx-site/
 │   └── pages/               # 11 个独立页面
 └── dist/                    # 生产构建产物（可直接部署）
 ```
+
+
+## 商城、商家与授权后端
+
+- 开发商商城与商家独立店铺分别运行；商家店铺公开浏览不要求买家登录。
+- 订单使用服务器端价格与随机访客凭证；提交支付工具交易号后进入人工核验，未核实到账不会发卡。
+- 订单支持取消：仅未提交付款审核且尚未付款的订单可取消；已进入审核或已付款订单不能由买家撤销。
+- 审核通过后，系统才签发短时效下载链接；商家源码 ZIP 仅用于授权模式识别和隔离构建，不向买家开放。
+- 商家运行文件最大 200MB，源码 ZIP 最大 50MB。商家原有授权机制会保留，不强制覆盖。
+- Supabase Edge Function 源码位于 `supabase/functions/`；项目引用、JWT 设置和部署说明见 `supabase/config.toml` 与 `supabase/README.md`。
+- 商家源码构建验证器和中央授权 SDK 位于 `scripts/` 与 `packages/aerifvx-license-sdk/`；隔离构建工作流参考文件位于 `worker/merchant-source-build.yml`。
+
+**当前限制：**源码扫描与 Node.js 隔离构建流程已建立，但尚未实现对任意第三方项目自动注入 AeRifvX 中央授权代码并自动发布。已有授权/卡密机制的项目会保留原机制；不具备可修改源码或可构建条件的 APK/EXE 不能承诺自动适配。
