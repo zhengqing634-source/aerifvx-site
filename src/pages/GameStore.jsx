@@ -38,6 +38,7 @@ export default function GameStore() {
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [confirmFlip, setConfirmFlip] = useState(false)
   const [closingPaymentModal, setClosingPaymentModal] = useState(false)
+  const [filesOpen, setFilesOpen] = useState(false)
   const [currentOrder, setCurrentOrder] = useState(() => {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
@@ -150,7 +151,7 @@ export default function GameStore() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单查询失败。')
-      const updated = { ...currentOrder, ...data.order, license: data.license || null }
+      const updated = { ...currentOrder, ...data.order, license: data.license || null, files: data.files || [] }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated))
       setCurrentOrder(updated)
       setPaymentReference(updated.payment_reference || '')
@@ -259,6 +260,12 @@ export default function GameStore() {
           {currentOrder && <div className="order-list">
             <strong>最近订单：{currentOrder.license?.status === 'revoked' ? '被撤销授权' : currentOrder.payment_review_status === 'pending' ? '审核中' : currentOrder.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : currentOrder.payment_status === 'paid' ? '审核通过 / 已发卡' : '等待确认付款'}</strong>
             {currentOrder.license && <div className={`license-row${currentOrder.license.status === 'revoked' ? ' license-revoked' : ''}`}><strong>{currentOrder.license.status === 'revoked' ? '被撤销授权' : currentOrder.license.game + ' · ' + (currentOrder.license.status === 'active' ? '授权有效' : currentOrder.license.status)}</strong><code>{currentOrder.license.license_key}</code><small>到期：{new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
+            {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="merchant-order-files">
+              <button type="button" className="btn btn--primary" onClick={() => setFilesOpen(value => !value)}>{filesOpen ? '收起项目文件详情' : '查看项目文件详情'}</button>
+              {filesOpen && <div className="merchant-file-detail"><h3>订单项目文件</h3><p className="store-note">文件下载链接限时有效；过期后点击“查询订单 / 授权”刷新。</p>
+                {currentOrder.files?.length ? currentOrder.files.map(file => <article className="merchant-download-file" key={file.id}><div><strong>{file.file_name}</strong><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.description || 'AeRifvX 项目文件'}</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer">下载文件 ↗</a></article>) : <p className="store-note">该商品暂未配置可下载项目文件。</p>}
+              </div>}
+            </div>}
             <div className="auth-actions">
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={refreshOrder}>查询订单 / 授权</button>
               <button type="button" className="btn btn--ghost" onClick={clearOrder}>清除本机订单记录</button>
