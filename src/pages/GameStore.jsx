@@ -186,7 +186,12 @@ export default function GameStore() {
   return <main className="store-v2">
     <div className="store-v2-topbar">
       <a className="store-v2-brand" href="#/game-store"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></a>
-      <nav className="store-v2-nav" aria-label="商城导航"><a href="#/game-store">商城首页</a><a href="#/game-store-downloads">项目下载</a><a href="#/game-store-merchant">商家入驻</a><a href="#/game-store-admin">管理入口</a></nav>
+      <nav className="store-v2-nav" aria-label="商城导航">
+        <a href="#/game-store" onClick={(event) => { event.preventDefault(); window.location.hash = '/game-store' }}>商城首页</a>
+        <a href="#/game-store-downloads" onClick={(event) => { event.preventDefault(); window.location.hash = '/game-store-downloads' }}>项目下载</a>
+        <a href="#/game-store-merchant" onClick={(event) => { event.preventDefault(); window.location.hash = '/game-store-merchant' }}>商家入驻</a>
+        <a href="#/game-store-admin" onClick={(event) => { event.preventDefault(); window.location.hash = '/game-store-admin' }}>管理入口</a>
+      </nav>
       <div className="store-v2-tools"><button type="button" onClick={goToAccountDownloads}>前往下载 <span>↗</span></button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
 
