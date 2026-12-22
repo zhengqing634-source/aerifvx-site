@@ -17,6 +17,70 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function readJsonBody(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (declaredLength > 8192) throw Object.assign(new Error("请求内容过大"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("请求内容为空"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 8192) {
+        await reader.cancel();
+        throw Object.assign(new Error("请求内容过大"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid JSON object");
+    return parsed;
+  } catch {
+    throw Object.assign(new Error("请求 JSON 格式无效"), { status: 400 });
+  }
+}
+
+async function enforceRateLimit(supabase: any, req: Request, serviceKey: string, keyMaterial: string) {
+  // Prefer the Cloudflare-provided client IP. If unavailable, use the final
+  // proxy-appended address in x-forwarded-for rather than the caller's first entry.
+  const forwardedChain = (req.headers.get("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+  if (!clientIp || clientIp.length > 128) {
+    return json({ valid: false, code: "RATE_LIMIT_ID_UNAVAILABLE", message: "暂时无法验证请求来源，请稍后重试" }, 503);
+  }
+  // Pepper fingerprints with the server-only service key; raw IPs and license
+  // credentials are never written to the rate-limit table.
+  const pepper = serviceKey;
+  const ipFingerprint = await sha256("activation-ip:" + clientIp + ":" + pepper);
+  const keyFingerprint = await sha256("activation-key:" + keyMaterial + ":" + pepper);
+  const { data, error } = await supabase.rpc("consume_activation_rate_limit", {
+    p_ip_fingerprint: ipFingerprint,
+    p_key_fingerprint: keyFingerprint
+  });
+  if (error) throw error;
+  if (data?.allowed) return null;
+  return new Response(JSON.stringify({
+    valid: false,
+    code: "RATE_LIMITED",
+    message: "授权验证请求过于频繁，请稍后重试",
+    retry_after_seconds: data?.retry_after_seconds || 60
+  }), {
+    status: 429,
+    headers: { ...corsHeaders, "Cache-Control": "no-store", "Retry-After": String(data?.retry_after_seconds || 60) }
+  });
+}
+
 /**
  * Future activation adapter contract:
  * - A project adapter may call its own activation provider after this license check.
@@ -33,7 +97,10 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json({ error: "服务器配置不完整" }, 500);
 
-    const body = await req.json();
+    if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+      return json({ error: "仅支持 application/json 请求" }, 415);
+    }
+    const body = await readJsonBody(req);
     const action = String(body.action || "validate_project");
     const licenseKey = String(body.license_key || "").trim().toUpperCase();
     if (!/^[A-F0-9]{20,80}$/.test(licenseKey)) return json({ error: "授权密钥格式无效" }, 400);
@@ -48,33 +115,8 @@ Deno.serve(async (req: Request) => {
       const productId = String(body.product_id || "").trim();
       if (!productId || productId.length > 100) return json({ valid: false, code: "PRODUCT_REQUIRED", message: "缺少有效商品编号" }, 400);
 
-      // Supabase's edge proxy supplies the client address. Prefer the platform
-      // client-IP header; do not accept caller-provided custom identity fields.
-      const clientIp = req.headers.get("cf-connecting-ip")
-        || req.headers.get("x-real-ip")
-        || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-      if (!clientIp || clientIp.length > 128) {
-        return json({ valid: false, code: "RATE_LIMIT_ID_UNAVAILABLE", message: "暂时无法验证请求来源，请稍后重试" }, 503);
-      }
-      const rateLimitPepper = serviceKey;
-      const ipFingerprint = await sha256("activation-ip:" + clientIp + ":" + rateLimitPepper);
-      const keyFingerprint = await sha256("activation-key:" + licenseKey + ":" + productId + ":" + rateLimitPepper);
-      const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
-        "consume_activation_rate_limit",
-        { p_ip_fingerprint: ipFingerprint, p_key_fingerprint: keyFingerprint }
-      );
-      if (rateLimitError) throw rateLimitError;
-      if (!rateLimit?.allowed) {
-        return new Response(JSON.stringify({
-          valid: false,
-          code: "RATE_LIMITED",
-          message: "授权验证请求过于频繁，请稍后重试",
-          retry_after_seconds: rateLimit.retry_after_seconds || 60
-        }), {
-          status: 429,
-          headers: { ...corsHeaders, "Cache-Control": "no-store", "Retry-After": String(rateLimit.retry_after_seconds || 60) }
-        });
-      }
+      const rateLimited = await enforceRateLimit(supabase, req, serviceKey, licenseKey + ":" + productId);
+      if (rateLimited) return rateLimited;
 
       const { data: license, error: licenseError } = await supabase
         .from("store_licenses")
@@ -95,6 +137,8 @@ Deno.serve(async (req: Request) => {
     const projectKey = String(req.headers.get("x-project-key") || "");
     if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(projectCode)) return json({ error: "项目编号无效" }, 400);
     if (projectKey.length < 24 || projectKey.length > 256) return json({ error: "缺少有效项目访问凭证" }, 401);
+    const rateLimited = await enforceRateLimit(supabase, req, serviceKey, projectCode + ":" + projectKey);
+    if (rateLimited) return rateLimited;
     const projectKeyHash = await sha256(projectKey);
     const { data: project, error: projectError } = await supabase
       .from("store_activation_projects")
@@ -134,6 +178,8 @@ Deno.serve(async (req: Request) => {
       activation: { performed: false, message: "当前为授权验证接口；第三方项目激活适配器尚未接入。" }
     });
   } catch (error) {
+    const status = Number((error as any)?.status || 500);
+    if (status === 400 || status === 413) return json({ error: (error as Error).message }, status);
     console.error("activation-gateway error", error);
     return json({ error: "激活网关暂时不可用" }, 500);
   }
