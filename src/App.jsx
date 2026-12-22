@@ -78,6 +78,7 @@ function RouteShell() {
           <Route path="/game-store-downloads" element={<StoreDownloads />} />
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
           <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
+          <Route path="/merchant/:slug/downloads" element={<StoreDownloads />} />
           <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
           <Route path="/web4" element={<Web4 />} />
