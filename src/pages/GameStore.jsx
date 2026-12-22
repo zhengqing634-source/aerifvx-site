@@ -228,7 +228,7 @@ export default function GameStore() {
           <span className="plan-select">{customSelected ? '已选择定制服务 ✓' : '点击选择定制服务 →'}</span>
         </button>
       </div>
-      <div className="store-checkout">
+      <div className={`store-checkout${customSelected ? '' : ' has-selection'}`}>
         <div className="checkout-main">
           <span className="index-no">— CONFIGURE ORDER</span><h2 className="display-s">配置订单</h2>
           <label className="store-label">授权游戏</label>
