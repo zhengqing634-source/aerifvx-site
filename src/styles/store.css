@@ -2191,3 +2191,39 @@ html:has(.store-v2),body:has(.store-v2),#root:has(.store-v2){
  .store-v2 .store-v2-card.is-selected::before,.store-v2 .store-v2-card.is-selected::after,
  .store-v2 .store-v2-selected-line.arx-selection-detail{animation:none!important;transition:none!important;transform:none!important}
 }
+
+
+/* Merchant onboarding cards: slow multi-layer aurora moving INSIDE each card.
+   Kept on the existing visible overlay so form controls and card content remain untouched. */
+.merchant-portal-page .merchant-auth-card::before,
+.merchant-portal-page .merchant-dashboard::before,
+.merchant-portal-page .merchant-manage-block::before{
+  inset:-70% -58%;
+  opacity:.72;
+  background:
+    radial-gradient(ellipse 34% 30% at 16% 34%,rgba(47,196,231,.26),transparent 76%),
+    radial-gradient(ellipse 38% 32% at 78% 68%,rgba(139,119,239,.25),transparent 76%),
+    radial-gradient(ellipse 26% 24% at 52% 18%,rgba(238,157,211,.16),transparent 78%),
+    linear-gradient(118deg,transparent 24%,rgba(69,191,229,.08) 38%,rgba(145,129,235,.15) 49%,rgba(238,157,211,.11) 59%,transparent 74%);
+  background-size:100% 100%,100% 100%,100% 100%,220% 220%;
+  animation:arxMerchantCardAurora 12s cubic-bezier(.42,0,.28,1) infinite alternate;
+}
+.merchant-portal-page .merchant-auth-card:nth-of-type(2n)::before,
+.merchant-portal-page .merchant-manage-block:nth-of-type(2n)::before{
+  animation-duration:14.5s;
+  animation-delay:-4s;
+}
+.merchant-portal-page .merchant-dashboard::before{animation-duration:16s;animation-delay:-6s}
+body.light .merchant-portal-page .merchant-auth-card::before,
+body.light .merchant-portal-page .merchant-dashboard::before,
+body.light .merchant-portal-page .merchant-manage-block::before{opacity:.48}
+@keyframes arxMerchantCardAurora{
+  0%{transform:translate3d(-13%,5%,0) rotate(-9deg) scale(.98);background-position:0 0,100% 100%,50% 0,100% 50%}
+  50%{transform:translate3d(1%,-2%,0) rotate(-2deg) scale(1.025);background-position:35% 45%,65% 55%,70% 30%,50% 50%}
+  100%{transform:translate3d(14%,4%,0) rotate(7deg) scale(1.04);background-position:100% 100%,0 0,20% 100%,0 50%}
+}
+@media(prefers-reduced-motion:reduce){
+  .merchant-portal-page .merchant-auth-card::before,
+  .merchant-portal-page .merchant-dashboard::before,
+  .merchant-portal-page .merchant-manage-block::before{animation:none!important}
+}
