@@ -62,7 +62,7 @@ assert.ok(adminPage.includes("action: 'list_order_history'") && adminPage.includ
 assert.ok(adminPage.includes('className="admin-order-accordion"') && adminPage.includes('删除历史记录'), 'order review and history accordion UI missing')
 assert.ok(adminFunction.includes('body.action === "list_order_history"') && adminFunction.includes('body.action === "archive_order"') && adminFunction.includes('archived_at'), 'developer order archive API missing')
 assert.ok(merchantPortalFunction.includes('action === "merchant_archive_order"') && merchantPortalFunction.includes('eq("merchant_id", merchant.id)'), 'merchant archive must be scoped to the signed-in merchant')
-assert.ok(adminFunction.includes('archived_at') && merchantPortal.includes('archived_at'), 'order archive metadata must be enforced by both server functions')
+assert.ok(adminFunction.includes('archived_at') && merchantPortalFunction.includes('archived_at'), 'order archive metadata must be enforced by both server functions')
 assert.ok(storeCss.includes('@keyframes storeCardLeafRainVisible') && storeCss.includes('@keyframes storeCardCashFallVisible') && storeCss.includes('@keyframes storeCardAuroraVisible'), 'developer card leaf, cash and aurora effects must have visible card-height trajectories')
 assert.ok(storeCss.includes('position:absolute!important;inset:0!important;z-index:0!important') && storeCss.includes('translate3d(calc(var(--fx-drift)*-1),260px,0)'), 'developer card effect layers must be positioned over the full card and particles must travel through the card')
 assert.ok(storeCss.includes('@keyframes storeIdleLeafDriftVisible'), 'inactive developer cards must show the visible idle-leaf animation')
