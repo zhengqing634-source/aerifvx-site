@@ -1192,42 +1192,51 @@ body.light .merchant-order-section{
 
 
 
-/* Storefront ribbons — visible layered motion with safe stacking on mobile. */
+/* AeRifvX storefront ribbon system v2 — isolated, four-band SVG motion. */
 .store-v2{position:relative;isolation:isolate}
-.store-v2:before{z-index:-1}
+.store-v2:before{z-index:0}
 .store-v2:after{z-index:0}
-.store-v2-background-effects{
-  position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none;
-  contain:layout paint;display:block;
+.arx-store-ribbons{
+  position:absolute;inset:0;z-index:1;display:block;overflow:hidden;
+  pointer-events:none;contain:layout paint;isolation:isolate;
 }
-.store-v2-ribbon-layer{display:none!important}
-.store-v2-ribbon-extra{
-  position:absolute;inset:-6%;z-index:0;display:block!important;pointer-events:none;
+.arx-ribbon-band{
+  position:absolute;inset:-9%;display:block;pointer-events:none;
   background-repeat:no-repeat;background-position:center;background-size:100% 100%;
-  transform-origin:50% 50%;backface-visibility:hidden;filter:none;
-  will-change:transform;
+  transform-origin:50% 50%;backface-visibility:hidden;
 }
-.store-v2-ribbon-extra-g{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%201200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2336e6d0%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.28%22%20stop-color%3D%22%2336e6d0%22%20stop-opacity%3D%22.9%22/%3E%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%2369aaff%22%20stop-opacity%3D%22.9%22/%3E%3Cstop%20offset%3D%22.82%22%20stop-color%3D%22%23b78cff%22%20stop-opacity%3D%22.85%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff91c8%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%221%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23ffc878%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.32%22%20stop-color%3D%22%23ffc878%22%20stop-opacity%3D%22.9%22/%3E%3Cstop%20offset%3D%22.62%22%20stop-color%3D%22%23ff86b9%22%20stop-opacity%3D%22.9%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238e9cff%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M-120%20250%20C220%2020%20420%20560%20780%20390%20S1290%2080%201740%20310%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%2254%22%20opacity%3D%22.35%22/%3E%3Cpath%20d%3D%22M-120%20250%20C220%2020%20420%20560%20780%20390%20S1290%2080%201740%20310%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%2220%22%20opacity%3D%22.95%22/%3E%3Cpath%20d%3D%22M-100%20900%20C260%20610%20470%201120%20850%20820%20S1320%20530%201740%20790%22%20stroke%3D%22url(%23b)%22%20stroke-width%3D%2248%22%20opacity%3D%22.3%22/%3E%3Cpath%20d%3D%22M-100%20900%20C260%20610%20470%201120%20850%20820%20S1320%20530%201740%20790%22%20stroke%3D%22url(%23b)%22%20stroke-width%3D%2218%22%20opacity%3D%22.95%22/%3E%3Cpath%20d%3D%22M180%201300%20C420%20850%20640%201080%20900%20620%20S1300%20160%201510%20-130%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%2213%22%20opacity%3D%22.8%22/%3E%3C/g%3E%3C/svg%3E");opacity:.68;animation:arxRibbonFlowA 8.5s ease-in-out infinite alternate;mix-blend-mode:screen}
-.store-v2-ribbon-extra-h{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%201200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%221%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%238b9dff%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.32%22%20stop-color%3D%22%238b9dff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%22.68%22%20stop-color%3D%22%236ee5d2%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236ee5d2%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22url(%23c)%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M-160%20620%20C180%20300%20430%20900%20790%20610%20S1290%20300%201780%20570%22%20stroke-width%3D%2250%22%20opacity%3D%22.35%22/%3E%3Cpath%20d%3D%22M-160%20620%20C180%20300%20430%20900%20790%20610%20S1290%20300%201780%20570%22%20stroke-width%3D%2220%22%20opacity%3D%22.95%22/%3E%3Cpath%20d%3D%22M-80%201080%20C320%20800%20540%201180%20910%20920%20S1330%20700%201740%20980%22%20stroke-width%3D%2212%22%20opacity%3D%22.8%22/%3E%3C/g%3E%3C/svg%3E");opacity:.52;animation:arxRibbonFlowB 10s ease-in-out infinite alternate-reverse;mix-blend-mode:screen}
-.store-v2-ribbon-extra-i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%201200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22d%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23ffca82%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.35%22%20stop-color%3D%22%23ffca82%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23ff8fbd%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ff8fbd%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M-100%20480%20C260%20150%20470%20820%20840%20520%20S1330%20220%201760%20480%22%20fill%3D%22none%22%20stroke%3D%22url(%23d)%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");opacity:.46;animation:arxRibbonFlowC 7.5s ease-in-out infinite alternate;mix-blend-mode:screen}
-.store-v2-ribbon-extra-j{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201600%201200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22e%22%20x1%3D%221%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2392a5ff%22%20stop-opacity%3D%220%22/%3E%3Cstop%20offset%3D%22.4%22%20stop-color%3D%22%2392a5ff%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%22.72%22%20stop-color%3D%22%236ee5d2%22%20stop-opacity%3D%22.95%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236ee5d2%22%20stop-opacity%3D%220%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M-140%20780%20C180%20450%20470%201080%20830%20750%20S1310%20450%201760%20710%22%20fill%3D%22none%22%20stroke%3D%22url(%23e)%22%20stroke-width%3D%2218%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E");opacity:.42;animation:arxRibbonFlowD 9s ease-in-out infinite alternate-reverse;mix-blend-mode:screen}
-.store-v2-ribbon-extra-k,.store-v2-ribbon-extra-l,.store-v2-ribbon-extra-m,.store-v2-ribbon-extra-n{display:none!important}
-@keyframes arxRibbonFlowA{0%{transform:translate3d(-2.2%,-1.2%,0) scale(1.02) rotate(-.8deg)}100%{transform:translate3d(2.1%,1.3%,0) scale(1.075) rotate(.9deg)}}
-@keyframes arxRibbonFlowB{0%{transform:translate3d(1.8%,1.4%,0) scale(1.025) rotate(.7deg)}100%{transform:translate3d(-2%,-1.5%,0) scale(1.08) rotate(-.8deg)}}
-@keyframes arxRibbonFlowC{0%{transform:translate3d(-1.6%,1.2%,0) scale(1.04) rotate(.65deg)}100%{transform:translate3d(2%,-1.4%,0) scale(1.09) rotate(-.7deg)}}
-@keyframes arxRibbonFlowD{0%{transform:translate3d(1.5%,-1.3%,0) scale(1.025) rotate(-.65deg)}100%{transform:translate3d(-1.9%,1.5%,0) scale(1.085) rotate(.75deg)}}
-body.light .store-v2-ribbon-extra{mix-blend-mode:multiply;opacity:.34}
-.store-v2-background-effects~*{position:relative;z-index:2}
+.arx-ribbon-band--a{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2339e4d0' stop-opacity='0'/%3E%3Cstop offset='.3' stop-color='%2339e4d0' stop-opacity='.95'/%3E%3Cstop offset='.62' stop-color='%236c9cff' stop-opacity='.95'/%3E%3Cstop offset='.86' stop-color='%23c18cff' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ff8ec8' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-100 240 C230 20 410 540 760 360 S1290 80 1700 280' fill='none' stroke='url(%23a)' stroke-width='62' opacity='.32' stroke-linecap='round'/%3E%3Cpath d='M-100 240 C230 20 410 540 760 360 S1290 80 1700 280' fill='none' stroke='url(%23a)' stroke-width='23' opacity='.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity:.78;mix-blend-mode:screen;animation:arxRibbonDriftA 9s ease-in-out infinite alternate;
+}
+.arx-ribbon-band--b{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%238d9cff' stop-opacity='0'/%3E%3Cstop offset='.32' stop-color='%238d9cff' stop-opacity='.95'/%3E%3Cstop offset='.68' stop-color='%236ee4d1' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%236ee4d1' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-120 680 C180 360 420 930 780 650 S1290 320 1730 580' fill='none' stroke='url(%23b)' stroke-width='58' opacity='.3' stroke-linecap='round'/%3E%3Cpath d='M-120 680 C180 360 420 930 780 650 S1290 320 1730 580' fill='none' stroke='url(%23b)' stroke-width='21' opacity='.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity:.66;mix-blend-mode:screen;animation:arxRibbonDriftB 11s ease-in-out infinite alternate-reverse;
+}
+.arx-ribbon-band--c{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23ffc878' stop-opacity='0'/%3E%3Cstop offset='.34' stop-color='%23ffc878' stop-opacity='.95'/%3E%3Cstop offset='.7' stop-color='%23ff8fbd' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ff8fbd' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-90 420 C240 110 460 780 820 480 S1320 170 1700 430' fill='none' stroke='url(%23c)' stroke-width='31' opacity='.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity:.62;mix-blend-mode:screen;animation:arxRibbonDriftC 8s ease-in-out infinite alternate;
+}
+.arx-ribbon-band--d{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'%3E%3Cdefs%3E%3ClinearGradient id='d' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23a0a5ff' stop-opacity='0'/%3E%3Cstop offset='.38' stop-color='%23a0a5ff' stop-opacity='.9'/%3E%3Cstop offset='.72' stop-color='%236ce5d0' stop-opacity='.9'/%3E%3Cstop offset='1' stop-color='%236ce5d0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-100 850 C230 520 460 1080 830 760 S1320 470 1710 720' fill='none' stroke='url(%23d)' stroke-width='18' opacity='.95' stroke-linecap='round'/%3E%3C/svg%3E");
+  opacity:.55;mix-blend-mode:screen;animation:arxRibbonDriftD 10s ease-in-out infinite alternate-reverse;
+}
+@keyframes arxRibbonDriftA{0%{transform:translate3d(-2.5%,-1.4%,0) scale(1.02) rotate(-.8deg)}100%{transform:translate3d(2.4%,1.6%,0) scale(1.075) rotate(.8deg)}}
+@keyframes arxRibbonDriftB{0%{transform:translate3d(2%,1.5%,0) scale(1.025) rotate(.7deg)}100%{transform:translate3d(-2.3%,-1.7%,0) scale(1.08) rotate(-.8deg)}}
+@keyframes arxRibbonDriftC{0%{transform:translate3d(-1.8%,1.3%,0) scale(1.035) rotate(.6deg)}100%{transform:translate3d(2.2%,-1.6%,0) scale(1.09) rotate(-.7deg)}}
+@keyframes arxRibbonDriftD{0%{transform:translate3d(1.7%,-1.5%,0) scale(1.025) rotate(-.6deg)}100%{transform:translate3d(-2.1%,1.7%,0) scale(1.085) rotate(.7deg)}}
+.store-v2>.arx-store-ribbons~*{position:relative;z-index:2}
+body.light .arx-ribbon-band{mix-blend-mode:multiply;opacity:.42}
 @media(max-width:760px){
- .store-v2-background-effects{inset:0;contain:layout paint}
- .store-v2-ribbon-extra{inset:-4%;background-size:cover}
- .store-v2-ribbon-extra-g{opacity:.62}
- .store-v2-ribbon-extra-h{opacity:.48}
- .store-v2-ribbon-extra-i{opacity:.4}
- .store-v2-ribbon-extra-j{display:block!important;opacity:.36}
+  .arx-store-ribbons{inset:0;contain:layout paint}
+  .arx-ribbon-band{inset:-5%;background-size:cover}
+  .arx-ribbon-band--a{opacity:.7}
+  .arx-ribbon-band--b{opacity:.58}
+  .arx-ribbon-band--c{opacity:.52}
+  .arx-ribbon-band--d{opacity:.46}
 }
 @media(prefers-reduced-motion:reduce){
- .store-v2-ribbon-extra{animation:none!important;transform:none!important}
+  .arx-ribbon-band{animation:none!important;transform:none!important}
 }
  
 /* Theme correction: keep every catalogue card in sync with the store theme.
