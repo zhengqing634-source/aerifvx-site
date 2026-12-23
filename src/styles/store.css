@@ -1586,3 +1586,18 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 .store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{
   display:none!important;
 }
+
+
+/* RIBBON COUNT REDUCTION: keep only three separated static strands. */
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-d,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-e,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-f,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-g,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-h,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-i,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-j,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-k,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-l{display:none!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-a,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-b,
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-c{animation:none!important;transform:none!important;filter:none!important}
