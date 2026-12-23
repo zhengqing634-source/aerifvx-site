@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
+import StoreThemeToggle from '../components/StoreThemeToggle'
 import '../styles/store.css'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG',SK='aerifvx_merchant_session',DOMAIN='merchant.aerifvx.com'
 export default function MerchantPortal(){
@@ -67,6 +68,7 @@ export default function MerchantPortal(){
  async function copyStoreUrl(){if(!registrationPopup?.url)return;try{await navigator.clipboard.writeText(registrationPopup.url);setNotice('专属店铺地址已复制')}catch{const area=document.createElement('textarea');area.value=registrationPopup.url;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();const copied=document.execCommand('copy');area.remove();setNotice(copied?'专属店铺地址已复制':'复制失败，请长按地址手动复制')}}
  function visitOwnStore(){if(registrationPopup?.slug)window.location.hash='#/merchant/'+registrationPopup.slug}
  return <><PageHead eyebrow="AERIFVX / MERCHANT CENTER" title="商家入驻中心" lede="创建商家账号 · 提交店铺资料 · 管理员审核后开通店铺" crumbs={[{label:'MERCHANT'}]}/><section className="section"><div className="container merchant-shell">
+ <div className="merchant-theme-bar"><StoreThemeToggle /></div>
  {!session?<><div className="merchant-intro"><span className="index-no">— MERCHANT ONBOARDING</span><h2 className="display-s">加入 AeRifvX 商家生态</h2><p className="muted">账号安全保存在服务器。注册后提交申请，管理员审核通过才会开通店铺。</p></div><div className="store-account merchant-auth-card">
  <div className="merchant-tabs"><button className={mode==='register'?'active':''} onClick={()=>{setMode('register');setOtpSent(false)}}>商家注册</button><button className={mode==='login'?'active':''} onClick={()=>{setMode('login');setOtpSent(false)}}>商家登录</button></div>
  <div className="merchant-methods"><button className={method==='email'?'active':''} onClick={()=>{setMethod('email');setOtpSent(false)}}>邮箱验证码</button><button className={method==='username'?'active':''} onClick={()=>{setMethod('username');setOtpSent(false)}}>账号密码</button></div>
