@@ -27,7 +27,7 @@ export default function MerchantStorefront(){
    <div className="merchant-public-brandline"><span className="merchant-public-brandmark">A</span><span>AERIFVX <i>/</i> INDEPENDENT STORE</span><span className="merchant-public-live"><i/> ONLINE STORE</span></div>
    <div className="merchant-public-hero-layout">
     <div className="merchant-public-hero-copy"><span className="merchant-public-eyebrow">CURATED DIGITAL GOODS · 01</span><h1>{store?.store_name}</h1><p>{store?.description||'欢迎访问本店独立数字商品空间，探索精选产品与专属服务。'}</p>
-     <div className="merchant-public-hero-actions"><a className="merchant-public-primary-link" href="#merchant-products">探索本店商品 <span>↓</span></a><a className="merchant-public-secondary-link" href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}>订单与下载 ↗</a></div>
+     <div className="merchant-public-hero-actions"><button type="button" className="merchant-public-primary-link" onClick={()=>document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}>探索本店商品 <span>↓</span></button><a className="merchant-public-secondary-link" href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}>订单与下载 ↗</a></div>
      <div className="merchant-public-hero-meta"><span><b>01</b> 独立店铺</span><span><b>02</b> 在线选购</span><span><b>03</b> 订单可查</span></div>
     </div>
     <div className="merchant-public-hero-art" aria-hidden="true"><div className="merchant-public-art-orbit orbit-one"/><div className="merchant-public-art-orbit orbit-two"/><div className="merchant-public-art-glow"/><div className="merchant-public-art-core"><span>A</span><small>MERCHANT</small></div><i className="art-dot dot-one"/><i className="art-dot dot-two"/><i className="art-dot dot-three"/></div>
