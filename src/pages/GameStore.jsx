@@ -225,26 +225,32 @@ export default function GameStore() {
         <linearGradient id="arxRibbonC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#44d7c2" stopOpacity=".20"/><stop offset=".5" stopColor="#43bde9" stopOpacity=".78"/><stop offset="1" stopColor="#9b82f6" stopOpacity=".20"/></linearGradient>
       </defs>
       <g className="ribbon-pair ribbon-a">
+        <animateTransform attributeName="transform" type="translate" values="0 0;14 -9;-8 12;11 5;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="19s" repeatCount="indefinite" />
         <path className="ribbon ribbon-a" d="M-90 170 C80 80 180 230 310 190 S470 110 590 205" fill="none" stroke="url(#arxRibbonA)" strokeWidth="7"/>
         <path className="silk-thread ribbon-a" d="M-90 170 C80 80 180 230 310 190 S470 110 590 205" fill="none"/>
       </g>
       <g className="ribbon-pair ribbon-b">
+        <animateTransform attributeName="transform" type="translate" values="0 0;-13 11;9 -8;-10 -4;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="24s" repeatCount="indefinite" />
         <path className="ribbon ribbon-b" d="M900 40 C1040 150 1120 15 1260 120 S1430 230 1510 120" fill="none" stroke="url(#arxRibbonB)" strokeWidth="18"/>
         <path className="silk-thread ribbon-b" d="M900 40 C1040 150 1120 15 1260 120 S1430 230 1510 120" fill="none"/>
       </g>
       <g className="ribbon-pair ribbon-c">
+        <animateTransform attributeName="transform" type="translate" values="0 0;16 8;-10 -12;8 10;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="21s" repeatCount="indefinite" />
         <path className="ribbon ribbon-c" d="M180 570 C300 430 420 690 560 570 S720 470 820 610" fill="none" stroke="url(#arxRibbonC)" strokeWidth="11"/>
         <path className="silk-thread ribbon-c" d="M180 570 C300 430 420 690 560 570 S720 470 820 610" fill="none"/>
       </g>
       <g className="ribbon-pair ribbon-d">
+        <animateTransform attributeName="transform" type="translate" values="0 0;-15 -10;10 13;-12 6;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="27s" repeatCount="indefinite" />
         <path className="ribbon ribbon-d" d="M1110 430 C980 570 1200 720 1330 650 S1490 560 1550 760" fill="none" stroke="url(#arxRibbonA)" strokeWidth="22"/>
         <path className="silk-thread ribbon-d" d="M1110 430 C980 570 1200 720 1330 650 S1490 560 1550 760" fill="none"/>
       </g>
       <g className="ribbon-pair ribbon-e">
+        <animateTransform attributeName="transform" type="translate" values="0 0;10 -14;-13 7;9 11;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="20s" repeatCount="indefinite" />
         <path className="ribbon ribbon-e" d="M-80 1120 C80 1000 160 1190 260 1320 S440 1440 540 1300" fill="none" stroke="url(#arxRibbonB)" strokeWidth="9"/>
         <path className="silk-thread ribbon-e" d="M-80 1120 C80 1000 160 1190 260 1320 S440 1440 540 1300" fill="none"/>
       </g>
       <g className="ribbon-pair ribbon-f">
+        <animateTransform attributeName="transform" type="translate" values="0 0;-12 13;15 -7;-8 -11;0 0" keyTimes="0;0.25;0.5;0.75;1" dur="26s" repeatCount="indefinite" />
         <path className="ribbon ribbon-f" d="M760 1050 C900 930 980 1130 1090 1260 S1290 1430 1450 1320" fill="none" stroke="url(#arxRibbonC)" strokeWidth="15"/>
         <path className="silk-thread ribbon-f" d="M760 1050 C900 930 980 1130 1090 1260 S1290 1430 1450 1320" fill="none"/>
       </g>
