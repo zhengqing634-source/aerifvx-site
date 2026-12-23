@@ -296,7 +296,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "profile") {
       const { data, error } = await supabase.from("store_merchants")
-        .select("id,login_mode,username,email,store_name,description,contact,status,review_note,reviewed_at,created_at,updated_at,slug,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at,server_fee_cents")
+        .select("id,login_mode,username,email,store_name,description,contact,status,review_note,reviewed_at,created_at,updated_at,slug,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at,server_fee_cents,banned_at,ban_reason")
         .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       if (!data) return json({ error: "尚未找到商家资料，请先完成入驻申请。" }, 404);
@@ -462,6 +462,42 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await supabase.from("store_orders").select("id,customer_email,product_id,selected_game,amount_cents,payment_status,payment_method,payment_review_status,payment_reference,created_at,paid_at,delivery_status,delivery_note").eq("merchant_id", merchant.id).is("archived_at", null).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return json({ orders: data || [], merchant_status: merchant.status, service_active: !!serviceActive });
+    }
+
+    if (action === "merchant_licenses") {
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants").select("id").eq("user_id", user.id).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant) return json({ licenses: [] });
+      const { data: orders, error: orderError } = await supabase.from("store_orders").select("id").eq("merchant_id", merchant.id).limit(500);
+      if (orderError) throw orderError;
+      const orderIds = (orders || []).map((row: any) => row.id);
+      if (!orderIds.length) return json({ licenses: [] });
+      const { data: rows, error } = await supabase.from("store_licenses").select("id,order_id,customer_email,game,product_id,status,starts_at,expires_at,created_at,revoked_at,revocation_reason").in("order_id", orderIds).order("created_at", { ascending: false }).limit(500);
+      if (error) throw error;
+      const ids = (rows || []).map((row: any) => row.id);
+      let keyById = new Map<string, string>();
+      if (ids.length) { const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: ids }); if (keyError) throw keyError; keyById = new Map((keyRows || []).map((row: any) => [row.license_id, row.license_key])); }
+      return json({ licenses: (rows || []).map((row: any) => ({ ...row, license_key: keyById.get(row.id) || null })) });
+    }
+
+    if (action === "merchant_revoke_license") {
+      const licenseId = String(body.license_id || "");
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效。" }, 400);
+      if (reason.length < 3) return json({ error: "请填写至少3个字符的封禁原因。" }, 400);
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants").select("id").eq("user_id", user.id).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const { data: license, error: licenseError } = await supabase.from("store_licenses").select("id,order_id,status").eq("id", licenseId).maybeSingle();
+      if (licenseError) throw licenseError;
+      if (!license) return json({ error: "授权记录不存在。" }, 404);
+      const { data: ownedOrder, error: ownedError } = await supabase.from("store_orders").select("id").eq("id", license.order_id).eq("merchant_id", merchant.id).maybeSingle();
+      if (ownedError) throw ownedError;
+      if (!ownedOrder) return json({ error: "无权操作其他店铺的授权。" }, 403);
+      const { data, error } = await supabase.from("store_licenses").update({ status: "revoked", revoked_at: new Date().toISOString(), revoked_by: user.id, revocation_reason: reason, revoked_by_type: "merchant" }).eq("id", licenseId).eq("status", "active").select("id,status,revoked_at,revocation_reason").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "该授权不存在或已被封禁。" }, 409);
+      return json({ license: data, success: true });
     }
 
     if (action === "merchant_archive_order") {
