@@ -730,3 +730,33 @@ body.light .merchant-admin-review::after{
   .developer-admin-legacy::after,
   .merchant-admin-review::after{animation-duration:90s}
 }
+
+
+/* 2026-12-23: replace straight thread lines with flowing, curved silk ribbons. */
+@keyframes aerifvxReviewRibbonDrift{
+  0%{background-position:0% 0%;transform:translate3d(-1.5%,0,0) scale(1.04);filter:hue-rotate(0deg)}
+  50%{background-position:100% 55%;transform:translate3d(1.5%,-1%,0) scale(1.08);filter:hue-rotate(22deg)}
+  100%{background-position:0% 100%;transform:translate3d(-1.5%,0,0) scale(1.04);filter:hue-rotate(0deg)}
+}
+.developer-admin-legacy::after,
+.merchant-admin-review::after{
+  inset:-12% -10%;
+  opacity:.82;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2348f0d6' stop-opacity='.05'/%3E%3Cstop offset='.42' stop-color='%235cebdc' stop-opacity='.8'/%3E%3Cstop offset='.72' stop-color='%239b8cff' stop-opacity='.68'/%3E%3Cstop offset='1' stop-color='%23f58bd1' stop-opacity='.08'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23f7c978' stop-opacity='.04'/%3E%3Cstop offset='.4' stop-color='%23ff9ed7' stop-opacity='.7'/%3E%3Cstop offset='.72' stop-color='%238d9cff' stop-opacity='.65'/%3E%3Cstop offset='1' stop-color='%2348e7d2' stop-opacity='.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%2375aaff' stop-opacity='.04'/%3E%3Cstop offset='.5' stop-color='%2377cfff' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23d78aff' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-120 180 C180 -40 280 420 560 250 S930 40 1120 250 S1420 520 1740 160' stroke='url(%23a)' stroke-width='26' opacity='.55'/%3E%3Cpath d='M-100 195 C180 -25 285 435 565 265 S935 55 1125 265 S1425 535 1740 175' stroke='%23d7fff8' stroke-width='3' opacity='.48'/%3E%3Cpath d='M-150 760 C140 500 310 900 600 690 S970 430 1180 650 S1480 880 1760 580' stroke='url(%23b)' stroke-width='34' opacity='.48'/%3E%3Cpath d='M-150 745 C140 485 310 885 600 675 S970 415 1180 635 S1480 865 1760 565' stroke='%23fff0fb' stroke-width='3' opacity='.4'/%3E%3Cpath d='M150 1080 C360 770 470 430 760 520 S1080 850 1300 570 S1510 260 1700 -80' stroke='url(%23c)' stroke-width='22' opacity='.5'/%3E%3Cpath d='M-100 480 C180 250 390 610 670 430 S1010 180 1240 390 S1500 610 1740 360' stroke='url(%23a)' stroke-width='13' opacity='.42'/%3E%3Cpath d='M-80 520 C210 300 400 660 690 470 S1030 220 1260 430 S1520 650 1760 400' stroke='url(%23b)' stroke-width='9' opacity='.35'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-size:160% 160%;
+  background-position:0% 0%;
+  animation:aerifvxReviewRibbonDrift 38s ease-in-out infinite;
+  mix-blend-mode:screen;
+  filter:drop-shadow(0 0 9px rgba(94,224,231,.18));
+}
+body.light .developer-admin-legacy::after,
+body.light .merchant-admin-review::after{
+  opacity:.55;
+  mix-blend-mode:multiply;
+  filter:drop-shadow(0 0 8px rgba(89,139,190,.12));
+}
+@media(prefers-reduced-motion:reduce){
+  .developer-admin-legacy::after,
+  .merchant-admin-review::after{animation:none;transform:none}
+}
