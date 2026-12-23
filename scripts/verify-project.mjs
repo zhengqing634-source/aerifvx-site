@@ -51,7 +51,7 @@ assert.ok(storeCss.includes('storeMoneyFall') && gameStore.includes('store-v2-mo
 assert.ok(storeCss.includes('storePaperPlaneLaunch') && storeCss.includes('storeCloseParticle') && gameStore.includes('store-v2-close-plane'), 'close-button paper plane / particle effect missing')
 assert.ok(!gameStore.includes('cardEffect') && !gameStore.includes('store-v2-card-effects') && !gameStore.includes('store-v2-idle-leaves'), 'developer product cards must not render decorative effects')
 assert.ok(gameStore.includes('store-v2-ribbon-canvas'), 'developer storefront ribbon canvas hook missing')
-assert.ok(motionCss.includes('.store-v2 > .store-v2-ribbon-canvas') && motionCss.includes('display:block;') && motionCss.includes('height: 100%;'), 'ribbons must be distributed across the full store background')
+assert.ok(motionCss.includes('.store-v2 > .store-v2-ribbon-canvas') && motionCss.includes('display:block;') && motionCss.includes('height:100%;'), 'ribbons must be distributed across the full store background')
 assert.equal((gameStore.match(/className="ribbon-pair ribbon-[a-f]"/g) || []).length, 6, 'developer storefront must render exactly six reduced ribbon groups')
 assert.ok(motionCss.includes('@keyframes arxRibbonDrift') && motionCss.includes('animation:arxRibbonDrift 24s ease-in-out infinite alternate !important;'), 'six ribbons must have active visible drift animation')
 assert.equal((gameStore.match(/className="ribbon ribbon-[a-f]"/g) || []).length, 6, 'each ribbon group must contain one ribbon path')
