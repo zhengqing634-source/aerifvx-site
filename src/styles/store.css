@@ -996,3 +996,40 @@ body.light .merchant-shell .store-message{
   background:rgba(255,255,255,.82);color:#315b78;
   border-color:rgba(58,132,183,.26)
 }
+
+
+/* 2026-12-23: remove the legacy sharp scan-line from checkout/storefront cards.
+   Keep a softer ambient glow on developer price cards as the newer card effect. */
+.store-v2-checkout:before,
+.merchant-public-product:before,
+.merchant-public-checkout:before{
+  content:none!important;
+  display:none!important;
+  animation:none!important;
+  background:none!important;
+}
+.store-v2-card:before{
+  opacity:.36!important;
+  background-image:radial-gradient(ellipse 24% 112% at 50% 50%,rgba(195,232,255,.27),rgba(157,211,245,.12) 42%,transparent 76%)!important;
+  background-size:100% 100%!important;
+  background-repeat:no-repeat!important;
+  animation:storePriceAmbientGlow 5.8s ease-in-out infinite!important;
+  mix-blend-mode:screen!important;
+}
+.store-v2-card.is-selected:before{opacity:.72!important}
+.store-v2-card:hover:before{opacity:.56!important}
+body.light .store-v2-card:before{
+  background-image:radial-gradient(ellipse 24% 112% at 50% 50%,rgba(82,157,205,.23),rgba(115,181,216,.11) 44%,transparent 76%)!important;
+  mix-blend-mode:multiply!important;
+}
+body.light .store-v2-card.is-selected:before{opacity:.64!important}
+body.light .store-v2-card:hover:before{opacity:.48!important}
+@keyframes storePriceAmbientGlow{
+  0%{transform:translate3d(0,0,0)}
+  50%{transform:translate3d(-50%,0,0)}
+  100%{transform:translate3d(0,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-v2-card:before{animation:none!important;opacity:.2!important}
+  .store-v2-card.is-selected:before{opacity:.34!important}
+}
