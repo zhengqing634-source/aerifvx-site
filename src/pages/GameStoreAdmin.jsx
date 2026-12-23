@@ -426,6 +426,25 @@ export default function GameStoreAdmin() {
       (order.payment_review_status === 'approved' && !['awaiting_integration', 'awaiting_review', 'failed'].includes(order.delivery_status))
   }
 
+  async function archiveAllPendingOrders(merchantMode = false) {
+    const pendingCount = merchantMode
+      ? merchantOrders.filter(order => order.payment_status === 'pending' && order.payment_review_status !== 'rejected').length
+      : orders.length;
+    if (!pendingCount) { setNotice('当前没有待核验订单，无需清理。'); return }
+    const scope = merchantMode ? '本店' : '全部开发商及商家';
+    if (!window.confirm('确定一键清理' + scope + '的全部 ' + pendingCount + ' 条待核验订单？这些订单将从待核验列表归档隐藏；付款与授权审计关联数据会保留，已通过、已拒绝和已发放授权的订单不受影响。')) return;
+    setBusy(true); setNotice('');
+    try {
+      const result = merchantMode
+        ? await callMerchant({ action: 'merchant_archive_all_pending_orders' })
+        : await callAdmin({ action: 'archive_all_pending_orders' });
+      if (merchantMode) await loadMerchantAccount();
+      else await loadOrders();
+      setNotice('已清理 ' + (result.archived_count ?? pendingCount) + ' 条待核验订单；原始付款和授权关联数据已保留。');
+    } catch (error) { setNotice(error.message || '批量清理待核验订单失败。') }
+    finally { setBusy(false) }
+  }
+
   async function archiveOrder(order, merchantMode = false) {
     if (!isArchivableOrder(order)) { setNotice('该订单仍处于审核或交付流程，暂不能归档。'); return }
     if (!window.confirm('将订单 ' + order.id + ' 从历史记录列表删除？系统会安全归档原记录，不会删除付款审核和授权关联数据。')) return
@@ -534,7 +553,10 @@ export default function GameStoreAdmin() {
           <details className="admin-section-accordion">
             <summary><strong>本商家订单</strong><span>全部订单统一展开 · 默认收起，点击展开</span></summary>
             <div className="admin-section-accordion-body">
-<h3 style={{marginTop:'2rem'}}>本商家订单</h3>
+<div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}>
+            <h3 style={{margin:0}}>本商家订单</h3>
+            <button className="btn btn--ghost admin-archive-button" type="button" disabled={busy || !merchantOrders.some(order => order.payment_status === 'pending' && order.payment_review_status !== 'rejected')} onClick={() => archiveAllPendingOrders(true)}>一键清理本店待核验订单</button>
+          </div>
           {merchantOrders.length ? merchantOrders.map(order => <article className="admin-order-accordion" key={order.id}>
             <div className="admin-order-row-heading"><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></div>
             <div className="admin-order-expanded">
@@ -607,7 +629,10 @@ export default function GameStoreAdmin() {
             <details className="admin-section-accordion">
             <summary><strong>订单详情（待核验 + 历史记录）</strong><span>全部订单统一展开 · 默认收起，点击展开</span></summary>
             <div className="admin-section-accordion-body">
-<h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
+<div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'1.5rem'}}>
+              <h3 style={{margin:0}}>待核验订单 · {orders.length} 条</h3>
+              <button className="btn btn--ghost admin-archive-button" type="button" disabled={busy || !orders.length} onClick={() => archiveAllPendingOrders(false)}>一键清理全部待核验订单</button>
+            </div>
             {orders.length ? orders.map(order => (
               <article className="admin-order-accordion" key={order.id}>
             <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></div>
