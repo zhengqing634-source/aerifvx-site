@@ -443,6 +443,28 @@ export default function GameStoreAdmin() {
     finally { setBusy(false) }
   }
 
+  async function restoreMerchantLicense(license) {
+    if (!window.confirm('确定解除该卡密的封禁？仅未过期的卡密可以恢复使用。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callMerchant({ action: 'merchant_restore_license', license_id: license.id })
+      setMerchantLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'active', revoked_at: null, revocation_reason: null } : item))
+      setNotice('卡密封禁已解除。')
+    } catch (error) { setNotice(error.message || '解除卡密封禁失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function restoreDeveloperLicense(license) {
+    if (!window.confirm('确定解除该卡密的封禁？仅未过期的卡密可以恢复使用。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'restore_license', license_id: license.id })
+      setLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'active', revoked_at: null, revocation_reason: null } : item))
+      setNotice('卡密封禁已解除。')
+    } catch (error) { setNotice(error.message || '解除卡密封禁失败。') }
+    finally { setBusy(false) }
+  }
+
   async function revokeLicense(license) {
     const reason = window.prompt('请填写封禁该卡密的原因（至少3个字符）。', '违反 AeRifvX 授权使用规则')
     if (reason === null) return
@@ -528,7 +550,7 @@ export default function GameStoreAdmin() {
             <small>客户：{license.customer_email}</small><code style={{overflowWrap:'anywhere'}}>{license.license_key || '密钥暂不可读取'}</code>
             <small>有效期至：{new Date(license.expires_at).toLocaleString()}</small>
             {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
-            {license.status==='active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}
+            {license.status==='active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}{license.status==='revoked' && <button className="btn btn--primary" disabled={busy} onClick={()=>restoreMerchantLicense(license)}>解除封禁</button>}
           </article>) : <p className="muted">暂无本店中央授权卡密。</p>}
           {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
         </div>
@@ -729,7 +751,8 @@ export default function GameStoreAdmin() {
                 <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
                 <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
                 {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
-                {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
+                {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>
+                {license.status === 'revoked' && <button className="btn btn--primary" disabled={busy} onClick={() => restoreDeveloperLicense(license)}>解除封禁</button>}}
               </article>
             )) : <p className="muted">暂无授权记录。</p>}
           </div>
