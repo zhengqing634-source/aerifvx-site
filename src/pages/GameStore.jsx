@@ -224,12 +224,30 @@ export default function GameStore() {
         <linearGradient id="arxRibbonB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#ffad8a" stopOpacity=".18"/><stop offset=".35" stopColor="#f39ac4" stopOpacity=".78"/><stop offset=".7" stopColor="#a48afa" stopOpacity=".78"/><stop offset="1" stopColor="#45d7c1" stopOpacity=".20"/></linearGradient>
         <linearGradient id="arxRibbonC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#44d7c2" stopOpacity=".20"/><stop offset=".5" stopColor="#43bde9" stopOpacity=".78"/><stop offset="1" stopColor="#9b82f6" stopOpacity=".20"/></linearGradient>
       </defs>
-            <g className="ribbon-pair ribbon-a">
-        <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" fill="none" stroke="url(#arxRibbonA)" strokeWidth="28"/>
-        <path className="silk-thread ribbon-a" fill="none" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
+      <g className="ribbon-pair ribbon-a">
+        <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" fill="none" stroke="url(#arxRibbonA)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" fill="none"/>
       </g>
-      
-      
+      <g className="ribbon-pair ribbon-b">
+        <path className="ribbon ribbon-b" d="M-180 440 C100 260 270 650 520 540 S820 340 1050 500 S1340 690 1630 430" fill="none" stroke="url(#arxRibbonB)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-b" d="M-180 440 C100 260 270 650 520 540 S820 340 1050 500 S1340 690 1630 430" fill="none"/>
+      </g>
+      <g className="ribbon-pair ribbon-c">
+        <path className="ribbon ribbon-c" d="M-180 720 C100 560 260 900 520 820 S820 610 1060 760 S1360 960 1630 700" fill="none" stroke="url(#arxRibbonC)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-c" d="M-180 720 C100 560 260 900 520 820 S820 610 1060 760 S1360 960 1630 700" fill="none"/>
+      </g>
+      <g className="ribbon-pair ribbon-d">
+        <path className="ribbon ribbon-d" d="M-180 1000 C120 830 260 1190 520 1080 S820 880 1060 1030 S1360 1230 1630 980" fill="none" stroke="url(#arxRibbonA)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-d" d="M-180 1000 C120 830 260 1190 520 1080 S820 880 1060 1030 S1360 1230 1630 980" fill="none"/>
+      </g>
+      <g className="ribbon-pair ribbon-e">
+        <path className="ribbon ribbon-e" d="M-180 1290 C100 1100 260 1480 520 1370 S820 1160 1060 1320 S1360 1510 1630 1270" fill="none" stroke="url(#arxRibbonB)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-e" d="M-180 1290 C100 1100 260 1480 520 1370 S820 1160 1060 1320 S1360 1510 1630 1270" fill="none"/>
+      </g>
+      <g className="ribbon-pair ribbon-f">
+        <path className="ribbon ribbon-f" d="M-180 1580 C100 1400 260 1760 520 1660 S820 1450 1060 1600 S1360 1800 1630 1560" fill="none" stroke="url(#arxRibbonC)" strokeWidth="16"/>
+        <path className="silk-thread ribbon-f" d="M-180 1580 C100 1400 260 1760 520 1660 S820 1450 1060 1600 S1360 1800 1630 1560" fill="none"/>
+      </g>
 </svg>
 
     <div className="store-v2-topbar">
