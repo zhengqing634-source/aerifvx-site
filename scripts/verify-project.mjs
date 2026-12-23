@@ -53,6 +53,7 @@ assert.ok(!gameStore.includes('cardEffect') && !gameStore.includes('store-v2-car
 assert.ok(gameStore.includes('store-v2-ribbon-canvas'), 'developer storefront ribbon canvas hook missing')
 assert.ok(motionCss.includes('.store-v2 > .store-v2-ribbon-canvas') && motionCss.includes('display: block;') && motionCss.includes('height: 100%;'), 'ribbons must be distributed across the full store background')
 assert.equal((gameStore.match(/className="ribbon-pair ribbon-[a-f]"/g) || []).length, 6, 'developer storefront must render exactly six reduced ribbon groups')
+assert.ok(motionCss.includes('@keyframes arxRibbonDrift') && motionCss.includes('animation:arxRibbonDrift 24s ease-in-out infinite alternate !important;'), 'six ribbons must have active visible drift animation')
 assert.equal((gameStore.match(/className="ribbon ribbon-[a-f]"/g) || []).length, 6, 'each ribbon group must contain one ribbon path')
 assert.ok(gameStore.includes('fill="none"') && ['7','9','11','15','18','22'].every(width => gameStore.includes('strokeWidth="'+width+'"')), 'six ribbons must have irregular individual widths and remain unfilled')
 assert.ok(!motionCss.includes('background:#f0f5ff!important'), 'ribbon safety patch must not override store background')
