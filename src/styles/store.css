@@ -1285,75 +1285,32 @@ body.light .store-v2 .store-v2-tools button:first-child{
 
 
 
-/* AeRifvX premium animated geometric-flow background, inspired by supplied video. */
-.store-v2{position:relative;isolation:isolate;overflow:hidden;background:#edf5ff!important;background-image:linear-gradient(130deg,#edf8ff 0%,#f5edff 38%,#e8fbf6 70%,#fff1eb 100%)!important;background-size:cover!important}
-.store-v2::before,.store-v2::after{content:"";position:absolute;inset:-28% -42%;pointer-events:none;z-index:0;display:block!important}
-.store-v2::before{opacity:.95;background:radial-gradient(ellipse at 18% 25%,rgba(64,196,229,.40),transparent 28%),radial-gradient(ellipse at 75% 22%,rgba(169,112,255,.35),transparent 31%),radial-gradient(ellipse at 68% 78%,rgba(48,213,174,.30),transparent 30%),radial-gradient(ellipse at 25% 82%,rgba(255,155,130,.30),transparent 32%);filter:blur(18px);animation:arxAmbientDrift 24s ease-in-out infinite alternate}
-.store-v2::after{opacity:.74;background:linear-gradient(148deg,transparent 0 11%,rgba(53,176,224,.17) 11.2% 18%,rgba(255,255,255,.34) 18.2% 19.4%,transparent 19.6% 32%),linear-gradient(148deg,transparent 0 27%,rgba(155,111,236,.17) 27.2% 34%,rgba(255,255,255,.30) 34.2% 35.2%,transparent 35.4% 52%),linear-gradient(148deg,transparent 0 48%,rgba(42,193,170,.16) 48.2% 56%,rgba(255,255,255,.28) 56.2% 57.2%,transparent 57.4% 72%),linear-gradient(148deg,transparent 0 70%,rgba(255,151,120,.17) 70.2% 78%,rgba(255,255,255,.28) 78.2% 79.2%,transparent 79.4% 100%);mix-blend-mode:soft-light;animation:arxRibbonGlide 32s ease-in-out infinite alternate}
-.store-v2 > *{position:relative;z-index:1}
-.store-v2 .store-v2-hero,.store-v2 .store-v2-checkout-aside,.store-v2 .store-v2-filter{background:rgba(255,255,255,.57)!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.store-v2 .store-v2-card,.store-v2 .store-v2-checkout,.store-v2 .store-v2-order-card{background:rgba(255,255,255,.76)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-body:not(.light) .store-v2{background:#080d1b!important;background-image:linear-gradient(130deg,#071b30 0%,#211538 42%,#082b35 74%,#24152f 100%)!important}
-body:not(.light) .store-v2::before{background:radial-gradient(ellipse at 18% 25%,rgba(24,177,222,.42),transparent 30%),radial-gradient(ellipse at 75% 22%,rgba(143,83,232,.38),transparent 31%),radial-gradient(ellipse at 68% 78%,rgba(24,184,151,.32),transparent 30%),radial-gradient(ellipse at 25% 82%,rgba(234,108,117,.26),transparent 32%)}
-body:not(.light) .store-v2::after{opacity:.95;background:linear-gradient(148deg,transparent 0 11%,rgba(30,171,222,.25) 11.2% 18%,rgba(191,224,255,.10) 18.2% 19.4%,transparent 19.6% 32%),linear-gradient(148deg,transparent 0 27%,rgba(153,100,239,.25) 27.2% 34%,rgba(216,196,255,.10) 34.2% 35.2%,transparent 35.4% 52%),linear-gradient(148deg,transparent 0 48%,rgba(23,196,166,.23) 48.2% 56%,rgba(176,255,239,.09) 56.2% 57.2%,transparent 57.4% 72%),linear-gradient(148deg,transparent 0 70%,rgba(231,124,160,.22) 70.2% 78%,rgba(255,213,228,.09) 78.2% 79.2%,transparent 79.4% 100%);mix-blend-mode:screen}
-body:not(.light) .store-v2 .store-v2-hero,body:not(.light) .store-v2 .store-v2-checkout-aside,body:not(.light) .store-v2 .store-v2-filter{background:rgba(14,23,39,.64)!important}
-body:not(.light) .store-v2 .store-v2-card,body:not(.light) .store-v2 .store-v2-checkout,body:not(.light) .store-v2 .store-v2-order-card{background:rgba(15,24,41,.78)!important}
-@keyframes arxAmbientDrift{0%{transform:translate3d(-3%,-2%,0) scale(1) rotate(-3deg)}50%{transform:translate3d(3%,2%,0) scale(1.08) rotate(2deg)}100%{transform:translate3d(-1%,4%,0) scale(1.03) rotate(-2deg)}}
-@keyframes arxRibbonGlide{0%{transform:translate3d(-5%,-3%,0) rotate(-3deg) scale(1.02)}50%{transform:translate3d(2%,2%,0) rotate(1deg) scale(1.07)}100%{transform:translate3d(6%,-2%,0) rotate(4deg) scale(1.03)}}
-@media(prefers-reduced-motion:reduce){.store-v2::before,.store-v2::after{animation:none!important}}
 
-
-/* CRITICAL FIX: theme-specific legacy selectors previously overrode the ambient layer in light mode. */
-body.light .store-v2{
-  position:relative!important;
-  isolation:isolate!important;
-  background-color:#edf5ff!important;
-  background-image:linear-gradient(130deg,#e8f7ff 0%,#f0e9ff 34%,#e3fbf5 66%,#fff0e8 100%)!important;
-}
-body.light .store-v2::before{
-  content:""!important;
-  display:block!important;
-  position:absolute!important;
-  inset:-28% -42%!important;
-  z-index:0!important;
-  opacity:1!important;
-  background:
-    radial-gradient(ellipse at 16% 24%,rgba(30,184,235,.52),transparent 30%),
-    radial-gradient(ellipse at 78% 20%,rgba(158,92,245,.48),transparent 32%),
-    radial-gradient(ellipse at 72% 78%,rgba(27,201,164,.42),transparent 32%),
-    radial-gradient(ellipse at 22% 82%,rgba(255,133,117,.40),transparent 33%)!important;
-  background-image:
-    radial-gradient(ellipse at 16% 24%,rgba(30,184,235,.52),transparent 30%),
-    radial-gradient(ellipse at 78% 20%,rgba(158,92,245,.48),transparent 32%),
-    radial-gradient(ellipse at 72% 78%,rgba(27,201,164,.42),transparent 32%),
-    radial-gradient(ellipse at 22% 82%,rgba(255,133,117,.40),transparent 33%)!important;
-  filter:blur(22px)!important;
-  animation:arxAmbientDrift 18s ease-in-out infinite alternate!important;
-  pointer-events:none!important;
-}
-body.light .store-v2::after{
-  content:""!important;
-  display:block!important;
-  position:absolute!important;
-  inset:-22% -38%!important;
-  z-index:0!important;
-  opacity:1!important;
-  pointer-events:none!important;
-  background:
-    linear-gradient(145deg,transparent 0 8%,rgba(24,173,231,.34) 8.3% 15%,rgba(255,255,255,.58) 15.3% 16.2%,transparent 16.5% 27%),
-    linear-gradient(145deg,transparent 0 24%,rgba(151,93,239,.32) 24.3% 32%,rgba(255,255,255,.54) 32.3% 33.2%,transparent 33.5% 46%),
-    linear-gradient(145deg,transparent 0 43%,rgba(27,192,166,.30) 43.3% 51%,rgba(255,255,255,.5) 51.3% 52.2%,transparent 52.5% 65%),
-    linear-gradient(145deg,transparent 0 63%,rgba(255,137,119,.30) 63.3% 71%,rgba(255,255,255,.48) 71.3% 72.2%,transparent 72.5% 86%);
-  mix-blend-mode:normal!important;
-  animation:arxRibbonGlide 24s ease-in-out infinite alternate!important;
-}
-body:not(.light) .store-v2::before,
-body:not(.light) .store-v2::after{z-index:0!important;display:block!important}
-.store-v2 > *{position:relative;z-index:1}
-.store-v2 .store-v2-leaf-field,
-.store-v2 .store-v2-idle-leaves,
-.store-v2 .store-v2-card-effects{display:none!important;visibility:hidden!important;opacity:0!important}
-@media(prefers-reduced-motion:reduce){
-  body.light .store-v2::before,body.light .store-v2::after,
-  body:not(.light) .store-v2::before,body:not(.light) .store-v2::after{animation:none!important}
-}
+/* AeRifvX organic irregular ribbon field — SVG paths are the actual moving background artwork. */
+.store-v2{position:relative!important;isolation:isolate!important;background:#f2f7ff!important;background-image:linear-gradient(135deg,#f2f8ff 0%,#f5f0ff 48%,#edfbf8 100%)!important}
+.store-v2>.store-v2-ribbon-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;z-index:0!important;pointer-events:none!important;overflow:visible!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{opacity:.92}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.72}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{opacity:.55}
+.store-v2>.store-v2-ribbon-canvas .ribbon{transform-box:fill-box;transform-origin:center;will-change:transform;stroke-linecap:round}
+.store-v2>.store-v2-ribbon-canvas .ribbon-a{animation:arxOrganicRibbonA 23s ease-in-out infinite alternate}
+.store-v2>.store-v2-ribbon-canvas .ribbon-b{animation:arxOrganicRibbonB 29s ease-in-out infinite alternate}
+.store-v2>.store-v2-ribbon-canvas .ribbon-c{animation:arxOrganicRibbonC 26s ease-in-out infinite alternate}
+.store-v2>.store-v2-ribbon-canvas .ribbon-d{animation:arxOrganicRibbonD 31s ease-in-out infinite alternate}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow path{animation:arxGlowDrift 27s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.store-v2>*:not(.store-v2-ribbon-canvas){position:relative;z-index:1}
+.store-v2 .store-v2-hero,.store-v2 .store-v2-checkout-aside,.store-v2 .store-v2-filter{background:rgba(255,255,255,.53)!important;backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px)}
+.store-v2 .store-v2-card,.store-v2 .store-v2-checkout,.store-v2 .store-v2-order-card{background:rgba(255,255,255,.73)!important;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+body:not(.light) .store-v2{background:#091326!important;background-image:linear-gradient(135deg,#091326 0%,#17152e 48%,#092c32 100%)!important}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{opacity:1}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.86}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{opacity:.34}
+body:not(.light) .store-v2 .store-v2-hero,body:not(.light) .store-v2 .store-v2-checkout-aside,body:not(.light) .store-v2 .store-v2-filter{background:rgba(12,22,40,.60)!important}
+body:not(.light) .store-v2 .store-v2-card,body:not(.light) .store-v2 .store-v2-checkout,body:not(.light) .store-v2 .store-v2-order-card{background:rgba(12,22,40,.76)!important}
+.store-v2 .store-v2-leaf-field,.store-v2 .store-v2-idle-leaves,.store-v2 .store-v2-card-effects{display:none!important;visibility:hidden!important;opacity:0!important}
+@keyframes arxOrganicRibbonA{0%{transform:translate3d(-2.5%,-1.5%,0) rotate(-2deg) scale(1)}45%{transform:translate3d(2%,1.8%,0) rotate(2.4deg) scale(1.06)}100%{transform:translate3d(-1%,3%,0) rotate(-1deg) scale(1.02)}}
+@keyframes arxOrganicRibbonB{0%{transform:translate3d(2%,2%,0) rotate(2deg) scale(1.02)}50%{transform:translate3d(-2.5%,-2%,0) rotate(-2.8deg) scale(1.08)}100%{transform:translate3d(1%,-1%,0) rotate(1.4deg) scale(1)}}
+@keyframes arxOrganicRibbonC{0%{transform:translate3d(-1%,2%,0) rotate(1deg) scale(1)}50%{transform:translate3d(2%,-2%,0) rotate(-2deg) scale(1.07)}100%{transform:translate3d(-2%,-1%,0) rotate(2deg) scale(1.02)}}
+@keyframes arxOrganicRibbonD{0%{transform:translate3d(1%,-2%,0) rotate(-1deg) scale(1.04)}50%{transform:translate3d(-2%,2%,0) rotate(2deg) scale(1)}100%{transform:translate3d(2%,1%,0) rotate(-2deg) scale(1.08)}}
+@keyframes arxGlowDrift{0%{transform:translate3d(-1.5%,-1%,0) scale(1)}50%{transform:translate3d(1.8%,1.5%,0) scale(1.08)}100%{transform:translate3d(-1%,2%,0) scale(1.03)}}
+@media(prefers-reduced-motion:reduce){.store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow path{animation:none!important}}
