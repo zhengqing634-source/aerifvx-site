@@ -344,6 +344,19 @@ Deno.serve(async (req: Request) => {
       return json({ result: data });
     }
 
+    if (body.action === "restore_license") {
+      const licenseId = String(body.license_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效。" }, 400);
+      const { data: current, error: currentError } = await supabase.from("store_licenses").select("id,status,expires_at").eq("id", licenseId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current || current.status !== "revoked") return json({ error: "该卡密不存在或当前并未封禁。" }, 409);
+      if (!current.expires_at || new Date(current.expires_at).getTime() <= Date.now()) return json({ error: "该卡密已过期，不能解除封禁。" }, 409);
+      const { data, error } = await supabase.from("store_licenses").update({ status: "active", revoked_at: null, revoked_by: null, revocation_reason: null, revoked_by_type: null }).eq("id", licenseId).eq("status", "revoked").select("id,status").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "卡密状态已变化，请刷新后重试。" }, 409);
+      return json({ license: data, success: true });
+    }
+
     if (body.action === "revoke_license") {
       const licenseId = String(body.license_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效" }, 400);
