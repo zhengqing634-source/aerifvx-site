@@ -1318,3 +1318,32 @@ body:not(.light) .store-v2 .store-v2-card,body:not(.light) .store-v2 .store-v2-c
 /* Additional independently moving ribbon strands. */
 .store-v2>.store-v2-ribbon-canvas .ribbon-e{animation:arxOrganicRibbonB 34s ease-in-out -11s infinite alternate}
 .store-v2>.store-v2-ribbon-canvas .ribbon-f{animation:arxOrganicRibbonC 30s ease-in-out -7s infinite alternate}
+
+
+/* Stability pass: separate animated ambient gradient from organic ribbon motion. */
+.store-v2{position:relative!important;isolation:isolate!important;overflow:hidden!important;background:#eaf3ff!important;background-image:linear-gradient(135deg,#eaf3ff 0%,#f3eaff 48%,#e6faf4 100%)!important}
+.store-v2::before{content:""!important;position:absolute!important;inset:-35%!important;display:block!important;z-index:0!important;pointer-events:none!important;opacity:1!important;background:radial-gradient(ellipse at 14% 24%,rgba(46,190,235,.34),transparent 32%),radial-gradient(ellipse at 78% 18%,rgba(157,104,245,.32),transparent 34%),radial-gradient(ellipse at 74% 78%,rgba(43,210,173,.30),transparent 34%),radial-gradient(ellipse at 22% 82%,rgba(255,147,130,.27),transparent 35%),linear-gradient(125deg,rgba(75,185,236,.10),rgba(184,125,244,.10),rgba(65,208,174,.10),rgba(255,161,135,.10))!important;background-size:100% 100%,100% 100%,100% 100%,100% 100%,320% 320%!important;background-position:0 0,0 0,0 0,0 0,0% 50%!important;animation:arxBackgroundGradientFlow 34s ease-in-out infinite alternate!important;will-change:background-position}
+.store-v2::after{content:none!important;display:none!important}
+.store-v2>.store-v2-ribbon-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;z-index:1!important;pointer-events:none!important;overflow:hidden!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{display:none!important;filter:none!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.82!important;filter:none!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{opacity:.50!important;filter:none!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon{transform-box:fill-box;transform-origin:center;will-change:transform;stroke-linecap:round}
+.store-v2>.store-v2-ribbon-canvas .ribbon-a{animation:arxRibbonDriftA 31s ease-in-out infinite alternate!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-b{animation:arxRibbonDriftB 37s ease-in-out -9s infinite alternate!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-c{animation:arxRibbonDriftC 34s ease-in-out -17s infinite alternate!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-d{animation:arxRibbonDriftD 41s ease-in-out -13s infinite alternate!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-e{animation:arxRibbonDriftE 36s ease-in-out -21s infinite alternate!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-f{animation:arxRibbonDriftF 39s ease-in-out -5s infinite alternate!important}
+.store-v2>*:not(.store-v2-ribbon-canvas){position:relative;z-index:2}
+body:not(.light) .store-v2{background:#081326!important;background-image:linear-gradient(135deg,#081326 0%,#17142d 48%,#082a32 100%)!important}
+body:not(.light) .store-v2::before{background:radial-gradient(ellipse at 14% 24%,rgba(27,166,224,.38),transparent 32%),radial-gradient(ellipse at 78% 18%,rgba(143,84,230,.36),transparent 34%),radial-gradient(ellipse at 74% 78%,rgba(24,184,151,.32),transparent 34%),radial-gradient(ellipse at 22% 82%,rgba(226,106,130,.25),transparent 35%),linear-gradient(125deg,rgba(37,144,214,.14),rgba(139,91,219,.14),rgba(29,177,151,.14),rgba(215,109,142,.12))!important;background-size:100% 100%,100% 100%,100% 100%,100% 100%,320% 320%!important}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!important}
+@keyframes arxBackgroundGradientFlow{0%{background-position:0 0,0 0,0 0,0 0,0% 50%}50%{background-position:0 0,0 0,0 0,0 0,100% 48%}100%{background-position:0 0,0 0,0 0,0 0,0% 52%}}
+@keyframes arxRibbonDriftA{0%{transform:translate(-1.8%,1.2%) rotate(-1.8deg) scale(1)}48%{transform:translate(1.2%,-1.4%) rotate(1.6deg) scale(1.035)}100%{transform:translate(-.6%,2%) rotate(-1deg) scale(1.015)}}
+@keyframes arxRibbonDriftB{0%{transform:translate(1.4%,1.8%) rotate(1.4deg) scale(1.02)}52%{transform:translate(-1.8%,-1.2%) rotate(-2deg) scale(1.04)}100%{transform:translate(.8%,-1.6%) rotate(1deg) scale(1)}}
+@keyframes arxRibbonDriftC{0%{transform:translate(-1%,1.8%) rotate(1deg) scale(1)}46%{transform:translate(1.8%,-1.4%) rotate(-1.8deg) scale(1.045)}100%{transform:translate(-1.4%,-.8%) rotate(1.5deg) scale(1.01)}}
+@keyframes arxRibbonDriftD{0%{transform:translate(1.2%,-1.6%) rotate(-1.2deg) scale(1.02)}55%{transform:translate(-1.5%,1.8%) rotate(1.8deg) scale(1.04)}100%{transform:translate(1.8%,.6%) rotate(-1.5deg) scale(1)}}
+@keyframes arxRibbonDriftE{0%{transform:translate(-1.6%,-.8%) rotate(1.2deg) scale(1.01)}50%{transform:translate(1.4%,1.6%) rotate(-1.8deg) scale(1.045)}100%{transform:translate(-.8%,-1.4%) rotate(1.4deg) scale(1)}}
+@keyframes arxRibbonDriftF{0%{transform:translate(1.6%,1%) rotate(-1.4deg) scale(1)}48%{transform:translate(-1.4%,-1.8%) rotate(1.7deg) scale(1.04)}100%{transform:translate(.8%,1.4%) rotate(-1deg) scale(1.01)}}
+@media(prefers-reduced-motion:reduce){.store-v2::before,.store-v2>.store-v2-ribbon-canvas .ribbon{animation:none!important}}
