@@ -1317,10 +1317,7 @@ body.light .store-v2 .store-v2-tools button:first-child{
   contain:paint;
   animation:arxStoreRibbonDrift 46s ease-in-out infinite alternate;
 }
-.store-v2>.store-v2-topbar,.store-v2>nav,.store-v2>section,.store-v2>header,.store-v2>footer,.store-v2>.store-v2-toast,.store-v2>.store-v2-loading,.store-v2>.store-v2-error{
-  position:relative;
-  z-index:1;
-}
+.store-v2>:not(.store-v2-ribbon-canvas){position:relative;z-index:1}
 .store-v2 .store-v2-ribbon-canvas{z-index:0;pointer-events:none}
 @keyframes arxStoreRibbonDrift{
   0%{transform:translate3d(-3%,0,0) rotate(-7deg) scale(1)}
