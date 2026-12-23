@@ -1347,3 +1347,61 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 @keyframes arxRibbonDriftE{0%{transform:translate(-1.6%,-.8%) rotate(1.2deg) scale(1.01)}50%{transform:translate(1.4%,1.6%) rotate(-1.8deg) scale(1.045)}100%{transform:translate(-.8%,-1.4%) rotate(1.4deg) scale(1)}}
 @keyframes arxRibbonDriftF{0%{transform:translate(1.6%,1%) rotate(-1.4deg) scale(1)}48%{transform:translate(-1.4%,-1.8%) rotate(1.7deg) scale(1.04)}100%{transform:translate(.8%,1.4%) rotate(-1deg) scale(1.01)}}
 @media(prefers-reduced-motion:reduce){.store-v2::before,.store-v2>.store-v2-ribbon-canvas .ribbon{animation:none!important}}
+
+
+/* FINAL MOBILE STABILITY + SEAMLESS MOTION OVERRIDE */
+.store-v2{overflow:hidden!important;contain:paint!important;isolation:isolate!important}
+.store-v2::before{
+  animation:arxGradientSeamless 18s linear infinite!important;
+  will-change:background-position!important;
+  transform:none!important;
+}
+.store-v2>.store-v2-ribbon-canvas{overflow:hidden!important;contain:strict!important;transform:none!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{display:none!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-body,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-silk,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{filter:none!important;mix-blend-mode:normal!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon,
+.store-v2>.store-v2-ribbon-canvas .silk-thread{
+  transform-box:fill-box!important;
+  transform-origin:center!important;
+  will-change:transform!important;
+  animation-timing-function:linear!important;
+  animation-iteration-count:infinite!important;
+  animation-direction:normal!important;
+  animation-fill-mode:both!important;
+}
+.store-v2>.store-v2-ribbon-canvas .ribbon-a,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-a{animation:arxRibbonLoopA 13s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-b,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-b{animation:arxRibbonLoopB 16s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-c,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-c{animation:arxRibbonLoopC 14s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-d,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-d{animation:arxRibbonLoopD 18s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-e,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-e{animation:arxRibbonLoopE 15s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-f,
+.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-f{animation:arxRibbonLoopF 17s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{opacity:.68!important}
+.store-v2 .store-v2-hero,.store-v2 .store-v2-checkout-aside,.store-v2 .store-v2-filter,
+.store-v2 .store-v2-card,.store-v2 .store-v2-checkout,.store-v2 .store-v2-order-card{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+@keyframes arxGradientSeamless{
+  0%{background-position:0 0,0 0,0 0,0 0,0% 50%}
+  25%{background-position:0 0,0 0,0 0,0 0,50% 0%}
+  50%{background-position:0 0,0 0,0 0,0 0,100% 50%}
+  75%{background-position:0 0,0 0,0 0,0 0,50% 100%}
+  100%{background-position:0 0,0 0,0 0,0 0,0% 50%}
+}
+@keyframes arxRibbonLoopA{0%{transform:translate3d(-1.4%,0,0) rotate(-1deg)}25%{transform:translate3d(.6%,-1.1%,0) rotate(.7deg)}50%{transform:translate3d(1.4%,0,0) rotate(1deg)}75%{transform:translate3d(-.6%,1.1%,0) rotate(-.7deg)}100%{transform:translate3d(-1.4%,0,0) rotate(-1deg)}}
+@keyframes arxRibbonLoopB{0%{transform:translate3d(1.2%,0,0) rotate(1deg)}25%{transform:translate3d(0,1.2%,0) rotate(-.8deg)}50%{transform:translate3d(-1.2%,0,0) rotate(-1deg)}75%{transform:translate3d(0,-1.2%,0) rotate(.8deg)}100%{transform:translate3d(1.2%,0,0) rotate(1deg)}}
+@keyframes arxRibbonLoopC{0%{transform:translate3d(-1%,.7%,0) rotate(.8deg)}25%{transform:translate3d(.8%,-.8%,0) rotate(-.6deg)}50%{transform:translate3d(1%,-.7%,0) rotate(-.8deg)}75%{transform:translate3d(-.8%,.8%,0) rotate(.6deg)}100%{transform:translate3d(-1%,.7%,0) rotate(.8deg)}}
+@keyframes arxRibbonLoopD{0%{transform:translate3d(.8%,-.8%,0) rotate(-.7deg)}25%{transform:translate3d(-.8%,.6%,0) rotate(.7deg)}50%{transform:translate3d(-.8%,.8%,0) rotate(.7deg)}75%{transform:translate3d(.8%,-.6%,0) rotate(-.7deg)}100%{transform:translate3d(.8%,-.8%,0) rotate(-.7deg)}}
+@keyframes arxRibbonLoopE{0%{transform:translate3d(-1%,0,0) rotate(.7deg)}25%{transform:translate3d(.5%,.9%,0) rotate(-.7deg)}50%{transform:translate3d(1%,0,0) rotate(-.7deg)}75%{transform:translate3d(-.5%,-.9%,0) rotate(.7deg)}100%{transform:translate3d(-1%,0,0) rotate(.7deg)}}
+@keyframes arxRibbonLoopF{0%{transform:translate3d(1%,.5%,0) rotate(-.7deg)}25%{transform:translate3d(-.5%,-.9%,0) rotate(.7deg)}50%{transform:translate3d(-1%,-.5%,0) rotate(.7deg)}75%{transform:translate3d(.5%,.9%,0) rotate(-.7deg)}100%{transform:translate3d(1%,.5%,0) rotate(-.7deg)}}
+@media(prefers-reduced-motion:reduce){
+ .store-v2::before,.store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .silk-thread{animation:none!important}
+}
