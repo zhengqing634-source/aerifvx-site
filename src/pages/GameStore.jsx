@@ -216,21 +216,11 @@ export default function GameStore() {
     currentOrder?.payment_status === 'paid' && currentOrder?.license ? '授权已发放' : '等待付款确认'
 
   return <main className="store-v2">
-    <div className="store-v2-background-effects" aria-hidden="true">
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-a" />
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-b" />
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-c" />
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-d" />
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-e" />
-      <div className="store-v2-ribbon-layer store-v2-ribbon-layer-f" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-g" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-h" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-i" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-j" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-k" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-l" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-m" />
-      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-n" />
+    <div className="arx-store-ribbons" aria-hidden="true">
+      <span className="arx-ribbon-band arx-ribbon-band--a" />
+      <span className="arx-ribbon-band arx-ribbon-band--b" />
+      <span className="arx-ribbon-band arx-ribbon-band--c" />
+      <span className="arx-ribbon-band arx-ribbon-band--d" />
     </div>
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
