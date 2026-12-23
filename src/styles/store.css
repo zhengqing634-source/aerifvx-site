@@ -1227,3 +1227,60 @@ body.light .store-v2:after{opacity:.34;mix-blend-mode:multiply}
 @media(prefers-reduced-motion:reduce){
   .store-v2-ribbon-layer,.store-v2:after{animation:none!important;transform:none!important;will-change:auto}
 }
+
+
+/* Mobile scroll-performance tuning — preserve the artwork, reduce continuously
+   composited full-screen layers and decorative particle work on touch devices. */
+@media (max-width: 760px), (pointer: coarse) {
+  .store-v2-ribbon-layer {
+    will-change: auto !important;
+    backface-visibility: visible;
+  }
+  /* Keep all six ribbon illustrations visible; animate only two on mobile. */
+  .store-v2-ribbon-layer-a,
+  .store-v2-ribbon-layer-d {
+    animation-duration: 18s !important;
+  }
+  .store-v2-ribbon-layer-b,
+  .store-v2-ribbon-layer-c,
+  .store-v2-ribbon-layer-e,
+  .store-v2-ribbon-layer-f {
+    animation: none !important;
+    transform: none !important;
+  }
+  .store-v2-card {
+    will-change: auto !important;
+    transform-style: flat;
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease !important;
+  }
+  .store-v2-card:hover {
+    transform: none !important;
+  }
+  .store-v2-card:before {
+    animation-duration: 11s !important;
+    mix-blend-mode: normal !important;
+  }
+  .store-v2-idle-leaves i {
+    animation: none !important;
+    opacity: .42;
+    transform: none !important;
+  }
+  .store-v2-card-effects i {
+    animation-duration: 12s !important;
+    box-shadow: none !important;
+  }
+  .store-v2-orbit,
+  .store-v2-core,
+  .store-v2-star {
+    will-change: auto !important;
+  }
+  .store-v2-core {
+    animation-duration: 8s;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .store-v2-ribbon-layer-a,
+  .store-v2-ribbon-layer-d {
+    animation-timing-function: ease-in-out !important;
+  }
+}
