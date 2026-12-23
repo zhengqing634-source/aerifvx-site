@@ -246,6 +246,18 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, order: data });
     }
 
+    if (body.action === "archive_all_pending_orders") {
+      const archivedAt = new Date().toISOString();
+      const { data, error } = await supabase.from("store_orders")
+        .update({ archived_at: archivedAt, archived_by: user.id })
+        .eq("payment_status", "pending")
+        .neq("payment_review_status", "rejected")
+        .is("archived_at", null)
+        .select("id");
+      if (error) throw error;
+      return json({ success: true, archived_count: (data || []).length, archived_at: archivedAt });
+    }
+
     if (body.action === "list_delivery_pending") {
       const { data, error } = await supabase
         .from("store_orders")
