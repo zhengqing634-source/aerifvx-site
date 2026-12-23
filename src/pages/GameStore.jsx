@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
+import '../styles/motion.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
