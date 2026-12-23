@@ -1,0 +1,30 @@
+/* AeRifvX motion layer — rebuilt for stable mobile rendering.
+   Only the three existing SVG ribbon groups move. No filters, blend modes,
+   animated gradients, SVG path morphing, or per-frame layout properties. */
+.store-v2{position:relative;isolation:isolate;overflow:hidden;background:#f0f5ff!important;background-image:linear-gradient(135deg,#edf5ff 0%,#f3effb 52%,#eaf7f3 100%)!important}
+.store-v2>.store-v2-ribbon-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;overflow:hidden;contain:layout paint;opacity:.78}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair{transform-box:fill-box;transform-origin:center;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-a{animation:arxRibbonFloatA 28s ease-in-out infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-b{animation:arxRibbonFloatB 34s ease-in-out -11s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-c{animation:arxRibbonFloatC 31s ease-in-out -19s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon{stroke-linecap:round;opacity:.72;filter:none}
+.store-v2>.store-v2-ribbon-canvas .silk-thread{stroke:rgba(255,255,255,.78);stroke-width:2;stroke-linecap:round;opacity:.68;filter:none}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{display:none!important}
+.store-v2>*:not(.store-v2-ribbon-canvas){position:relative;z-index:1}
+body:not(.light) .store-v2{background:#091426!important;background-image:linear-gradient(135deg,#091426 0%,#17172c 52%,#0b292d 100%)!important}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas{opacity:.88}
+body:not(.light) .store-v2>.store-v2-ribbon-canvas .ribbon{opacity:.82}
+@keyframes arxRibbonFloatA{0%,100%{transform:translate3d(-.45%,0,0) rotate(-.35deg)}50%{transform:translate3d(.45%,.35%,0) rotate(.35deg)}}
+@keyframes arxRibbonFloatB{0%,100%{transform:translate3d(.4%,.25%,0) rotate(.3deg)}50%{transform:translate3d(-.4%,-.3%,0) rotate(-.3deg)}}
+@keyframes arxRibbonFloatC{0%,100%{transform:translate3d(-.35%,-.2%,0) rotate(.25deg)}50%{transform:translate3d(.35%,.3%,0) rotate(-.25deg)}}
+@media(max-width:700px){
+ .store-v2>.store-v2-ribbon-canvas{opacity:.52}
+ .store-v2>.store-v2-ribbon-canvas .ribbon-pair{will-change:auto}
+ .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-a{animation-duration:36s}
+ .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-b{animation-duration:42s}
+ .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-c{animation-duration:39s}
+}
+@media(prefers-reduced-motion:reduce){
+ .store-v2>.store-v2-ribbon-canvas .ribbon-pair{animation:none!important;will-change:auto}
+}
