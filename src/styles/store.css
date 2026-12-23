@@ -914,3 +914,85 @@ body.light .store-v2-idle-leaves i{background:linear-gradient(135deg,#e2ae4e,#4b
  .store-v2-card-effects.effect-leaves i,.store-v2-card-effects.effect-cash i{opacity:.72!important;transform:none!important;top:18px!important}
  .store-v2-card-effects.effect-aurora i{opacity:.55!important;transform:none!important}
 }
+
+
+/* 2026-12-23: continuous luminous sweep across every developer product/price card. */
+.store-v2-card:before{
+  opacity:.46!important;
+  background-image:linear-gradient(108deg,transparent 0 42%,rgba(255,255,255,.04) 45%,rgba(220,244,255,.38) 48%,rgba(255,255,255,.88) 50%,rgba(220,244,255,.38) 52%,rgba(255,255,255,.04) 55%,transparent 58% 100%)!important;
+  animation:storeV2PearlFlow 4.6s linear infinite!important;
+}
+.store-v2-card.is-selected:before{opacity:1!important}
+.store-v2-card:hover:before{opacity:.82!important}
+body.light .store-v2-card:before{
+  opacity:.48!important;
+  background-image:linear-gradient(108deg,transparent 0 42%,rgba(49,112,157,.035) 45%,rgba(92,167,211,.3) 48%,rgba(255,255,255,.92) 50%,rgba(92,167,211,.3) 52%,rgba(49,112,157,.035) 55%,transparent 58% 100%)!important;
+  mix-blend-mode:screen!important;
+}
+body.light .store-v2-card.is-selected:before{opacity:.96!important}
+body.light .store-v2-card:hover:before{opacity:.78!important}
+
+/* Independent theme controls on the two review surfaces and merchant workspace. */
+.store-admin-theme-bar,.merchant-theme-bar{
+  display:flex;justify-content:flex-end;align-items:center;
+  width:100%;margin:0 0 1rem;position:relative;z-index:5
+}
+.store-admin-theme-bar .store-theme-toggle,.merchant-theme-bar .store-theme-toggle{
+  min-height:38px;padding:9px 14px;border-radius:999px;
+  border:1px solid rgba(139,200,255,.3);
+  background:rgba(12,25,39,.72);color:#dceeff;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+  transition:background .25s,border-color .25s,color .25s,transform .25s
+}
+body.light .store-admin-theme-bar .store-theme-toggle,
+body.light .merchant-theme-bar .store-theme-toggle{
+  background:rgba(255,255,255,.88);color:#24577d;
+  border-color:rgba(55,125,183,.28);
+  box-shadow:0 8px 24px rgba(47,104,148,.1)
+}
+body.light .merchant-shell{
+  color:#203d55
+}
+body.light .merchant-shell .merchant-intro h2,
+body.light .merchant-shell h3,
+body.light .merchant-shell h4{color:#1e4563}
+body.light .merchant-shell .muted,
+body.light .merchant-shell .store-note,
+body.light .merchant-shell .merchant-product-row small,
+body.light .merchant-shell .merchant-order-row small{color:#637f95}
+body.light .merchant-shell .store-account,
+body.light .merchant-shell .merchant-manage-block,
+body.light .merchant-shell .merchant-custom-product-form,
+body.light .merchant-shell .merchant-file-product,
+body.light .merchant-shell .merchant-order-row,
+body.light .merchant-shell .merchant-product-row{
+  border-color:rgba(63,112,151,.2)
+}
+body.light .merchant-shell .store-account,
+body.light .merchant-shell .merchant-manage-block,
+body.light .merchant-shell .merchant-custom-product-form,
+body.light .merchant-shell .merchant-file-product,
+body.light .merchant-shell .merchant-product-row,
+body.light .merchant-shell .merchant-order-row{
+  background:rgba(255,255,255,.58)
+}
+body.light .merchant-shell .store-input{
+  background:rgba(255,255,255,.94);color:#1d3d57;
+  border-color:rgba(63,112,151,.25)
+}
+body.light .merchant-shell .store-label{color:#365a76}
+body.light .merchant-shell .merchant-tabs,
+body.light .merchant-shell .merchant-methods{background:rgba(220,235,246,.65)}
+body.light .merchant-shell .merchant-tabs button,
+body.light .merchant-shell .merchant-methods button{color:#56758c}
+body.light .merchant-shell .merchant-tabs button.active,
+body.light .merchant-shell .merchant-methods button.active{
+  background:linear-gradient(120deg,#fff,#e2f0f8);color:#245d83;
+  box-shadow:0 4px 14px rgba(60,115,155,.12)
+}
+body.light .merchant-shell .merchant-back a,
+body.light .merchant-shell a{color:#286f9d}
+body.light .merchant-shell .store-message{
+  background:rgba(255,255,255,.82);color:#315b78;
+  border-color:rgba(58,132,183,.26)
+}
