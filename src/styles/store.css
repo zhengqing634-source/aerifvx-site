@@ -1536,3 +1536,53 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 @keyframes arxPairK{0%,100%{transform:translate(-1%,-2%) rotate(1deg)}25%{transform:translate(2%,-1%) rotate(1.5deg)}50%{transform:translate(1%,2%) rotate(-1deg)}75%{transform:translate(-2%,1%) rotate(-1.5deg)}}
 @keyframes arxPairL{0%,100%{transform:translate(2%,1%) rotate(-1deg)}25%{transform:translate(-1%,2%) rotate(-1.5deg)}50%{transform:translate(-2%,-1%) rotate(1deg)}75%{transform:translate(1%,-2%) rotate(1.5deg)}}
 @media(prefers-reduced-motion:reduce){.store-v2>.store-v2-ribbon-canvas .ribbon-pair{animation:none!important}}
+
+
+/* FINAL FLASH-FREE RIBBON FALLBACK — static SVG paint, no continuous repaint. */
+.store-v2{
+  animation:none!important;
+}
+.store-v2::before{
+  animation:none!important;
+  transition:none!important;
+  will-change:auto!important;
+  transform:none!important;
+  background-position:0 0,0 0,0 0,0 0,50% 50%!important;
+}
+.store-v2>.store-v2-ribbon-canvas{
+  animation:none!important;
+  contain:layout paint!important;
+  transform:none!important;
+  filter:none!important;
+  opacity:1!important;
+}
+.store-v2>.store-v2-ribbon-canvas *,
+.store-v2>.store-v2-ribbon-canvas *::before,
+.store-v2>.store-v2-ribbon-canvas *::after{
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+  will-change:auto!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  mix-blend-mode:normal!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair{
+  opacity:1!important;
+}
+.store-v2>.store-v2-ribbon-canvas .ribbon{
+  opacity:.78!important;
+  stroke-linecap:round!important;
+}
+.store-v2>.store-v2-ribbon-canvas .silk-thread{
+  opacity:.82!important;
+  stroke:rgba(255,255,255,.9)!important;
+  stroke-width:2.1!important;
+  stroke-linecap:round!important;
+}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow{
+  display:none!important;
+}
