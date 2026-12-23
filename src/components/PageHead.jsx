@@ -6,9 +6,9 @@ import Reveal from './Reveal'
 /**
  * 内页统一页头（含面包屑 / 装饰粒子层）
  */
-export default function PageHead({ eyebrow, title, lede, crumbs = [], titleAction = null }) {
+export default function PageHead({ eyebrow, title, lede, crumbs = [], titleAction = null, className = '' }) {
   return (
-    <section className="page-head">
+    <section className={`page-head ${className}`.trim()}>
       <div className="aurora aurora--a" />
       <ParticleField density={0.00005} speed={0.08} link={false} />
       <div className="container">
