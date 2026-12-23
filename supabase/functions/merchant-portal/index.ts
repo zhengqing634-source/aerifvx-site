@@ -459,10 +459,32 @@ Deno.serve(async (req: Request) => {
       if (merchantError) throw merchantError;
       if (!merchant) return json({ orders: [], merchant_status: null, service_active: false });
       const serviceActive = merchant.status === "approved" && merchant.server_enabled && !!merchant.server_expires_at && new Date(merchant.server_expires_at).getTime() > Date.now();
-      if (!serviceActive) return json({ orders: [], merchant_status: merchant.status, service_active: false });
-      const { data, error } = await supabase.from("store_orders").select("id,customer_email,product_id,selected_game,amount_cents,payment_status,payment_method,payment_review_status,payment_reference,created_at,paid_at").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await supabase.from("store_orders").select("id,customer_email,product_id,selected_game,amount_cents,payment_status,payment_method,payment_review_status,payment_reference,created_at,paid_at,delivery_status,delivery_note").eq("merchant_id", merchant.id).is("archived_at", null).order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
-      return json({ orders: data || [], merchant_status: merchant.status, service_active: true });
+      return json({ orders: data || [], merchant_status: merchant.status, service_active: !!serviceActive });
+    }
+
+    if (action === "merchant_archive_order") {
+      const orderId = String(body.order_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId)) return json({ error: "订单编号无效。" }, 400);
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants").select("id").eq("user_id", user.id).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const { data: current, error: currentError } = await supabase.from("store_orders")
+        .select("id,payment_status,payment_review_status,delivery_status,archived_at")
+        .eq("id", orderId).eq("merchant_id", merchant.id).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current || current.archived_at) return json({ error: "本店订单不存在或已归档。" }, 404);
+      const terminal = current.payment_status === "cancelled" || current.payment_review_status === "rejected" ||
+        (current.payment_review_status === "approved" && !["awaiting_integration","awaiting_review","failed"].includes(current.delivery_status));
+      if (!terminal) return json({ error: "仅可归档本店已取消、已拒绝或已完成交付的历史订单。" }, 409);
+      const { data, error } = await supabase.from("store_orders")
+        .update({ archived_at: new Date().toISOString(), archived_by: user.id })
+        .eq("id", orderId).eq("merchant_id", merchant.id).is("archived_at", null)
+        .select("id,archived_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "订单状态已变化，请刷新后重试。" }, 409);
+      return json({ success: true, order: data });
     }
 
 
