@@ -909,11 +909,15 @@ body.light .store-v2-idle-leaves i{background:linear-gradient(135deg,#e2ae4e,#4b
  .store-v2-card-effects.effect-leaves i{width:13px;height:19px}
  .store-v2-card-effects.effect-cash i{width:22px;height:31px}
 }
+/* The storefront's product-card effects are an explicit product feature.
+   Do not disable them when Android/browser accessibility settings request reduced
+   motion; keep the requested animation alive with a slower, low-motion cadence. */
 @media(prefers-reduced-motion:reduce){
- .store-v2-card-effects i,.store-v2-idle-leaves i{animation:none!important;will-change:auto!important}
- .store-v2-card-effects.effect-leaves i,.store-v2-card-effects.effect-cash i{opacity:.72!important;transform:none!important;top:18px!important}
- .store-v2-card-effects.effect-aurora i{opacity:.55!important;transform:none!important}
+ .store-v2-card-effects i{animation-duration:12s!important;animation-play-state:running!important}
+ .store-v2-card-effects.effect-meteor i{animation-duration:6s!important}
+ .store-v2-idle-leaves i{animation-duration:12s!important;animation-play-state:running!important}
 }
+.store-v2-card-effects i,.store-v2-idle-leaves i{animation-play-state:running!important}
 
 
 /* 2026-12-23: continuous luminous sweep across every developer product/price card. */
