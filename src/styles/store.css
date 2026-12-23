@@ -1188,3 +1188,20 @@ body.light .merchant-order-section{
   .merchant-order-section>summary:after{align-self:flex-end;margin-top:-1.5rem}
   .merchant-order-section-body>.auth-actions{align-items:flex-start!important;flex-direction:column}
 }
+
+
+/* AeRifvX premium user-facing ribbon atmosphere — storefronts only. */
+.store-v2{isolation:isolate;background-color:#080b10;background-image:radial-gradient(ellipse at 78% 4%,rgba(42,95,139,.2),transparent 34%),radial-gradient(ellipse at 12% 22%,rgba(53,74,113,.12),transparent 32%),var(--sv-bg)}
+.store-v2:after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-12% -18% 0;opacity:.72;transform:translate3d(0,0,0);background-image:
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1200' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2375d7e8' stop-opacity='0'/%3E%3Cstop offset='.35' stop-color='%2375d7e8' stop-opacity='.48'/%3E%3Cstop offset='.7' stop-color='%239c8bff' stop-opacity='.36'/%3E%3Cstop offset='1' stop-color='%239c8bff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23e8b7d8' stop-opacity='0'/%3E%3Cstop offset='.42' stop-color='%23e8b7d8' stop-opacity='.36'/%3E%3Cstop offset='.72' stop-color='%2379c8ff' stop-opacity='.42'/%3E%3Cstop offset='1' stop-color='%2379c8ff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23b8f2e5' stop-opacity='0'/%3E%3Cstop offset='.48' stop-color='%23b8f2e5' stop-opacity='.25'/%3E%3Cstop offset='1' stop-color='%23b8f2e5' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-120 330 C180 40 380 80 570 310 S930 650 1190 360 1510 90 1740 250' stroke='url(%23a)' stroke-width='78' stroke-linecap='round'/%3E%3Cpath d='M-140 720 C130 430 360 470 560 690 S900 990 1130 720 1450 450 1740 620' stroke='url(%23b)' stroke-width='104' stroke-linecap='round'/%3E%3Cpath d='M-100 1040 C170 770 390 810 620 1010 S970 1270 1190 1010 1490 760 1740 900' stroke='url(%23c)' stroke-width='62' stroke-linecap='round'/%3E%3Cpath d='M80 0 C300 210 390 400 620 450 S1040 390 1280 130 1510 20 1660 80' stroke='url(%23a)' stroke-width='34' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E"),
+radial-gradient(ellipse at 18% 18%,rgba(101,184,218,.15),transparent 28%),
+radial-gradient(ellipse at 83% 54%,rgba(163,132,224,.13),transparent 30%),
+radial-gradient(ellipse at 48% 92%,rgba(104,194,178,.1),transparent 27%);
+background-repeat:no-repeat;background-size:145% 125%,100% 100%,100% 100%,100% 100%;background-position:50% 0%,center,center,center;filter:saturate(1.12);animation:storeUserRibbonDrift 46s cubic-bezier(.45,0,.55,1) infinite alternate;will-change:background-position,transform}
+.store-v2:before{opacity:.16;background-size:28px 28px;mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.65) 38%,transparent 78%)}
+@keyframes storeUserRibbonDrift{0%{background-position:42% 0%,center,center,center;transform:translate3d(-1.2%,0,0) scale(1)}50%{background-position:53% 35%,center,center,center;transform:translate3d(1%,.5%,0) scale(1.025)}100%{background-position:62% 70%,center,center,center;transform:translate3d(-.5%,1%,0) scale(1.01)}}
+body.light .store-v2{background-color:#f4f8fc}
+body.light .store-v2:after{opacity:.42;filter:saturate(.82);mix-blend-mode:multiply}
+body.light .store-v2:before{opacity:.1}
+@media(max-width:760px){.store-v2:after{inset:-5% -48% 0;opacity:.54;background-size:185% 115%,100% 100%,100% 100%,100% 100%}}
+@media(prefers-reduced-motion:reduce){.store-v2:after{animation:none!important;transform:none!important;will-change:auto}}
