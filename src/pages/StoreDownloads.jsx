@@ -61,7 +61,7 @@ export default function StoreDownloads() {
   const canDownload = approved && merchantDeliveryReady
   const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
 
-  return <main className="store-v2 store-ambient-page store-download-shell"><div className="store-v2-topbar"><a className="store-v2-brand" href={slug ? "#/merchant/"+slug : "#/game-store"}><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>SECURE DOWNLOAD CENTER</small></span></a><StoreThemeToggle /></div><section className="section store-download-page">
+  return <main className="store-v2 store-ambient-page arx-review-ambient store-download-shell"><div className="store-v2-topbar"><a className="store-v2-brand" href={slug ? "#/merchant/"+slug : "#/game-store"}><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>SECURE DOWNLOAD CENTER</small></span></a><StoreThemeToggle /></div><section className="section store-download-page">
     <div className="container">
       <PageHead eyebrow="AERIFVX / DOWNLOAD CENTER" title="项目文件下载中心" lede="集中查看已购项目文件、文件详情与下载权限。文件下载权限以服务器实时审核状态为准。" crumbs={slug ? [{ label: '商家店铺', to: '/merchant/' + slug }, { label: '买家下载中心' }] : [{ label: 'GAME STORE', to: '/game-store' }, { label: 'DOWNLOAD CENTER' }]} />
       <div className="store-download-toolbar">
