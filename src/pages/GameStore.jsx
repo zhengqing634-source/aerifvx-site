@@ -228,10 +228,7 @@ export default function GameStore() {
         <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="58"/>
         <path className="silk-thread ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
       </g>
-      <g className="ribbon-pair ribbon-b">
-        <path className="ribbon ribbon-b" d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700" stroke="url(#arxRibbonB)" strokeWidth="72"/>
-        <path className="silk-thread ribbon-b" d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700"/>
-      </g>
+      
       
 </svg>
 
