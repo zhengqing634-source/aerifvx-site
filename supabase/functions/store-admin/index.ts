@@ -206,6 +206,7 @@ Deno.serve(async (req: Request) => {
         .from("store_orders")
         .select("id, product_id, selected_game, amount_cents, customer_email, created_at, payment_status, payment_method, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, merchant_id, merchant_store_name, merchant_store_slug, delivery_status")
         .eq("payment_status", "pending")
+        .neq("payment_review_status", "rejected")
         .is("archived_at", null)
         .order("created_at", { ascending: true })
         .limit(200);
