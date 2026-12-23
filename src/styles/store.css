@@ -1289,3 +1289,40 @@ body.light .store-v2 .store-v2-tools button:first-child{
 
 
 
+
+
+/* Shared reference-video ribbon atmosphere for developer and merchant buyer stores.
+   Animate only compositor-friendly transforms; no canvas, filters, JS timers or layout writes. */
+.store-v2{isolation:isolate}
+.store-v2::after{
+  content:"";position:absolute;z-index:0;pointer-events:none;
+  inset:-32% -28%;width:156%;height:164%;
+  opacity:.54;transform:translate3d(-2%,0,0) rotate(-8deg);
+  background:
+    radial-gradient(ellipse 62% 9% at 24% 22%,rgba(53,197,235,.19),transparent 72%),
+    radial-gradient(ellipse 58% 8% at 68% 36%,rgba(145,112,239,.19),transparent 73%),
+    radial-gradient(ellipse 64% 9% at 34% 58%,rgba(91,191,230,.15),transparent 74%),
+    radial-gradient(ellipse 55% 8% at 78% 76%,rgba(231,143,195,.14),transparent 73%),
+    linear-gradient(116deg,transparent 17%,rgba(64,192,229,.07) 24%,rgba(123,133,236,.12) 29%,rgba(242,164,204,.07) 34%,transparent 42%),
+    linear-gradient(116deg,transparent 49%,rgba(65,187,226,.06) 56%,rgba(142,122,231,.10) 62%,rgba(242,166,205,.06) 68%,transparent 75%);
+  background-size:100% 100%;
+  animation:arxStoreRibbonDrift 54s ease-in-out infinite alternate;
+  will-change:transform;contain:paint;
+}
+.store-v2>.store-v2-topbar,.store-v2>section,.store-v2>header,.store-v2>footer,.store-v2>.store-v2-toast,.store-v2>.store-v2-loading,.store-v2>.store-v2-error{
+  position:relative;z-index:1;
+}
+.store-v2 .store-v2-ribbon-canvas{z-index:0;pointer-events:none}
+@keyframes arxStoreRibbonDrift{
+  0%{transform:translate3d(-2%,0,0) rotate(-8deg) scale(1)}
+  50%{transform:translate3d(1.5%,-1.2%,0) rotate(-6.8deg) scale(1.015)}
+  100%{transform:translate3d(4%,1%,0) rotate(-8.5deg) scale(1.025)}
+}
+body.light .store-v2::after{opacity:.34}
+@media(prefers-reduced-motion:reduce){
+  .store-v2::after{animation:none!important;transform:translate3d(0,0,0) rotate(-8deg)}
+}
+@media(max-width:700px){
+  .store-v2::after{inset:-18% -48%;width:196%;height:136%;opacity:.38;animation-duration:64s}
+  body.light .store-v2::after{opacity:.25}
+}
