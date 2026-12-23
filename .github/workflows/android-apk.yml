@@ -7,7 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'public/**'
-      - 'assets/aerifvx-app-icon.svg'
+      - 'assets/aerifvx-app-icon.png'
       - 'scripts/generate-android-icons.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -57,7 +57,7 @@ jobs:
       - name: Sync web app into Android
         run: npx cap sync android
 
-      - name: Apply AeRifvX launcher icon
+      - name: Apply approved AeRifvX launcher icon
         run: node scripts/generate-android-icons.mjs
 
       - name: Build debug APK
