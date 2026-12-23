@@ -223,6 +223,14 @@ export default function GameStore() {
       <div className="store-v2-ribbon-layer store-v2-ribbon-layer-d" />
       <div className="store-v2-ribbon-layer store-v2-ribbon-layer-e" />
       <div className="store-v2-ribbon-layer store-v2-ribbon-layer-f" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-g" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-h" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-i" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-j" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-k" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-l" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-m" />
+      <div className="store-v2-ribbon-extra store-v2-ribbon-extra-n" />
     </div>
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
