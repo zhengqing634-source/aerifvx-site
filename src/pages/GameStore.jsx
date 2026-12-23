@@ -5,6 +5,7 @@ import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
 import '../styles/motion.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
+import QuickPaymentModal from '../components/QuickPaymentModal'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -42,6 +43,8 @@ export default function GameStore() {
   const [message, setMessage] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('wechat')
   const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [showQuickPayment, setShowQuickPayment] = useState(false)
+  const [quickPaymentMethod, setQuickPaymentMethod] = useState('wechat')
   const [confirmFlip, setConfirmFlip] = useState(false)
   const [closingPaymentModal, setClosingPaymentModal] = useState(false)
   const [filesOpen, setFilesOpen] = useState(false)
@@ -259,7 +262,7 @@ export default function GameStore() {
 
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
@@ -342,6 +345,7 @@ export default function GameStore() {
         <div className="store-v2-modal-actions">{currentOrder.payment_status === 'pending' && currentOrder.payment_review_status === 'not_submitted' && <button type="button" disabled={busy} onClick={cancelOrder}>取消订单</button>}<button type="button" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? '查询中…' : '查询订单状态'}</button><button type="button" onClick={closePaymentModal}>关闭窗口</button></div>
       </section>
     </div>, document.body)}
+    {showQuickPayment&&<QuickPaymentModal qr={QR} method={quickPaymentMethod} onMethodChange={setQuickPaymentMethod} amount={'¥'+product.price.toFixed(2)} title="快捷缴费" description={`当前选择：${product.game} · ${product.name}。请先创建订单并核对金额，再使用对应收款码付款；付款后需在订单窗口提交真实交易单号。此快捷入口仅展示收款码，不会自动创建订单或确认到账。`} onClose={()=>setShowQuickPayment(false)}/>}
     <footer className="store-v2-footer"><span>AeRifvX / GAME STORE</span><p>静态收款码无法向网站发送自动到账回调。必须核实真实到账后才能审核通过并发放授权。</p><a href="#/">返回 AeRifvX 官网 ↑</a></footer>
   </main>
 }
