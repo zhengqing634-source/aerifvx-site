@@ -221,6 +221,14 @@ export default function GameStore() {
       <span className="arx-ribbon-band arx-ribbon-band--b" />
       <span className="arx-ribbon-band arx-ribbon-band--c" />
       <span className="arx-ribbon-band arx-ribbon-band--d" />
+      <span className="arx-ribbon-band arx-ribbon-band--e" />
+      <span className="arx-ribbon-band arx-ribbon-band--f" />
+      <span className="arx-ribbon-band arx-ribbon-band--g" />
+      <span className="arx-ribbon-band arx-ribbon-band--h" />
+      <span className="arx-ribbon-band arx-ribbon-band--i" />
+      <span className="arx-ribbon-band arx-ribbon-band--j" />
+      <span className="arx-ribbon-band arx-ribbon-band--k" />
+      <span className="arx-ribbon-band arx-ribbon-band--l" />
     </div>
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
