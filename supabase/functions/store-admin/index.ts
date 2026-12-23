@@ -261,7 +261,7 @@ Deno.serve(async (req: Request) => {
     if (body.action === "list_licenses") {
       const { data, error } = await supabase
         .from("store_licenses")
-        .select("id, order_id, customer_email, game, product_id, status, starts_at, expires_at, created_at")
+        .select("id, order_id, customer_email, game, product_id, status, starts_at, expires_at, created_at, revoked_at, revocation_reason, revoked_by_type")
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
@@ -347,12 +347,14 @@ Deno.serve(async (req: Request) => {
     if (body.action === "revoke_license") {
       const licenseId = String(body.license_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效" }, 400);
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      if (reason.length < 3) return json({ error: "请填写至少3个字符的封禁原因。" }, 400);
       const { data, error } = await supabase
         .from("store_licenses")
-        .update({ status: "revoked" })
+        .update({ status: "revoked", revoked_at: new Date().toISOString(), revoked_by: user.id, revocation_reason: reason, revoked_by_type: "developer" })
         .eq("id", licenseId)
         .eq("status", "active")
-        .select("id, status")
+        .select("id, status, revoked_at, revocation_reason, revoked_by_type")
         .maybeSingle();
       if (error) throw error;
       if (!data) return json({ error: "授权不存在或已被吊销" }, 404);
@@ -546,10 +548,34 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "list_merchants") {
       const { data, error } = await supabase.from("store_merchants")
-        .select("id,user_id,login_mode,username,email,store_name,description,contact,status,review_note,created_at,reviewed_at,server_enabled,server_expires_at,server_suspended_at,server_fee_cents")
+        .select("id,user_id,login_mode,username,email,store_name,description,contact,status,review_note,created_at,reviewed_at,server_enabled,server_expires_at,server_suspended_at,server_fee_cents,banned_at,banned_by,ban_reason")
         .order("created_at", { ascending: false }).limit(300);
       if (error) throw error;
       return json({ merchants: data || [] });
+    }
+
+    if (body.action === "set_merchant_ban") {
+      const merchantId = String(body.merchant_id || "");
+      const banned = body.banned === true;
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      if (!/^[0-9a-f-]{36}$/i.test(merchantId)) return json({ error: "商家编号无效。" }, 400);
+      if (banned && reason.length < 3) return json({ error: "请填写至少3个字符的封禁原因。" }, 400);
+      const { data: current, error: currentError } = await supabase.from("store_merchants").select("id,status,banned_at,server_expires_at").eq("id", merchantId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return json({ error: "商家店铺不存在。" }, 404);
+      if (banned) {
+        if (current.status !== "approved" && !current.banned_at) return json({ error: "仅可封禁已审核通过的商家店铺。" }, 409);
+        const { data, error } = await supabase.from("store_merchants").update({ status: "suspended", server_enabled: false, banned_at: new Date().toISOString(), banned_by: user.id, ban_reason: reason, review_note: reason, reviewed_at: new Date().toISOString(), reviewed_by: user.id, updated_at: new Date().toISOString() }).eq("id", merchantId).select("id,store_name,status,banned_at,ban_reason,server_enabled").maybeSingle();
+        if (error) throw error;
+        if (!data) return json({ error: "封禁失败，店铺状态可能已变化。" }, 409);
+        return json({ merchant: data, success: true });
+      }
+      if (!current.banned_at) return json({ error: "该店铺当前并未被封禁。" }, 409);
+      const serviceActive = !!current.server_expires_at && new Date(current.server_expires_at).getTime() > Date.now();
+      const { data, error } = await supabase.from("store_merchants").update({ status: "approved", server_enabled: serviceActive, server_suspended_at: serviceActive ? null : new Date().toISOString(), banned_at: null, banned_by: null, ban_reason: null, updated_at: new Date().toISOString() }).eq("id", merchantId).select("id,store_name,status,banned_at,ban_reason,server_enabled,server_expires_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "解除封禁失败，请刷新后重试。" }, 409);
+      return json({ merchant: data, success: true, service_active: serviceActive });
     }
 
     if (body.action === "review_merchant") {
@@ -559,9 +585,10 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(merchantId) || !["approved", "rejected", "suspended"].includes(status)) {
         return json({ error: "商家编号或审核状态无效。" }, 400);
       }
-      const { data: existingMerchant, error: existingMerchantError } = await supabase.from("store_merchants").select("server_expires_at").eq("id", merchantId).maybeSingle();
+      const { data: existingMerchant, error: existingMerchantError } = await supabase.from("store_merchants").select("server_expires_at,banned_at").eq("id", merchantId).maybeSingle();
       if (existingMerchantError) throw existingMerchantError;
       if (!existingMerchant) return json({ error: "商家申请不存在。" }, 404);
+      if (existingMerchant.banned_at && status !== "suspended") return json({ error: "该店铺处于封禁状态，请先执行解除封禁操作。" }, 409);
       const trialStillValid = !!existingMerchant.server_expires_at && new Date(existingMerchant.server_expires_at).getTime() > Date.now();
       const merchantUpdate: Record<string, unknown> = { status, review_note: reviewNote || null, reviewed_at: new Date().toISOString(), reviewed_by: user.id, updated_at: new Date().toISOString() };
       if (status === "approved") {
