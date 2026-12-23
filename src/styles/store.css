@@ -1636,3 +1636,22 @@ body.light .merchant-portal-page .merchant-shell .muted{color:#42627d}
 body.light .merchant-portal-page .merchant-intro h2{color:#214a68}
 body.light .merchant-portal-page .merchant-shell .store-account,
 body.light .merchant-portal-page .merchant-shell .merchant-manage-block{background:rgba(255,255,255,.82);border-color:rgba(61,105,143,.2);color:#294b65}
+
+/* The standard order-payment dialog uses the same translucent glass surface. */
+.store-v2-payment-modal:not(.arx-quick-payment-card){
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(66,198,235,.2),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,rgba(180,118,235,.18),transparent 52%),
+    linear-gradient(135deg,rgba(17,35,55,.94),rgba(25,28,53,.88) 52%,rgba(45,30,57,.86));
+  -webkit-backdrop-filter:blur(24px) saturate(145%);
+  backdrop-filter:blur(24px) saturate(145%);
+}
+body.light .store-v2-payment-modal:not(.arx-quick-payment-card){
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(74,194,232,.18),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,rgba(179,137,236,.18),transparent 52%),
+    linear-gradient(135deg,rgba(246,251,255,.96),rgba(238,244,255,.93) 52%,rgba(250,240,250,.94));
+  color:#1d344b;border-color:rgba(82,139,184,.35);
+}
+.arx-order-qr-open{margin-top:12px;padding:10px 14px;border:1px solid rgba(143,199,255,.4);border-radius:10px;background:linear-gradient(110deg,rgba(67,179,224,.18),rgba(158,126,229,.18));color:#bfe5ff;font-size:11px;cursor:pointer}
+body.light .arx-order-qr-open{color:#2d6d94;border-color:rgba(76,127,166,.28);background:linear-gradient(110deg,rgba(67,179,224,.12),rgba(158,126,229,.12))}
