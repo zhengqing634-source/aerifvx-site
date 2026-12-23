@@ -1655,3 +1655,73 @@ body.light .store-v2-payment-modal:not(.arx-quick-payment-card){
 }
 .arx-order-qr-open{margin-top:12px;padding:10px 14px;border:1px solid rgba(143,199,255,.4);border-radius:10px;background:linear-gradient(110deg,rgba(67,179,224,.18),rgba(158,126,229,.18));color:#bfe5ff;font-size:11px;cursor:pointer}
 body.light .arx-order-qr-open{color:#2d6d94;border-color:rgba(76,127,166,.28);background:linear-gradient(110deg,rgba(67,179,224,.12),rgba(158,126,229,.12))}
+
+
+/* Shared developer-review ambient background — identical on admin review,
+   merchant onboarding/control, and the project download center. */
+.arx-review-ambient{
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  overflow:hidden;
+  background-color:#080e19;
+}
+.arx-review-ambient::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-34% -30%;
+  width:160%;
+  height:168%;
+  opacity:.72;
+  background:
+    radial-gradient(ellipse 48% 22% at 12% 20%,rgba(44,183,221,.25),transparent 74%),
+    radial-gradient(ellipse 52% 18% at 84% 17%,rgba(112,105,211,.27),transparent 76%),
+    radial-gradient(ellipse 58% 20% at 32% 55%,rgba(59,152,202,.19),transparent 76%),
+    radial-gradient(ellipse 48% 19% at 88% 72%,rgba(191,103,179,.19),transparent 76%),
+    radial-gradient(ellipse 56% 16% at 18% 91%,rgba(63,184,207,.16),transparent 76%),
+    linear-gradient(112deg,transparent 13%,rgba(71,191,225,.055) 20%,rgba(120,119,225,.14) 27%,rgba(232,143,198,.085) 34%,transparent 42%),
+    linear-gradient(112deg,transparent 52%,rgba(67,178,220,.045) 59%,rgba(142,116,229,.12) 66%,rgba(226,146,201,.07) 72%,transparent 80%);
+  background-repeat:no-repeat;
+  background-size:100% 100%;
+  transform:translate3d(-2%,0,0) rotate(-7deg);
+  animation:arxReviewAmbientDrift 48s ease-in-out infinite alternate;
+  will-change:transform;
+  contain:paint;
+}
+.arx-review-ambient>*{
+  position:relative;
+  z-index:1;
+}
+.arx-review-ambient>.container{
+  z-index:1;
+}
+@keyframes arxReviewAmbientDrift{
+  0%{transform:translate3d(-2%,0,0) rotate(-7deg) scale(1)}
+  50%{transform:translate3d(1.2%,-1.1%,0) rotate(-5.8deg) scale(1.018)}
+  100%{transform:translate3d(3.4%,1.1%,0) rotate(-7.7deg) scale(1.032)}
+}
+body.light .arx-review-ambient{
+  background-color:#edf4fb;
+}
+body.light .arx-review-ambient::after{
+  opacity:.78;
+  background:
+    radial-gradient(ellipse 48% 22% at 12% 20%,rgba(75,190,225,.24),transparent 74%),
+    radial-gradient(ellipse 52% 18% at 84% 17%,rgba(151,139,229,.23),transparent 76%),
+    radial-gradient(ellipse 58% 20% at 32% 55%,rgba(93,177,218,.19),transparent 76%),
+    radial-gradient(ellipse 48% 19% at 88% 72%,rgba(222,151,205,.18),transparent 76%),
+    radial-gradient(ellipse 56% 16% at 18% 91%,rgba(101,196,211,.17),transparent 76%),
+    linear-gradient(112deg,transparent 13%,rgba(71,191,225,.045) 20%,rgba(120,119,225,.105) 27%,rgba(232,143,198,.06) 34%,transparent 42%),
+    linear-gradient(112deg,transparent 52%,rgba(67,178,220,.04) 59%,rgba(142,116,229,.09) 66%,rgba(226,146,201,.05) 72%,transparent 80%);
+}
+body.light .arx-review-ambient .index-no,
+body.light .arx-review-ambient .muted{color:#607b94}
+@media(max-width:700px){
+  .arx-review-ambient::after{inset:-22% -48%;width:196%;height:150%;opacity:.62;animation-duration:56s}
+  body.light .arx-review-ambient::after{opacity:.58}
+}
+@media(prefers-reduced-motion:reduce){
+  .arx-review-ambient::after{animation:none!important;transform:translate3d(0,0,0) rotate(-7deg)}
+}
