@@ -22,6 +22,7 @@ export default function GameStoreAdmin() {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
   const [orders, setOrders] = useState([])
+  const [orderHistory, setOrderHistory] = useState([])
   const [deliveryPending, setDeliveryPending] = useState([])
   const [merchants, setMerchants] = useState([])
   const [licenses, setLicenses] = useState([])
@@ -297,15 +298,18 @@ export default function GameStoreAdmin() {
       const tasks = await Promise.allSettled([
         callAdmin({ action: 'list_pending' }, activeSession),
         callAdmin({ action: 'list_licenses' }, activeSession),
-        callAdmin({ action: 'list_delivery_pending' }, activeSession)
+        callAdmin({ action: 'list_delivery_pending' }, activeSession),
+        callAdmin({ action: 'list_order_history' }, activeSession)
       ])
-      const [orderResult, licenseResult, deliveryResult] = tasks
+      const [orderResult, licenseResult, deliveryResult, historyResult] = tasks
       if (orderResult.status === 'fulfilled') setOrders(orderResult.value.orders || [])
       else { setOrders([]); errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败')) }
       if (licenseResult.status === 'fulfilled') setLicenses(licenseResult.value.licenses || [])
       else { setLicenses([]); errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败')) }
       if (deliveryResult.status === 'fulfilled') setDeliveryPending(deliveryResult.value.orders || [])
       else { setDeliveryPending([]); errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败')) }
+      if (historyResult.status === 'fulfilled') setOrderHistory(historyResult.value.orders || [])
+      else { setOrderHistory([]); errors.push('历史订单：' + (historyResult.reason?.message || '读取失败')) }
 
       try { await loadActivationProjects(activeSession) } catch (e) { errors.push('激活项目：' + (e.message || '读取失败')) }
       try {
@@ -389,6 +393,28 @@ export default function GameStoreAdmin() {
     }
   }
 
+  function isArchivableOrder(order) {
+    return order.payment_status === 'cancelled' || order.payment_review_status === 'rejected' ||
+      (order.payment_review_status === 'approved' && !['awaiting_integration', 'awaiting_review', 'failed'].includes(order.delivery_status))
+  }
+
+  async function archiveOrder(order, merchantMode = false) {
+    if (!isArchivableOrder(order)) { setNotice('该订单仍处于审核或交付流程，暂不能归档。'); return }
+    if (!window.confirm('将订单 ' + order.id + ' 从历史列表归档？不会删除付款审核和授权关联数据。')) return
+    setBusy(true); setNotice('')
+    try {
+      if (merchantMode) {
+        await callMerchant({ action: 'merchant_archive_order', order_id: order.id })
+        await loadMerchantAccount()
+      } else {
+        await callAdmin({ action: 'archive_order', order_id: order.id })
+        await loadOrders()
+      }
+      setNotice('历史订单已归档，原始业务关联数据保留。')
+    } catch (error) { setNotice(error.message || '归档失败。') }
+    finally { setBusy(false) }
+  }
+
   async function revokeLicense(license) {
     if (!window.confirm(`确定吊销 ${license.license_key} 吗？吊销后该授权将无法继续使用。`)) return
     setBusy(true)
@@ -458,13 +484,18 @@ export default function GameStoreAdmin() {
             {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
           </div>}
           <h3 style={{marginTop:'2rem'}}>本商家订单</h3>
-          {active ? (merchantOrders.length ? merchantOrders.map(order => <article key={order.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.4rem'}}>
-            <strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong>
-            <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
-            <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
-            <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
-            <small>创建：{new Date(order.created_at).toLocaleString()}</small>
-          </article>) : <p className="muted">暂无本店订单。</p>) : <p className="store-note">{merchantProfile?.status !== 'approved' ? '当前入驻状态：' + (merchantProfile?.status === 'rejected' ? '申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停' : '等待开发商审核') + '。你仍可进入店铺配置页面维护资料、商品与收款码；审核通过后即可对外营业。' : '服务器维护欠费期间暂停接单，缴费审核通过后恢复。'}</p>}
+          {merchantOrders.length ? merchantOrders.map(order => <details className="admin-order-accordion" key={order.id}>
+            <summary><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></summary>
+            <div className="admin-order-expanded">
+              <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
+              <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
+              <small>支付方式：{order.payment_method==='alipay'?'支付宝':'微信支付'}</small>
+              <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
+              <small>创建：{new Date(order.created_at).toLocaleString()}</small>
+              {isArchivableOrder(order) && <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,true)}>归档历史记录</button>}
+            </div>
+          </details>) : <p className="muted">暂无本店订单。</p>}
+          {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
         </div>
         {notice && <p className="store-message" role="status">{notice}</p>}
       </div></section>
@@ -501,8 +532,9 @@ export default function GameStoreAdmin() {
 
             <h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
             {orders.length ? orders.map(order => (
-              <article key={order.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1.2rem 0', display: 'grid', gap: '.45rem' }}>
-                <strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong>
+              <details className="admin-order-accordion" key={order.id}>
+                <summary><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></summary>
+                <div className="admin-order-expanded">
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
                 <small>创建：{new Date(order.created_at).toLocaleString()}</small>
@@ -528,8 +560,22 @@ export default function GameStoreAdmin() {
                 ) : order.payment_review_status === 'approved' ? (
                   <div className="admin-review-result is-approved">审核通过，已自动发卡</div>
                 ) : <div className="admin-review-result">等待用户提交支付工具订单号</div>}
-              </article>
+                </div>
+              </details>
             )) : <p className="muted">当前没有待核验订单。</p>}
+
+            <h3 style={{marginTop:'2rem'}}>历史订单记录 · {orderHistory.length} 条</h3>
+            <p className="store-note">已通过、已拒绝及已取消订单会保留在历史区。归档只从列表隐藏，不删除付款、授权及审计关联。</p>
+            {orderHistory.length ? orderHistory.map(order => <details className="admin-order-accordion" key={order.id}>
+              <summary><strong>{order.merchant_store_name ? '商家 · '+order.merchant_store_name : '开发商商城'} · {order.selected_game} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_status==='cancelled'?'已取消':order.payment_review_status==='rejected'?'已拒绝':'已通过'} · 点击展开</span></summary>
+              <div className="admin-order-expanded">
+                <small>订单：{order.id}</small><small>商品：{order.product_id}</small><small>客户：{order.customer_email}</small>
+                <small>支付方式：{order.payment_method==='alipay'?'支付宝':'微信支付'} · 交易号：{order.payment_reference||'未提交'}</small>
+                <small>创建：{new Date(order.created_at).toLocaleString()}</small><small>付款：{order.paid_at?new Date(order.paid_at).toLocaleString():'未付款'}</small>
+                <small>交付状态：{order.delivery_status||'—'} · {order.delivery_note||''}</small>
+                <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,false)}>归档历史记录</button>
+              </div>
+            </details>) : <p className="muted">暂无历史订单。</p>}
 
 
             <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
