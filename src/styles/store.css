@@ -1405,3 +1405,33 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 @media(prefers-reduced-motion:reduce){
  .store-v2::before,.store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .silk-thread{animation:none!important}
 }
+
+
+/* Organic ribbon motion v2: staggered loops, variable folds and mobile-safe rendering. */
+.store-v2>.store-v2-ribbon-canvas{contain:layout paint!important;overflow:hidden!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-body,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-silk,
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{shape-rendering:geometricPrecision!important;filter:none!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon,
+.store-v2>.store-v2-ribbon-canvas .silk-thread{transform-box:fill-box!important;transform-origin:50% 50%!important;will-change:auto!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-a,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-a{animation:arxRibbonFoldA 9.2s linear infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-b,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-b{animation:arxRibbonFoldB 7.8s linear -2.1s infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-c,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-c{animation:arxRibbonFoldC 8.6s linear -4.7s infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-d,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-d{animation:arxRibbonFoldD 10.1s linear -1.4s infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-e,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-e{animation:arxRibbonFoldE 8.1s linear -5.2s infinite!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-f,.store-v2>.store-v2-ribbon-canvas .silk-thread.ribbon-f{animation:arxRibbonFoldF 9.6s linear -3.3s infinite!important}
+/* Distinct strand widths and ribbon-body proportions; matching silk remains hairline-thin. */
+.store-v2>.store-v2-ribbon-canvas .ribbon-a{stroke-width:58!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-b{stroke-width:86!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-c{stroke-width:46!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-d{stroke-width:72!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-e{stroke-width:38!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-f{stroke-width:96!important}
+.store-v2>.store-v2-ribbon-canvas .silk-thread{stroke-width:2.1!important;opacity:.88}
+@keyframes arxRibbonFoldA{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}24%{transform:translate(2.4%,-1.4%) rotate(5deg) skewX(8deg) scaleY(.72)}49%{transform:translate(4%,1.8%) rotate(10deg) skewX(-5deg) scaleY(-.62)}74%{transform:translate(1%,-2%) rotate(4deg) skewX(7deg) scaleY(.84)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@keyframes arxRibbonFoldB{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}26%{transform:translate(-2.8%,2%) rotate(-7deg) skewX(-9deg) scaleY(-.7)}52%{transform:translate(-4%,-1.5%) rotate(-12deg) skewX(6deg) scaleY(.58)}78%{transform:translate(-1%,2.2%) rotate(-4deg) skewX(-7deg) scaleY(.9)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@keyframes arxRibbonFoldC{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}23%{transform:translate(2%,-2.4%) rotate(8deg) skewX(-7deg) scaleY(.64)}51%{transform:translate(4.2%,1%) rotate(13deg) skewX(9deg) scaleY(-.56)}76%{transform:translate(-1%,2%) rotate(-5deg) skewX(-5deg) scaleY(.82)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@keyframes arxRibbonFoldD{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}28%{transform:translate(-2%,1.8%) rotate(-6deg) skewX(8deg) scaleY(.76)}54%{transform:translate(-4.5%,-1.8%) rotate(-14deg) skewX(-8deg) scaleY(-.6)}79%{transform:translate(1%,-2%) rotate(5deg) skewX(6deg) scaleY(.88)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@keyframes arxRibbonFoldE{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}25%{transform:translate(3%,1.6%) rotate(9deg) skewX(10deg) scaleY(-.68)}50%{transform:translate(4.5%,-1.6%) rotate(14deg) skewX(-8deg) scaleY(.56)}75%{transform:translate(-1.5%,2%) rotate(-6deg) skewX(7deg) scaleY(.86)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@keyframes arxRibbonFoldF{0%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}27%{transform:translate(-3%,-1.8%) rotate(-8deg) skewX(-10deg) scaleY(.7)}53%{transform:translate(-4.8%,1.6%) rotate(-15deg) skewX(9deg) scaleY(-.54)}77%{transform:translate(1.4%,2%) rotate(6deg) skewX(-7deg) scaleY(.82)}100%{transform:translate(0,0) rotate(0deg) skewX(0deg) scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .silk-thread{animation:none!important}}
