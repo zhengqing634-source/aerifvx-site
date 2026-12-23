@@ -1332,3 +1332,70 @@ body.light .store-v2::after{opacity:.68}
   .store-v2::after{inset:-15% -48%;width:196%;height:136%;opacity:.76;animation-duration:56s}
   body.light .store-v2::after{opacity:.55}
 }
+
+
+/* Android/Web mobile parity: keep the buyer storefront header/navigation aligned
+   with the compact horizontal web reference instead of the legacy two-row grid. */
+@media (max-width: 620px) {
+  .store-v2-topbar {
+    min-height: 66px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .store-v2-brand {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    gap: 8px !important;
+  }
+  .store-v2-mark {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    border-radius: 11px !important;
+    font-size: 17px !important;
+  }
+  .store-v2-brand b { font-size: 11px !important; letter-spacing: .12em !important; }
+  .store-v2-brand small { font-size: 6px !important; letter-spacing: .11em !important; }
+  .store-v2-tools {
+    flex: 0 1 auto !important;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    min-width: 0 !important;
+  }
+  .store-v2-tools button,
+  .store-v2-tools a,
+  .store-v2-logout {
+    white-space: nowrap !important;
+    padding: 7px 8px !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+  .store-v2-actionbar {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    gap: 5px !important;
+    padding: 6px !important;
+    margin-bottom: 14px !important;
+    border-radius: 13px !important;
+  }
+  .store-v2-actionbar a {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 39px !important;
+    padding: 6px 3px !important;
+    font-size: clamp(8px, 2.15vw, 10px) !important;
+    white-space: nowrap !important;
+  }
+  .store-v2-actionbar a.store-v2-action-download { grid-column: auto !important; }
+}
+@media (max-width: 380px) {
+  .store-v2-tools button,
+  .store-v2-tools a,
+  .store-v2-logout { padding: 6px 5px !important; font-size: 7px !important; }
+  .store-v2-actionbar { gap: 3px !important; padding: 5px !important; }
+  .store-v2-actionbar a { font-size: 7px !important; }
+}
