@@ -688,3 +688,45 @@ body.light .merchant-admin-review>.container>.store-account{
   .developer-admin-legacy::after,
   .merchant-admin-review::after{animation-duration:60s}
 }
+
+
+/* 2026-12-23: animated, layered aurora silk threads in the review-page backdrop.
+   Multiple translucent strands cross at different angles and drift at different speeds. */
+@keyframes aerifvxReviewSilkThreads{
+  0%{background-position:0 0,0 0,0 0,0 0,0 0,50% 50%,50% 50%;filter:hue-rotate(0deg)}
+  50%{background-position:260px -180px,-220px 150px,180px 240px,-160px -210px,90px -120px,68% 42%,50% 50%;filter:hue-rotate(34deg)}
+  100%{background-position:520px -360px,-440px 300px,360px 480px,-320px -420px,180px -240px,86% 34%,50% 50%;filter:hue-rotate(0deg)}
+}
+.developer-admin-legacy::after,
+.merchant-admin-review::after{
+  inset:-8% -12%;
+  opacity:.72;
+  background-image:
+    repeating-linear-gradient(116deg,transparent 0 82px,rgba(67,239,218,.20) 83px,rgba(117,245,255,.46) 84px,rgba(67,239,218,.10) 86px,transparent 89px 168px),
+    repeating-linear-gradient(64deg,transparent 0 112px,rgba(155,116,255,.10) 113px,rgba(177,139,255,.42) 114px,rgba(155,116,255,.12) 116px,transparent 119px 224px),
+    repeating-linear-gradient(148deg,transparent 0 145px,rgba(255,123,208,.10) 146px,rgba(255,150,221,.38) 147px,rgba(255,123,208,.08) 149px,transparent 152px 290px),
+    repeating-linear-gradient(28deg,transparent 0 176px,rgba(255,204,125,.08) 177px,rgba(255,218,160,.34) 178px,rgba(255,204,125,.08) 180px,transparent 183px 352px),
+    repeating-linear-gradient(92deg,transparent 0 220px,rgba(102,169,255,.08) 221px,rgba(126,190,255,.30) 222px,rgba(102,169,255,.06) 224px,transparent 227px 440px),
+    linear-gradient(115deg,transparent 0%,rgba(255,255,255,.045) 48%,transparent 52%),
+    radial-gradient(circle at 50% 50%,transparent 35%,rgba(0,0,0,.22) 100%);
+  background-size:680px 680px,760px 760px,900px 900px,1040px 1040px,1200px 1200px,240% 100%,100% 100%;
+  animation:aerifvxReviewSilkThreads 34s linear infinite;
+  mix-blend-mode:screen;
+}
+body.light .developer-admin-legacy::after,
+body.light .merchant-admin-review::after{
+  opacity:.52;
+  background-image:
+    repeating-linear-gradient(116deg,transparent 0 82px,rgba(22,174,164,.10) 83px,rgba(40,181,205,.30) 84px,rgba(22,174,164,.08) 86px,transparent 89px 168px),
+    repeating-linear-gradient(64deg,transparent 0 112px,rgba(127,99,221,.07) 113px,rgba(139,117,232,.27) 114px,rgba(127,99,221,.08) 116px,transparent 119px 224px),
+    repeating-linear-gradient(148deg,transparent 0 145px,rgba(216,99,174,.06) 146px,rgba(220,120,184,.24) 147px,rgba(216,99,174,.06) 149px,transparent 152px 290px),
+    repeating-linear-gradient(28deg,transparent 0 176px,rgba(211,154,72,.06) 177px,rgba(218,170,97,.22) 178px,rgba(211,154,72,.06) 180px,transparent 183px 352px),
+    repeating-linear-gradient(92deg,transparent 0 220px,rgba(79,139,220,.05) 221px,rgba(94,153,225,.20) 222px,rgba(79,139,220,.05) 224px,transparent 227px 440px),
+    linear-gradient(115deg,transparent 0%,rgba(255,255,255,.07) 48%,transparent 52%),
+    radial-gradient(circle at 50% 50%,transparent 35%,rgba(70,90,120,.10) 100%);
+  mix-blend-mode:multiply;
+}
+@media(prefers-reduced-motion:reduce){
+  .developer-admin-legacy::after,
+  .merchant-admin-review::after{animation-duration:90s}
+}
