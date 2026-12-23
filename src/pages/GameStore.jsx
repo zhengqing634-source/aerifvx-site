@@ -218,6 +218,11 @@ export default function GameStore() {
     <svg className="store-v2-ribbon-canvas" viewBox="0 0 1440 1800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 
 
+      <defs>
+        <linearGradient id="arxRibbonA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#36c8ee" stopOpacity=".18"/><stop offset=".45" stopColor="#43bce8" stopOpacity=".82"/><stop offset=".72" stopColor="#9875f5" stopOpacity=".72"/><stop offset="1" stopColor="#f49bc9" stopOpacity=".24"/></linearGradient>
+        <linearGradient id="arxRibbonB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#ffad8a" stopOpacity=".18"/><stop offset=".35" stopColor="#f39ac4" stopOpacity=".78"/><stop offset=".7" stopColor="#a48afa" stopOpacity=".78"/><stop offset="1" stopColor="#45d7c1" stopOpacity=".20"/></linearGradient>
+        <linearGradient id="arxRibbonC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#44d7c2" stopOpacity=".20"/><stop offset=".5" stopColor="#43bde9" stopOpacity=".78"/><stop offset="1" stopColor="#9b82f6" stopOpacity=".20"/></linearGradient>
+      </defs>
       <g className="arx-ribbon-body" fill="none" strokeLinecap="round">
         <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="58"/>
         <path className="ribbon ribbon-b" d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700" stroke="url(#arxRibbonB)" strokeWidth="72"/>
