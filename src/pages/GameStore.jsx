@@ -216,6 +216,9 @@ export default function GameStore() {
     currentOrder?.payment_status === 'paid' && currentOrder?.license ? '授权已发放' : '等待付款确认'
 
   return <main className="store-v2">
+    <div className="store-v2-ribbon-layer store-v2-ribbon-layer-a" aria-hidden="true" />
+    <div className="store-v2-ribbon-layer store-v2-ribbon-layer-b" aria-hidden="true" />
+    <div className="store-v2-ribbon-layer store-v2-ribbon-layer-c" aria-hidden="true" />
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
       <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
