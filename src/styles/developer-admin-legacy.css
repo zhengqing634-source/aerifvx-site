@@ -376,3 +376,24 @@ body.light .merchant-admin-review h3{color:#1e4563}
 body.light .merchant-admin-review .store-input{
   background:#fff;color:#203d56;border-color:rgba(61,105,143,.25)
 }
+
+/* 2026-12-23: collapsible order review and safe history archive controls. */
+.developer-admin-legacy .admin-order-accordion,
+.merchant-admin-review .admin-order-accordion{border:1px solid var(--hairline);border-radius:14px;padding:.85rem 1rem;margin:.75rem 0;background:rgba(255,255,255,.035);display:block}
+.developer-admin-legacy .admin-order-accordion>summary,
+.merchant-admin-review .admin-order-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;list-style:none;min-width:0}
+.developer-admin-legacy .admin-order-accordion>summary::-webkit-details-marker,
+.merchant-admin-review .admin-order-accordion>summary::-webkit-details-marker{display:none}
+.developer-admin-legacy .admin-order-accordion>summary:after,
+.merchant-admin-review .admin-order-accordion>summary:after{content:'＋';flex:0 0 auto;font-size:1.15rem;color:var(--text-muted)}
+.developer-admin-legacy .admin-order-accordion[open]>summary:after,
+.merchant-admin-review .admin-order-accordion[open]>summary:after{content:'－'}
+.developer-admin-legacy .admin-order-accordion>summary span,
+.merchant-admin-review .admin-order-accordion>summary span{color:var(--text-muted);font-size:.78rem;text-align:right}
+.developer-admin-legacy .admin-order-expanded,
+.merchant-admin-review .admin-order-expanded{display:grid;gap:.55rem;padding-top:1rem;margin-top:.8rem;border-top:1px solid var(--hairline);overflow-wrap:anywhere}
+.developer-admin-legacy .admin-archive-button,
+.merchant-admin-review .admin-archive-button{justify-self:start;margin-top:.35rem}
+body.light .developer-admin-legacy .admin-order-accordion,
+body.light .merchant-admin-review .admin-order-accordion{background:rgba(255,255,255,.72);border-color:rgba(61,105,143,.2)}
+@media(max-width:520px){.developer-admin-legacy .admin-order-accordion>summary,.merchant-admin-review .admin-order-accordion>summary{align-items:flex-start;flex-direction:column}.developer-admin-legacy .admin-order-accordion>summary span,.merchant-admin-review .admin-order-accordion>summary span{text-align:left}}
