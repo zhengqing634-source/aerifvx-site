@@ -81,10 +81,8 @@ export default function GameStoreAdmin() {
     setMerchantSession(syncedSession)
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
     setMaintenance(maintenanceData.maintenance)
-    if (maintenanceData.maintenance.active) {
-      const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
-      setMerchantOrders(orderData.orders || [])
-    } else setMerchantOrders([])
+    const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
+    setMerchantOrders(orderData.orders || [])
   }
 
   async function submitMaintenancePayment() {
