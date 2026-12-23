@@ -690,49 +690,43 @@ body.light .merchant-admin-review>.container>.store-account{
 }
 
 
-/* 2026-12-23: animated, layered aurora silk threads in the review-page backdrop.
-   Multiple translucent strands cross at different angles and drift at different speeds. */
-@keyframes aerifvxReviewSilkThreads{
-  0%{background-position:0 0,0 0,0 0,0 0,0 0,50% 50%,50% 50%;filter:hue-rotate(0deg)}
-  50%{background-position:260px -180px,-220px 150px,180px 240px,-160px -210px,90px -120px,68% 42%,50% 50%;filter:hue-rotate(34deg)}
-  100%{background-position:520px -360px,-440px 300px,360px 480px,-320px -420px,180px -240px,86% 34%,50% 50%;filter:hue-rotate(0deg)}
+/* 2026-12-23: flowing silk-ribbon backdrop; broad translucent bands with curved edges. */
+@keyframes aerifvxReviewRibbonDrift{
+  0%{background-position:0% 0%;transform:translate3d(-1.2%,0,0) scale(1.04);filter:hue-rotate(0deg)}
+  50%{background-position:100% 55%;transform:translate3d(1.2%,-.8%,0) scale(1.07);filter:hue-rotate(18deg)}
+  100%{background-position:0% 100%;transform:translate3d(-1.2%,0,0) scale(1.04);filter:hue-rotate(0deg)}
 }
 .developer-admin-legacy::after,
 .merchant-admin-review::after{
-  inset:-8% -12%;
-  opacity:.72;
-  background-image:
-    repeating-linear-gradient(116deg,transparent 0 82px,rgba(67,239,218,.20) 83px,rgba(117,245,255,.46) 84px,rgba(67,239,218,.10) 86px,transparent 89px 168px),
-    repeating-linear-gradient(64deg,transparent 0 112px,rgba(155,116,255,.10) 113px,rgba(177,139,255,.42) 114px,rgba(155,116,255,.12) 116px,transparent 119px 224px),
-    repeating-linear-gradient(148deg,transparent 0 145px,rgba(255,123,208,.10) 146px,rgba(255,150,221,.38) 147px,rgba(255,123,208,.08) 149px,transparent 152px 290px),
-    repeating-linear-gradient(28deg,transparent 0 176px,rgba(255,204,125,.08) 177px,rgba(255,218,160,.34) 178px,rgba(255,204,125,.08) 180px,transparent 183px 352px),
-    repeating-linear-gradient(92deg,transparent 0 220px,rgba(102,169,255,.08) 221px,rgba(126,190,255,.30) 222px,rgba(102,169,255,.06) 224px,transparent 227px 440px),
-    linear-gradient(115deg,transparent 0%,rgba(255,255,255,.045) 48%,transparent 52%),
-    radial-gradient(circle at 50% 50%,transparent 35%,rgba(0,0,0,.22) 100%);
-  background-size:680px 680px,760px 760px,900px 900px,1040px 1040px,1200px 1200px,240% 100%,100% 100%;
-  animation:aerifvxReviewSilkThreads 34s linear infinite;
+  content:'';
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-14% -12%;
+  opacity:.78;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='r1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2348f0d6' stop-opacity='.06'/%3E%3Cstop offset='.38' stop-color='%235cebdc' stop-opacity='.68'/%3E%3Cstop offset='.68' stop-color='%239b8cff' stop-opacity='.58'/%3E%3Cstop offset='1' stop-color='%23f58bd1' stop-opacity='.08'/%3E%3C/linearGradient%3E%3ClinearGradient id='r2' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23f7c978' stop-opacity='.04'/%3E%3Cstop offset='.42' stop-color='%23ff9ed7' stop-opacity='.62'/%3E%3Cstop offset='.72' stop-color='%238d9cff' stop-opacity='.58'/%3E%3Cstop offset='1' stop-color='%2348e7d2' stop-opacity='.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='r3' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%2375aaff' stop-opacity='.04'/%3E%3Cstop offset='.5' stop-color='%2377cfff' stop-opacity='.62'/%3E%3Cstop offset='1' stop-color='%23d78aff' stop-opacity='.06'/%3E%3C/linearGradient%3E%3ClinearGradient id='shine' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='white' stop-opacity='.02'/%3E%3Cstop offset='.48' stop-color='white' stop-opacity='.52'/%3E%3Cstop offset='.56' stop-color='white' stop-opacity='.08'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%3E%3Cpath d='M-140 170 C150 -70 330 420 600 245 S980 45 1180 260 S1500 510 1770 130 L1770 190 C1480 570 1430 300 1150 315 S950 100 620 300 S190 20 -140 235Z' fill='url(%23r1)'/%3E%3Cpath d='M-140 170 C150 -70 330 420 600 245 S980 45 1180 260 S1500 510 1770 130 L1770 145 C1500 495 1450 275 1160 280 S950 70 620 270 S190 -5 -140 205Z' fill='url(%23shine)' opacity='.46'/%3E%3Cpath d='M-160 760 C130 480 340 930 620 690 S990 420 1200 650 S1510 900 1780 560 L1780 635 C1500 980 1460 760 1170 705 S970 490 640 755 S170 590 -160 825Z' fill='url(%23r2)'/%3E%3Cpath d='M-160 760 C130 480 340 930 620 690 S990 420 1200 650 S1510 900 1780 560 L1780 580 C1510 940 1460 715 1170 665 S970 455 640 725 S170 565 -160 800Z' fill='url(%23shine)' opacity='.38'/%3E%3Cpath d='M140 1090 C360 760 480 420 770 520 S1090 870 1320 570 S1530 250 1710 -100 L1760 -70 C1540 300 1390 650 1290 620 S1050 920 740 575 S370 880 190 1120Z' fill='url(%23r3)' opacity='.82'/%3E%3Cpath d='M-100 470 C180 230 410 620 690 420 S1040 170 1260 390 S1510 620 1740 340 L1740 385 C1510 680 1480 480 1240 440 S1030 235 700 475 S190 300 -100 525Z' fill='url(%23r1)' opacity='.52'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-size:160% 160%;
+  background-position:0% 0%;
+  animation:aerifvxReviewRibbonDrift 38s ease-in-out infinite;
   mix-blend-mode:screen;
+  filter:drop-shadow(0 0 10px rgba(94,224,231,.16));
+}
+.developer-admin-legacy>.container,
+.merchant-admin-review>.container{
+  position:relative;
+  z-index:1;
 }
 body.light .developer-admin-legacy::after,
 body.light .merchant-admin-review::after{
-  opacity:.52;
-  background-image:
-    repeating-linear-gradient(116deg,transparent 0 82px,rgba(22,174,164,.10) 83px,rgba(40,181,205,.30) 84px,rgba(22,174,164,.08) 86px,transparent 89px 168px),
-    repeating-linear-gradient(64deg,transparent 0 112px,rgba(127,99,221,.07) 113px,rgba(139,117,232,.27) 114px,rgba(127,99,221,.08) 116px,transparent 119px 224px),
-    repeating-linear-gradient(148deg,transparent 0 145px,rgba(216,99,174,.06) 146px,rgba(220,120,184,.24) 147px,rgba(216,99,174,.06) 149px,transparent 152px 290px),
-    repeating-linear-gradient(28deg,transparent 0 176px,rgba(211,154,72,.06) 177px,rgba(218,170,97,.22) 178px,rgba(211,154,72,.06) 180px,transparent 183px 352px),
-    repeating-linear-gradient(92deg,transparent 0 220px,rgba(79,139,220,.05) 221px,rgba(94,153,225,.20) 222px,rgba(79,139,220,.05) 224px,transparent 227px 440px),
-    linear-gradient(115deg,transparent 0%,rgba(255,255,255,.07) 48%,transparent 52%),
-    radial-gradient(circle at 50% 50%,transparent 35%,rgba(70,90,120,.10) 100%);
+  opacity:.46;
   mix-blend-mode:multiply;
+  filter:drop-shadow(0 0 8px rgba(89,139,190,.10));
 }
 @media(prefers-reduced-motion:reduce){
   .developer-admin-legacy::after,
-  .merchant-admin-review::after{animation-duration:90s}
+  .merchant-admin-review::after{animation:none;transform:none}
 }
-
-
-/* 2026-12-23: replace straight thread lines with flowing, curved silk ribbons. */
 @keyframes aerifvxReviewRibbonDrift{
   0%{background-position:0% 0%;transform:translate3d(-1.5%,0,0) scale(1.04);filter:hue-rotate(0deg)}
   50%{background-position:100% 55%;transform:translate3d(1.5%,-1%,0) scale(1.08);filter:hue-rotate(22deg)}
