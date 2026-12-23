@@ -56,7 +56,7 @@ assert.ok(portal.includes("import StoreThemeToggle from '../components/StoreThem
 assert.ok(storeCss.includes('storeV2PearlFlow 4.6s linear infinite!important') && storeCss.includes('.store-v2-card:before{\n  opacity:.46!important'), 'all developer product price cards must have a continuous luminous sweep')
 
 assert.ok(storeCss.includes('@keyframes storeCardLeafRainVisible') && storeCss.includes('@keyframes storeCardCashFallVisible') && storeCss.includes('@keyframes storeCardAuroraVisible'), 'developer card leaf, cash and aurora effects must have visible card-height trajectories')
-assert.ok(storeCss.includes('position:absolute!important;inset:0!important;z-index:0!important') && /translate3d\\(calc\\(var\\(--fx-drift\\)\\*-1\\),260px,0\\)/.test(storeCss), 'developer card effect layers must be positioned over the full card and particles must travel through the card')
+assert.ok(storeCss.includes('position:absolute!important;inset:0!important;z-index:0!important') && storeCss.includes('translate3d(calc(var(--fx-drift)*-1),260px,0)'), 'developer card effect layers must be positioned over the full card and particles must travel through the card')
 assert.ok(storeCss.includes('@keyframes storeIdleLeafDriftVisible'), 'inactive developer cards must show the visible idle-leaf animation')
 
 console.log('AeRifvX project verification passed: routes, catalog, expiry, order cancellation and requested store effects.')
