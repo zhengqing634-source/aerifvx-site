@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
+import StoreThemeToggle from '../components/StoreThemeToggle'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -422,7 +423,8 @@ export default function GameStoreAdmin() {
     const active = !!maintenance?.active
     const latest = maintenance?.latest_payment
     return (
-      <section className="section"><div className="container" style={{maxWidth:900}}>
+      <section className="section merchant-admin-review"><div className="container" style={{maxWidth:900}}>
+        <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / MERCHANT ADMIN ACCESS</span>
         <h1 className="display-m">商家订单管理</h1>
         <p className="muted">当前账号：{merchantProfile?.username || merchantProfile?.email || '商家'} · 仅显示本商家订单。</p>
@@ -472,6 +474,7 @@ export default function GameStoreAdmin() {
   return (
     <section className="section developer-admin-legacy">
       <div className="container" style={{ maxWidth: 900 }}>
+        <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
         <p className="muted">管理员或商家均可登录。商家登录后仅能查看本商家订单；管理员可审核全部订单与维护费。</p>
