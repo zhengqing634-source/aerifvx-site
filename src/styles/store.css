@@ -1314,3 +1314,7 @@ body:not(.light) .store-v2 .store-v2-card,body:not(.light) .store-v2 .store-v2-c
 @keyframes arxOrganicRibbonD{0%{transform:translate3d(1%,-2%,0) rotate(-1deg) scale(1.04)}50%{transform:translate3d(-2%,2%,0) rotate(2deg) scale(1)}100%{transform:translate3d(2%,1%,0) rotate(-2deg) scale(1.08)}}
 @keyframes arxGlowDrift{0%{transform:translate3d(-1.5%,-1%,0) scale(1)}50%{transform:translate3d(1.8%,1.5%,0) scale(1.08)}100%{transform:translate3d(-1%,2%,0) scale(1.03)}}
 @media(prefers-reduced-motion:reduce){.store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow path{animation:none!important}}
+
+/* Additional independently moving ribbon strands. */
+.store-v2>.store-v2-ribbon-canvas .ribbon-e{animation:arxOrganicRibbonB 34s ease-in-out -11s infinite alternate}
+.store-v2>.store-v2-ribbon-canvas .ribbon-f{animation:arxOrganicRibbonC 30s ease-in-out -7s infinite alternate}
