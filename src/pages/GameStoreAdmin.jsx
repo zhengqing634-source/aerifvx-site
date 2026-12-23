@@ -599,7 +599,7 @@ export default function GameStoreAdmin() {
   }
 
   return (
-    <section className="section developer-admin-legacy">
+    <section className="section developer-admin-legacy arx-review-ambient">
       <div className="container" style={{ maxWidth: 900 }}>
         <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
