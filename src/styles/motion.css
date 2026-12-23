@@ -1,22 +1,7 @@
-/* AeRifvX motion layer — static ribbon rendering for Android stability.
-   Ribbon SVG is intentionally not animated: no transform, opacity, filter,
-   gradient animation, compositor promotion, or repeated paint cycle. */
-.store-v2{position:relative;isolation:isolate;overflow:hidden;background:#f0f5ff!important;background-image:linear-gradient(135deg,#edf5ff 0%,#f3effb 52%,#eaf7f3 100%)!important}
-.store-v2>.store-v2-ribbon-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;overflow:hidden;contain:strict;opacity:.72}
-.store-v2>.store-v2-ribbon-canvas .ribbon-pair{transform:none!important;animation:none!important;transition:none!important;will-change:auto!important;filter:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
-.store-v2>.store-v2-ribbon-canvas .ribbon{stroke-linecap:round;opacity:.72;filter:none!important}
-.store-v2>.store-v2-ribbon-canvas .silk-thread{stroke:rgba(255,255,255,.78);stroke-width:2;stroke-linecap:round;opacity:.68;filter:none!important}
-.store-v2>.store-v2-ribbon-canvas .arx-ribbon-glow,
-.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{display:none!important}
-.store-v2>*:not(.store-v2-ribbon-canvas){position:relative;z-index:1}
-body:not(.light) .store-v2{background:#091426!important;background-image:linear-gradient(135deg,#091426 0%,#17172c 52%,#0b292d 100%)!important}
-body:not(.light) .store-v2>.store-v2-ribbon-canvas{opacity:.82}
-body:not(.light) .store-v2>.store-v2-ribbon-canvas .ribbon{opacity:.82}
-@media(max-width:700px){
- .store-v2>.store-v2-ribbon-canvas{opacity:.48;contain:strict}
- .store-v2>.store-v2-ribbon-canvas .ribbon{stroke-width:48}
-}
-@media(prefers-reduced-motion:reduce){
- .store-v2>.store-v2-ribbon-canvas,
- .store-v2>.store-v2-ribbon-canvas *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* AeRifvX ribbon safety patch.
+   The oversized SVG ribbon was obscuring the hero and catalogue on mobile.
+   Keep the decorative canvas disabled until a non-obstructive replacement is verified.
+   Do not override the store background, stacking context, theme, or business UI. */
+.store-v2 > .store-v2-ribbon-canvas {
+  display: none !important;
 }
