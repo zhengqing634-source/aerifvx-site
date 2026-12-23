@@ -1,5 +1,5 @@
 /* AeRifvX Store V2 — complete visual system. Legacy store animation rules removed. */
-:root{
+.store-v2{
   --sv-bg:#080b10;--sv-panel:#111720;--sv-panel-2:#151e29;--sv-line:rgba(190,211,235,.13);
   --sv-text:#f2f6fb;--sv-muted:#8e9bab;--sv-blue:#8bc8ff;--sv-cyan:#9ce8ee;
   --sv-shadow:0 24px 70px rgba(0,0,0,.28);--sv-radius:22px;
@@ -1270,4 +1270,96 @@ body.light .store-v2-ribbon-extra{mix-blend-mode:multiply;opacity:.24}
 }
 @media(prefers-reduced-motion:reduce){
   .store-v2-ribbon-extra{animation:none!important;transform:none!important}
+}
+
+
+/* Theme correction: keep every catalogue card in sync with the store theme.
+   Variables are scoped to the store, so they cannot leak into the main site. */
+body.light .store-v2{
+  --sv-bg:#f3f6fa;
+  --sv-panel:#ffffff;
+  --sv-panel-2:#edf2f8;
+  --sv-line:rgba(35,57,82,.15);
+  --sv-text:#172437;
+  --sv-muted:#5e6e82;
+  --sv-blue:#347eb8;
+  --sv-cyan:#258f91;
+  --sv-shadow:0 20px 54px rgba(35,57,82,.12);
+  background:radial-gradient(ellipse at 78% 4%,rgba(93,164,218,.16),transparent 36%),radial-gradient(ellipse at 12% 22%,rgba(118,142,190,.10),transparent 34%),var(--sv-bg);
+  color:var(--sv-text);
+}
+body.light .store-v2 .store-v2-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(239,244,250,.98));
+  border-color:rgba(48,75,105,.17);
+  color:#172437;
+  box-shadow:0 9px 28px rgba(35,57,82,.09);
+}
+body.light .store-v2 .store-v2-card:hover{
+  border-color:rgba(var(--accent),.66);
+  box-shadow:0 17px 38px rgba(35,57,82,.15);
+}
+body.light .store-v2 .store-v2-card.is-selected{
+  background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(231,241,250,.99));
+  border-color:rgba(var(--accent),.9);
+  box-shadow:0 0 0 1px rgba(var(--accent),.2),0 14px 34px rgba(35,57,82,.13),0 0 28px rgba(var(--accent),.12);
+}
+body.light .store-v2 .store-v2-card-top{color:#61748a}
+body.light .store-v2 .store-v2-card-title{color:#172437}
+body.light .store-v2 .store-v2-card-title small{color:#65768a}
+body.light .store-v2 .store-v2-price{color:#172437}
+body.light .store-v2 .store-v2-price small{color:#65768a}
+body.light .store-v2 .store-v2-card-action{color:#286f9f}
+body.light .store-v2 .store-v2-card-symbol{
+  background:rgba(var(--accent),.12);
+  border-color:rgba(var(--accent),.36);
+  color:rgb(var(--accent));
+}
+body.light .store-v2 .store-v2-filter{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(35,57,82,.14);
+}
+body.light .store-v2 .store-v2-filter button{color:#5c6d82}
+body.light .store-v2 .store-v2-filter button.active{
+  color:#17324b;background:rgba(85,157,210,.14);
+  border-color:rgba(60,132,187,.32);
+}
+body.light .store-v2 .store-v2-checkout,
+body.light .store-v2 .store-v2-order-card{
+  background:linear-gradient(140deg,#fff,#f0f4f9);
+  border-color:rgba(35,57,82,.16);
+  color:#172437;
+}
+body.light .store-v2 .store-v2-checkout-main,
+body.light .store-v2 .store-v2-checkout-aside{color:#172437}
+body.light .store-v2 .store-v2-checkout-aside{
+  background:linear-gradient(180deg,rgba(92,153,201,.08),rgba(255,255,255,.5));
+  border-left-color:rgba(35,57,82,.14);
+}
+body.light .store-v2 .store-v2-selected-line strong,
+body.light .store-v2 .store-v2-summary-grid strong,
+body.light .store-v2 .store-v2-section-head h2,
+body.light .store-v2 .store-v2-checkout-head h2,
+body.light .store-v2 .store-v2-order-head h2{color:#172437}
+body.light .store-v2 .store-v2-label{color:#344b63}
+body.light .store-v2 .store-v2-input{
+  background:#fff;color:#172437;border-color:rgba(35,57,82,.2);
+}
+body.light .store-v2 .store-v2-methods button{
+  background:#fff;color:#52677d;border-color:rgba(35,57,82,.16);
+}
+body.light .store-v2 .store-v2-methods button.active{
+  color:#17324b;background:#e8f3fb;border-color:#75add5;
+}
+body.light .store-v2 .store-v2-order-actions button,
+body.light .store-v2 .store-v2-files>button{
+  background:#fff;color:#344b63;border-color:rgba(35,57,82,.16);
+}
+body.light .store-v2 .store-v2-files>a{color:#245f8d}
+body.light .store-v2 .store-v2-footer{color:#65768a}
+body.light .store-v2 .store-v2-footer>span{color:#3d5871}
+body.light .store-v2 .store-v2-tools button:not(:first-child){
+  color:#344b63;background:rgba(255,255,255,.72);
+}
+body.light .store-v2 .store-v2-tools button:first-child{
+  background:linear-gradient(100deg,#d9efff,#8fc9f4);color:#101923;
 }
