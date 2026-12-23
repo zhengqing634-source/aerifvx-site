@@ -227,6 +227,8 @@ export default function GameStore() {
         <path d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700" stroke="url(#arxRibbonB)" strokeWidth="156"/>
         <path d="M-160 1260 C100 1020 330 1390 590 1210 S890 980 1120 1190 S1370 1450 1610 1200" stroke="url(#arxRibbonC)" strokeWidth="146"/>
         <path d="M-150 1660 C130 1460 320 1760 620 1580 S940 1390 1190 1590 S1430 1780 1610 1630" stroke="url(#arxRibbonA)" strokeWidth="118"/>
+        <path d="M-190 430 C90 650 250 210 520 440 S800 650 1030 430 S1330 180 1640 470" stroke="url(#arxRibbonB)" strokeWidth="112"/>
+        <path d="M-170 1010 C130 820 300 1160 570 980 S900 820 1130 1010 S1390 1210 1630 930" stroke="url(#arxRibbonC)" strokeWidth="104"/>
       </g>
       <g className="arx-ribbon-body" fill="none" strokeLinecap="round">
         <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="58"/>
