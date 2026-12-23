@@ -1601,3 +1601,52 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-a,
 .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-b,
 .store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-c{animation:none!important;transform:none!important;filter:none!important}
+
+/* FINAL SINGLE-RIBBON STABILITY FIX — one compositor transform, no SVG repaint effects. */
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-b,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-c,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-d,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-e,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-f,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-g,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-h,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-i,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-j,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-k,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-l {
+  display: none !important;
+}
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-a {
+  display: inline !important;
+  transform-box: view-box !important;
+  transform-origin: 720px 900px !important;
+  animation: arxSingleRibbonDrift 32s ease-in-out infinite !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-a > .ribbon,
+.store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-a > .silk-thread {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+}
+.store-v2-ribbon-canvas #arxRibbonA stop,
+.store-v2-ribbon-canvas #arxRibbonB stop,
+.store-v2-ribbon-canvas #arxRibbonC stop {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes arxSingleRibbonDrift {
+  0%, 100% { transform: translate(-1.2%, -0.8%) rotate(-0.6deg); }
+  25% { transform: translate(0.9%, -1.1%) rotate(0.5deg); }
+  50% { transform: translate(1.2%, 0.8%) rotate(0.7deg); }
+  75% { transform: translate(-0.8%, 1.0%) rotate(-0.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .store-v2 > svg.store-v2-ribbon-canvas > g.ribbon-pair.ribbon-a {
+    animation: none !important;
+    transform: none !important;
+  }
+}
