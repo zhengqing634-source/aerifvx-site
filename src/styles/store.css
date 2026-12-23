@@ -1503,3 +1503,36 @@ body:not(.light) .store-v2>.store-v2-ribbon-canvas .arx-ribbon-body{opacity:.94!
 @media(prefers-reduced-motion:reduce){
  .store-v2>.store-v2-ribbon-canvas .ribbon,.store-v2>.store-v2-ribbon-canvas .silk-thread{animation:none!important}
 }
+
+/* AeRifvX mobile stability pass: one transform per ribbon+silk pair. */
+.store-v2>.store-v2-ribbon-canvas{contain:paint!important;overflow:hidden!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon,
+.store-v2>.store-v2-ribbon-canvas .silk-thread{animation:none!important;transform:none!important;will-change:auto!important}
+.store-v2>.store-v2-ribbon-canvas .arx-ribbon-highlight{display:none!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair{transform-box:view-box!important;transform-origin:720px 900px!important;will-change:transform;animation-timing-function:ease-in-out!important;animation-iteration-count:infinite!important;animation-fill-mode:both!important}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-a{animation:arxPairA 20.4s -3.1s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-b{animation:arxPairB 17.3s -8.2s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-c{animation:arxPairC 19.1s -5.4s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-d{animation:arxPairD 22.4s -12.6s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-e{animation:arxPairE 18s -2.7s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-f{animation:arxPairF 21.3s -10.4s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-g{animation:arxPairG 25.1s -6.8s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-h{animation:arxPairH 19.8s -14.1s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-i{animation:arxPairI 26.9s -9.3s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-j{animation:arxPairJ 21.6s -4.6s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-k{animation:arxPairK 23.8s -16.2s infinite}
+.store-v2>.store-v2-ribbon-canvas .ribbon-pair.ribbon-l{animation:arxPairL 18.7s -7.5s infinite}
+.store-v2-ribbon-canvas #arxRibbonA stop,.store-v2-ribbon-canvas #arxRibbonB stop,.store-v2-ribbon-canvas #arxRibbonC stop{animation:none!important}
+@keyframes arxPairA{0%,100%{transform:translate(-2%,-1%) rotate(-1deg)}25%{transform:translate(1%,-2%) rotate(1deg)}50%{transform:translate(2%,1%) rotate(1.5deg)}75%{transform:translate(-1%,2%) rotate(-.5deg)}}
+@keyframes arxPairB{0%,100%{transform:translate(2%,1%) rotate(1deg)}25%{transform:translate(-1%,2%) rotate(-1deg)}50%{transform:translate(-2%,-1%) rotate(-1.5deg)}75%{transform:translate(1%,-2%) rotate(.5deg)}}
+@keyframes arxPairC{0%,100%{transform:translate(-2%,1%) rotate(1deg)}25%{transform:translate(1%,-1%) rotate(1.5deg)}50%{transform:translate(2%,-1%) rotate(-1deg)}75%{transform:translate(-1%,1%) rotate(-1.5deg)}}
+@keyframes arxPairD{0%,100%{transform:translate(1%,-2%) rotate(-1deg)}25%{transform:translate(-2%,1%) rotate(-1.5deg)}50%{transform:translate(-1%,2%) rotate(1deg)}75%{transform:translate(2%,-1%) rotate(1.5deg)}}
+@keyframes arxPairE{0%,100%{transform:translate(-1%,2%) rotate(1deg)}25%{transform:translate(2%,1%) rotate(1.5deg)}50%{transform:translate(1%,-2%) rotate(-1deg)}75%{transform:translate(-2%,-1%) rotate(-1.5deg)}}
+@keyframes arxPairF{0%,100%{transform:translate(2%,0) rotate(-1deg)}25%{transform:translate(-1%,2%) rotate(1deg)}50%{transform:translate(-2%,0) rotate(1.5deg)}75%{transform:translate(1%,-2%) rotate(-1.5deg)}}
+@keyframes arxPairG{0%,100%{transform:translate(-2%,-1%) rotate(-1deg)}25%{transform:translate(0,2%) rotate(1deg)}50%{transform:translate(2%,1%) rotate(1.5deg)}75%{transform:translate(0,-2%) rotate(-1deg)}}
+@keyframes arxPairH{0%,100%{transform:translate(2%,-1%) rotate(1deg)}25%{transform:translate(-1%,-2%) rotate(-1.5deg)}50%{transform:translate(-2%,1%) rotate(-1deg)}75%{transform:translate(1%,2%) rotate(1.5deg)}}
+@keyframes arxPairI{0%,100%{transform:translate(-1%,2%) rotate(1deg)}25%{transform:translate(2%,1%) rotate(1.5deg)}50%{transform:translate(1%,-2%) rotate(-1deg)}75%{transform:translate(-2%,-1%) rotate(-1.5deg)}}
+@keyframes arxPairJ{0%,100%{transform:translate(1%,2%) rotate(-1deg)}25%{transform:translate(-2%,0) rotate(-1.5deg)}50%{transform:translate(-1%,-2%) rotate(1deg)}75%{transform:translate(2%,0) rotate(1.5deg)}}
+@keyframes arxPairK{0%,100%{transform:translate(-1%,-2%) rotate(1deg)}25%{transform:translate(2%,-1%) rotate(1.5deg)}50%{transform:translate(1%,2%) rotate(-1deg)}75%{transform:translate(-2%,1%) rotate(-1.5deg)}}
+@keyframes arxPairL{0%,100%{transform:translate(2%,1%) rotate(-1deg)}25%{transform:translate(-1%,2%) rotate(-1.5deg)}50%{transform:translate(-2%,-1%) rotate(1deg)}75%{transform:translate(1%,-2%) rotate(1.5deg)}}
+@media(prefers-reduced-motion:reduce){.store-v2>.store-v2-ribbon-canvas .ribbon-pair{animation:none!important}}
