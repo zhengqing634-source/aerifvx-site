@@ -34,6 +34,7 @@ export default function GameStore() {
   const [productId, setProductId] = useState('delta_day')
   const [customSelected, setCustomSelected] = useState(false)
   const [activeCategory, setActiveCategory] = useState('全部')
+  const [cardEffect, setCardEffect] = useState('leaves')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [paymentReference, setPaymentReference] = useState('')
@@ -283,8 +284,8 @@ export default function GameStore() {
       <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.filter(item => item.id !== 'yihuan_version_5').length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
       <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{CATEGORIES.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       <div className="store-v2-grid">
-        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={'store-v2-card accent-' + item.accent + (productId === item.id && !customSelected ? ' is-selected' : '')} aria-pressed={productId === item.id && !customSelected} onClick={() => { setCustomSelected(false); setProductId(item.id) }}>
-          <span className="store-v2-card-top"><small>{String(index + 1).padStart(2, '0')} / {item.game}</small>{item.popular && <em>POPULAR</em>}</span>
+        {visibleProducts.map((item, index) => <button key={item.id} type="button" className={'store-v2-card accent-' + item.accent + (productId === item.id && !customSelected ? ' is-selected' : '')} aria-pressed={productId === item.id && !customSelected} onClick={() => { setCustomSelected(false); setProductId(item.id); setCardEffect(previous => { const effects = ['leaves', 'cash', 'meteor', 'aurora'].filter(effect => effect !== previous); return effects[Math.floor(Math.random() * effects.length)] }) }}>
+          {productId === item.id && !customSelected ? <span key={cardEffect} className={'store-v2-card-effects effect-' + cardEffect} aria-hidden="true">{Array.from({length:cardEffect === 'cash' ? 5 : cardEffect === 'meteor' ? 7 : 9},(_,i)=><i key={i} style={{left:`${(i*37+9)%96}%`,animationDelay:`-${(i*1.17)%5.5}s`,'--fx-drift':`${(i%2?1:-1)*(8+(i%5)*5)}px`,'--fx-rotation':`${(i*43)%100-45}deg`}} />)}</span> : <span className="store-v2-idle-leaves" aria-hidden="true">{Array.from({length:3},(_,i)=><i key={i} style={{left:`${18+i*29}%`,animationDelay:`-${i*2.4}s`,'--idle-drift':`${i%2?9:-8}px`}} />)}</span>}<span className="store-v2-card-top"><small>{String(index + 1).padStart(2, '0')} / {item.game}</small>{item.popular && <em>POPULAR</em>}</span>
           <span className="store-v2-card-symbol" aria-hidden="true">{item.game === '三角洲' ? '△' : item.game === '和平精英' ? '◈' : item.game === '绝区零' ? '✳' : item.game === '原神' ? '✧' : item.game === '异环' ? '◎' : '◇'}</span>
           <strong className="store-v2-card-title">{item.game}<small>{item.name}授权</small></strong>
           <span className="store-v2-price"><b>¥{item.price.toFixed(2)}</b><small>/{item.duration}</small></span>
