@@ -216,20 +216,8 @@ export default function GameStore() {
 
   return <main className="store-v2">
     <svg className="store-v2-ribbon-canvas" viewBox="0 0 1440 1800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="arxRibbonA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#36c8ee" stopOpacity=".10"/><stop offset=".35" stopColor="#43bce8" stopOpacity=".58"/><stop offset=".68" stopColor="#9875f5" stopOpacity=".48"/><stop offset="1" stopColor="#f49bc9" stopOpacity=".16"/></linearGradient>
-        <linearGradient id="arxRibbonB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#ffad8a" stopOpacity=".10"/><stop offset=".32" stopColor="#f39ac4" stopOpacity=".52"/><stop offset=".68" stopColor="#a48afa" stopOpacity=".50"/><stop offset="1" stopColor="#45d7c1" stopOpacity=".12"/></linearGradient>
-        <linearGradient id="arxRibbonC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#44d7c2" stopOpacity=".12"/><stop offset=".5" stopColor="#43bde9" stopOpacity=".52"/><stop offset="1" stopColor="#9b82f6" stopOpacity=".12"/></linearGradient>
-        <filter id="arxRibbonBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
-      </defs>
-      <g className="arx-ribbon-glow" filter="url(#arxRibbonBlur)" fill="none" strokeLinecap="round">
-        <path d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="132"/>
-        <path d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700" stroke="url(#arxRibbonB)" strokeWidth="156"/>
-        <path d="M-160 1260 C100 1020 330 1390 590 1210 S890 980 1120 1190 S1370 1450 1610 1200" stroke="url(#arxRibbonC)" strokeWidth="146"/>
-        <path d="M-150 1660 C130 1460 320 1760 620 1580 S940 1390 1190 1590 S1430 1780 1610 1630" stroke="url(#arxRibbonA)" strokeWidth="118"/>
-        <path d="M-190 430 C90 650 250 210 520 440 S800 650 1030 430 S1330 180 1640 470" stroke="url(#arxRibbonB)" strokeWidth="112"/>
-        <path d="M-170 1010 C130 820 300 1160 570 980 S900 820 1130 1010 S1390 1210 1630 930" stroke="url(#arxRibbonC)" strokeWidth="104"/>
-      </g>
+
+
       <g className="arx-ribbon-body" fill="none" strokeLinecap="round">
         <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="58"/>
         <path className="ribbon ribbon-b" d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700" stroke="url(#arxRibbonB)" strokeWidth="72"/>
@@ -237,6 +225,14 @@ export default function GameStore() {
         <path className="ribbon ribbon-d" d="M-150 1660 C130 1460 320 1760 620 1580 S940 1390 1190 1590 S1430 1780 1610 1630" stroke="url(#arxRibbonB)" strokeWidth="52"/>
         <path className="ribbon ribbon-e" d="M-190 430 C90 650 250 210 520 440 S800 650 1030 430 S1330 180 1640 470" stroke="url(#arxRibbonB)" strokeWidth="48"/>
         <path className="ribbon ribbon-f" d="M-170 1010 C130 820 300 1160 570 980 S900 820 1130 1010 S1390 1210 1630 930" stroke="url(#arxRibbonC)" strokeWidth="56"/>
+      </g>
+      <g className="arx-ribbon-silk" fill="none" stroke="rgba(255,255,255,.88)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path className="silk-thread ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
+        <path className="silk-thread ribbon-b" d="M-120 720 C180 540 300 910 560 760 S850 490 1060 690 S1320 940 1580 700"/>
+        <path className="silk-thread ribbon-c" d="M-160 1260 C100 1020 330 1390 590 1210 S890 980 1120 1190 S1370 1450 1610 1200"/>
+        <path className="silk-thread ribbon-d" d="M-150 1660 C130 1460 320 1760 620 1580 S940 1390 1190 1590 S1430 1780 1610 1630"/>
+        <path className="silk-thread ribbon-e" d="M-190 430 C90 650 250 210 520 440 S800 650 1030 430 S1330 180 1640 470"/>
+        <path className="silk-thread ribbon-f" d="M-170 1010 C130 820 300 1160 570 980 S900 820 1130 1010 S1390 1210 1630 930"/>
       </g>
       <g className="arx-ribbon-highlight" fill="none" stroke="rgba(255,255,255,.58)" strokeWidth="3" strokeLinecap="round">
         <path d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
