@@ -1,4 +1,5 @@
-/* Six irregularly distributed decorative ribbons; static paths keep mobile rendering stable. */
+/* Six irregularly distributed decorative ribbons with slow, low-amplitude drift.
+   Animate only each SVG group transform; no flashing opacity, filters, or animated gradients. */
 .store-v2 > .store-v2-ribbon-canvas {
   display: block;
   position: absolute;
@@ -24,8 +25,34 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.store-v2-ribbon-canvas .ribbon-pair {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: arxRibbonDrift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.store-v2-ribbon-canvas .ribbon-a { --drift-x: 16px; --drift-y: -10px; --drift-r: 1deg; animation-duration: 27s; animation-delay: -8s; }
+.store-v2-ribbon-canvas .ribbon-b { --drift-x: -12px; --drift-y: 14px; --drift-r: -1.2deg; animation-duration: 34s; animation-delay: -19s; }
+.store-v2-ribbon-canvas .ribbon-c { --drift-x: 19px; --drift-y: 9px; --drift-r: -.8deg; animation-duration: 31s; animation-delay: -13s; }
+.store-v2-ribbon-canvas .ribbon-d { --drift-x: -17px; --drift-y: -12px; --drift-r: 1.1deg; animation-duration: 38s; animation-delay: -25s; }
+.store-v2-ribbon-canvas .ribbon-e { --drift-x: 11px; --drift-y: -15px; --drift-r: -.7deg; animation-duration: 29s; animation-delay: -5s; }
+.store-v2-ribbon-canvas .ribbon-f { --drift-x: -15px; --drift-y: 11px; --drift-r: .9deg; animation-duration: 36s; animation-delay: -21s; }
+@keyframes arxRibbonDrift {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--drift-x), var(--drift-y), 0) rotate(var(--drift-r)); }
+}
 @media (max-width: 620px) {
   .store-v2 > .store-v2-ribbon-canvas { min-height: 1800px; opacity: .17; }
   .store-v2-ribbon-canvas .silk-thread { stroke-width: .85px; opacity: .72; }
+  .store-v2-ribbon-canvas .ribbon-a { --drift-x: 7px; --drift-y: -5px; --drift-r: .45deg; }
+  .store-v2-ribbon-canvas .ribbon-b { --drift-x: -6px; --drift-y: 7px; --drift-r: -.5deg; }
+  .store-v2-ribbon-canvas .ribbon-c { --drift-x: 8px; --drift-y: 4px; --drift-r: -.4deg; }
+  .store-v2-ribbon-canvas .ribbon-d { --drift-x: -7px; --drift-y: -6px; --drift-r: .45deg; }
+  .store-v2-ribbon-canvas .ribbon-e { --drift-x: 5px; --drift-y: -7px; --drift-r: -.35deg; }
+  .store-v2-ribbon-canvas .ribbon-f { --drift-x: -7px; --drift-y: 5px; --drift-r: .4deg; }
 }
-@media (prefers-reduced-motion: reduce) { .store-v2-ribbon-canvas { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .store-v2-ribbon-canvas .ribbon-pair { animation: none; }
+}
