@@ -1,58 +1,36 @@
-/* Six irregularly distributed decorative ribbons with slow, low-amplitude drift.
-   Animate only each SVG group transform; no flashing opacity, filters, or animated gradients. */
+/* Six independently moving ribbons. Motion is deliberately slow and low-amplitude to avoid flicker. */
 .store-v2 > .store-v2-ribbon-canvas {
-  display: block;
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 100%;
-  height: 100%;
-  min-height: 1800px;
-  opacity: .23;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
+  display:block; position:absolute; inset:0 auto auto 0; width:100%;
+  height:100%; min-height:1800px; opacity:.23; overflow:hidden;
+  pointer-events:none; z-index:0;
 }
-.store-v2 > :not(.store-v2-ribbon-canvas) { position: relative; z-index: 1; }
-.store-v2-ribbon-canvas .ribbon {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.store-v2 > :not(.store-v2-ribbon-canvas){position:relative;z-index:1}
+.store-v2-ribbon-canvas .ribbon{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.store-v2-ribbon-canvas .silk-thread{fill:none;stroke:rgba(224,244,255,.62);stroke-width:1.1px;stroke-linecap:round;stroke-linejoin:round}
+.store-v2-ribbon-canvas .ribbon-pair{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:arxRibbonDrift 24s ease-in-out infinite alternate !important;
 }
-.store-v2-ribbon-canvas .silk-thread {
-  fill: none;
-  stroke: rgba(224,244,255,.62);
-  stroke-width: 1.1px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.store-v2-ribbon-canvas .ribbon-a{--dx:24px;--dy:-18px;--rot:2deg;animation-duration:23s!important;animation-delay:-7s!important}
+.store-v2-ribbon-canvas .ribbon-b{--dx:-21px;--dy:20px;--rot:-2.2deg;animation-duration:31s!important;animation-delay:-18s!important}
+.store-v2-ribbon-canvas .ribbon-c{--dx:28px;--dy:16px;--rot:-1.7deg;animation-duration:27s!important;animation-delay:-12s!important}
+.store-v2-ribbon-canvas .ribbon-d{--dx:-25px;--dy:-20px;--rot:2.1deg;animation-duration:35s!important;animation-delay:-24s!important}
+.store-v2-ribbon-canvas .ribbon-e{--dx:18px;--dy:-24px;--rot:-1.5deg;animation-duration:25s!important;animation-delay:-5s!important}
+.store-v2-ribbon-canvas .ribbon-f{--dx:-23px;--dy:19px;--rot:1.8deg;animation-duration:33s!important;animation-delay:-20s!important}
+@keyframes arxRibbonDrift{
+  0%{transform:translate(0,0) rotate(0deg)}
+  50%{transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.55)) rotate(calc(var(--rot)*.55))}
+  100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}
 }
-.store-v2-ribbon-canvas .ribbon-pair {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation-name: arxRibbonDrift;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-.store-v2-ribbon-canvas .ribbon-a { --drift-x: 16px; --drift-y: -10px; --drift-r: 1deg; animation-duration: 27s; animation-delay: -8s; }
-.store-v2-ribbon-canvas .ribbon-b { --drift-x: -12px; --drift-y: 14px; --drift-r: -1.2deg; animation-duration: 34s; animation-delay: -19s; }
-.store-v2-ribbon-canvas .ribbon-c { --drift-x: 19px; --drift-y: 9px; --drift-r: -.8deg; animation-duration: 31s; animation-delay: -13s; }
-.store-v2-ribbon-canvas .ribbon-d { --drift-x: -17px; --drift-y: -12px; --drift-r: 1.1deg; animation-duration: 38s; animation-delay: -25s; }
-.store-v2-ribbon-canvas .ribbon-e { --drift-x: 11px; --drift-y: -15px; --drift-r: -.7deg; animation-duration: 29s; animation-delay: -5s; }
-.store-v2-ribbon-canvas .ribbon-f { --drift-x: -15px; --drift-y: 11px; --drift-r: .9deg; animation-duration: 36s; animation-delay: -21s; }
-@keyframes arxRibbonDrift {
-  from { transform: translate3d(0, 0, 0) rotate(0deg); }
-  to { transform: translate3d(var(--drift-x), var(--drift-y), 0) rotate(var(--drift-r)); }
-}
-@media (max-width: 620px) {
-  .store-v2 > .store-v2-ribbon-canvas { min-height: 1800px; opacity: .17; }
-  .store-v2-ribbon-canvas .silk-thread { stroke-width: .85px; opacity: .72; }
-  .store-v2-ribbon-canvas .ribbon-a { --drift-x: 7px; --drift-y: -5px; --drift-r: .45deg; }
-  .store-v2-ribbon-canvas .ribbon-b { --drift-x: -6px; --drift-y: 7px; --drift-r: -.5deg; }
-  .store-v2-ribbon-canvas .ribbon-c { --drift-x: 8px; --drift-y: 4px; --drift-r: -.4deg; }
-  .store-v2-ribbon-canvas .ribbon-d { --drift-x: -7px; --drift-y: -6px; --drift-r: .45deg; }
-  .store-v2-ribbon-canvas .ribbon-e { --drift-x: 5px; --drift-y: -7px; --drift-r: -.35deg; }
-  .store-v2-ribbon-canvas .ribbon-f { --drift-x: -7px; --drift-y: 5px; --drift-r: .4deg; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .store-v2-ribbon-canvas .ribbon-pair { animation: none; }
+@media(max-width:620px){
+  .store-v2 > .store-v2-ribbon-canvas{min-height:1800px;opacity:.19}
+  .store-v2-ribbon-canvas .silk-thread{stroke-width:.85px;opacity:.78}
+  .store-v2-ribbon-canvas .ribbon-pair{animation-duration:30s!important}
+  .store-v2-ribbon-canvas .ribbon-a{--dx:15px;--dy:-11px;--rot:1deg}
+  .store-v2-ribbon-canvas .ribbon-b{--dx:-13px;--dy:12px;--rot:-1.1deg}
+  .store-v2-ribbon-canvas .ribbon-c{--dx:17px;--dy:10px;--rot:-.9deg}
+  .store-v2-ribbon-canvas .ribbon-d{--dx:-15px;--dy:-12px;--rot:1deg}
+  .store-v2-ribbon-canvas .ribbon-e{--dx:11px;--dy:-14px;--rot:-.8deg}
+  .store-v2-ribbon-canvas .ribbon-f{--dx:-14px;--dy:11px;--rot:.9deg}
 }
