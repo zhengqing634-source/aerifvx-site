@@ -2276,3 +2276,71 @@ body.light .merchant-portal-page .store-account.merchant-auth-card::before{opaci
 @media(prefers-reduced-motion:reduce){
   .merchant-portal-page .store-account.merchant-auth-card::before{animation:none!important}
 }
+
+
+/* Merchant onboarding title hero card — scoped only to the header containing “商家入驻中心”. */
+.merchant-portal-page>.merchant-portal-hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-bottom:0;
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(48,190,232,.16),transparent 48%),
+    radial-gradient(ellipse at 88% 82%,rgba(157,119,235,.16),transparent 52%),
+    linear-gradient(135deg,rgba(13,25,40,.98),rgba(8,17,29,.98));
+}
+.merchant-portal-page>.merchant-portal-hero>.container{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(126,190,225,.22);
+  border-radius:28px;
+  padding:clamp(24px,4vw,48px);
+  background:linear-gradient(135deg,rgba(18,36,55,.78),rgba(11,22,37,.84));
+  box-shadow:0 24px 70px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.merchant-portal-page>.merchant-portal-hero>.container::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-70% -45%;
+  opacity:.9;
+  background:
+    linear-gradient(116deg,transparent 0 22%,rgba(65,190,232,.02) 26%,rgba(65,190,232,.22) 30%,rgba(126,151,238,.2) 34%,rgba(190,139,235,.17) 38%,transparent 44% 100%),
+    linear-gradient(66deg,transparent 0 42%,rgba(74,178,231,.02) 46%,rgba(84,181,232,.17) 49%,rgba(154,137,235,.18) 53%,rgba(226,153,215,.12) 57%,transparent 63% 100%),
+    radial-gradient(ellipse 36% 30% at 18% 34%,rgba(47,194,232,.22),transparent 76%),
+    radial-gradient(ellipse 38% 32% at 82% 68%,rgba(151,119,237,.22),transparent 76%);
+  background-size:180% 180%,190% 190%,100% 100%,100% 100%;
+  background-position:100% 50%,0 50%,0 0,100% 100%;
+  animation:merchantPortalTitleCardFlow 13s cubic-bezier(.42,0,.28,1) infinite alternate;
+  will-change:transform,background-position;
+}
+.merchant-portal-page>.merchant-portal-hero>.container>*{
+  position:relative;
+  z-index:1;
+}
+.merchant-portal-page>.merchant-portal-hero .page-head-title-row,
+.merchant-portal-page>.merchant-portal-hero .display-l{
+  text-shadow:0 4px 28px rgba(72,172,224,.14);
+}
+body.light .merchant-portal-page>.merchant-portal-hero{
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(58,185,221,.14),transparent 48%),
+    radial-gradient(ellipse at 88% 82%,rgba(167,133,222,.13),transparent 52%),
+    linear-gradient(135deg,#edf5fb,#f7f9fd);
+}
+body.light .merchant-portal-page>.merchant-portal-hero>.container{
+  background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(239,247,252,.9));
+  border-color:rgba(72,135,174,.22);
+  box-shadow:0 22px 60px rgba(53,91,122,.12),inset 0 1px 0 rgba(255,255,255,.9);
+}
+body.light .merchant-portal-page>.merchant-portal-hero>.container::before{opacity:.58}
+@keyframes merchantPortalTitleCardFlow{
+  0%{transform:translate3d(-8%,2%,0) rotate(-5deg) scale(.99);background-position:100% 50%,0 50%,0 0,100% 100%}
+  50%{transform:translate3d(0,-2%,0) rotate(0deg) scale(1.02);background-position:48% 50%,58% 50%,42% 36%,60% 64%}
+  100%{transform:translate3d(8%,2%,0) rotate(5deg) scale(1.04);background-position:0 50%,100% 50%,100% 100%,0 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .merchant-portal-page>.merchant-portal-hero>.container::before{animation:none!important}
+}
