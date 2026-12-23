@@ -1725,3 +1725,117 @@ body.light .arx-review-ambient .muted{color:#607b94}
 @media(prefers-reduced-motion:reduce){
   .arx-review-ambient::after{animation:none!important;transform:translate3d(0,0,0) rotate(-7deg)}
 }
+
+
+/* Dense, full-page, irregular multi-layer ribbon field for merchant onboarding
+   and project downloads. Separate compositor layers cross at different angles/speeds. */
+.store-ambient-page.arx-review-ambient{
+  background-color:#07101d;
+  background-image:
+    radial-gradient(ellipse at 8% 12%,rgba(38,151,208,.13),transparent 34%),
+    radial-gradient(ellipse at 92% 86%,rgba(164,87,191,.12),transparent 36%);
+}
+.store-ambient-page.arx-review-ambient::before,
+.store-ambient-page.arx-review-ambient::after{
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  z-index:0;
+  display:block;
+  inset:-26% -24%;
+  width:148%;
+  height:152%;
+  background-repeat:no-repeat;
+  transform-origin:50% 50%;
+  will-change:transform,background-position;
+  contain:paint;
+}
+.store-ambient-page.arx-review-ambient::before{
+  opacity:.86;
+  background-image:
+    linear-gradient(116deg,transparent 0 11%,rgba(40,207,231,.02) 12%,rgba(55,207,239,.22) 13.2%,rgba(91,146,242,.30) 14.4%,rgba(185,119,239,.22) 15.7%,rgba(255,153,206,.11) 17%,transparent 19.2% 100%),
+    linear-gradient(68deg,transparent 0 24%,rgba(63,187,230,.04) 25%,rgba(71,206,229,.20) 26.1%,rgba(121,136,238,.28) 27.2%,rgba(211,124,219,.18) 28.4%,transparent 30.2% 100%),
+    linear-gradient(137deg,transparent 0 41%,rgba(88,177,245,.04) 42%,rgba(73,190,237,.18) 43%,rgba(148,127,239,.26) 44.2%,rgba(235,139,207,.16) 45.4%,transparent 47.4% 100%),
+    linear-gradient(82deg,transparent 0 63%,rgba(47,192,223,.03) 64%,rgba(68,185,231,.18) 65%,rgba(129,130,237,.25) 66.2%,rgba(220,127,207,.16) 67.4%,transparent 69.4% 100%),
+    linear-gradient(124deg,transparent 0 78%,rgba(63,198,229,.02) 79%,rgba(78,177,233,.17) 80%,rgba(154,123,231,.23) 81.2%,rgba(238,153,205,.15) 82.4%,transparent 84.5% 100%),
+    radial-gradient(ellipse 19% 7% at 12% 18%,rgba(54,211,231,.28),transparent 74%),
+    radial-gradient(ellipse 22% 8% at 82% 28%,rgba(163,113,235,.28),transparent 75%),
+    radial-gradient(ellipse 20% 7% at 32% 68%,rgba(66,179,237,.24),transparent 76%),
+    radial-gradient(ellipse 24% 8% at 89% 84%,rgba(235,132,197,.22),transparent 76%);
+  background-size:100% 100%;
+  animation:arxMerchantRibbonLayerA 17s cubic-bezier(.42,0,.58,1) infinite alternate;
+}
+.store-ambient-page.arx-review-ambient::after{
+  opacity:.78;
+  background-image:
+    linear-gradient(24deg,transparent 0 8%,rgba(255,165,211,.03) 9%,rgba(245,153,208,.15) 10%,rgba(159,127,241,.24) 11.1%,rgba(75,191,238,.20) 12.2%,transparent 14.2% 100%),
+    linear-gradient(151deg,transparent 0 29%,rgba(246,159,207,.02) 30%,rgba(233,136,202,.16) 31%,rgba(154,126,236,.24) 32.1%,rgba(69,190,230,.18) 33.2%,transparent 35.2% 100%),
+    linear-gradient(43deg,transparent 0 52%,rgba(255,177,216,.025) 53%,rgba(226,137,210,.16) 54%,rgba(145,129,239,.25) 55.2%,rgba(65,194,233,.18) 56.4%,transparent 58.4% 100%),
+    linear-gradient(163deg,transparent 0 72%,rgba(250,158,211,.02) 73%,rgba(222,132,205,.16) 74%,rgba(145,121,231,.24) 75.1%,rgba(65,187,230,.17) 76.3%,transparent 78.4% 100%),
+    radial-gradient(ellipse 20% 7% at 70% 12%,rgba(245,147,210,.25),transparent 75%),
+    radial-gradient(ellipse 18% 7% at 18% 48%,rgba(93,191,238,.23),transparent 75%),
+    radial-gradient(ellipse 24% 8% at 61% 76%,rgba(177,121,239,.23),transparent 76%),
+    radial-gradient(ellipse 18% 7% at 93% 58%,rgba(69,202,226,.20),transparent 76%);
+  background-size:100% 100%;
+  animation:arxMerchantRibbonLayerB 13.5s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+@keyframes arxMerchantRibbonLayerA{
+  0%{transform:translate3d(-3.5%,1.8%,0) rotate(-5deg) scale(1)}
+  34%{transform:translate3d(1.5%,-2.2%,0) rotate(-1.8deg) scale(1.025)}
+  68%{transform:translate3d(4%,2.4%,0) rotate(2.1deg) scale(1.045)}
+  100%{transform:translate3d(-1.8%,-1.5%,0) rotate(-2.8deg) scale(1.02)}
+}
+@keyframes arxMerchantRibbonLayerB{
+  0%{transform:translate3d(3%,-2.5%,0) rotate(5deg) scale(1.04)}
+  38%{transform:translate3d(-2.5%,2.5%,0) rotate(1.4deg) scale(1)}
+  72%{transform:translate3d(-4%, -1.8%,0) rotate(-3.2deg) scale(1.035)}
+  100%{transform:translate3d(2%,2%,0) rotate(4deg) scale(1.055)}
+}
+body.light .store-ambient-page.arx-review-ambient{
+  background-color:#edf4fb;
+  background-image:
+    radial-gradient(ellipse at 8% 12%,rgba(71,185,225,.16),transparent 36%),
+    radial-gradient(ellipse at 92% 86%,rgba(190,137,220,.15),transparent 38%);
+}
+body.light .store-ambient-page.arx-review-ambient::before{
+  opacity:.72;
+  background-image:
+    linear-gradient(116deg,transparent 0 11%,rgba(40,180,216,.02) 12%,rgba(55,186,222,.19) 13.2%,rgba(119,143,224,.24) 14.4%,rgba(193,137,216,.18) 15.7%,rgba(239,164,204,.10) 17%,transparent 19.2% 100%),
+    linear-gradient(68deg,transparent 0 24%,rgba(63,167,215,.03) 25%,rgba(71,186,220,.17) 26.1%,rgba(143,137,222,.22) 27.2%,rgba(211,147,208,.16) 28.4%,transparent 30.2% 100%),
+    linear-gradient(137deg,transparent 0 41%,rgba(88,163,221,.03) 42%,rgba(73,175,222,.16) 43%,rgba(160,139,222,.22) 44.2%,rgba(225,157,207,.15) 45.4%,transparent 47.4% 100%),
+    linear-gradient(82deg,transparent 0 63%,rgba(47,174,213,.02) 64%,rgba(68,170,218,.16) 65%,rgba(141,139,222,.22) 66.2%,rgba(213,148,204,.15) 67.4%,transparent 69.4% 100%),
+    linear-gradient(124deg,transparent 0 78%,rgba(63,179,215,.02) 79%,rgba(78,167,220,.15) 80%,rgba(163,139,220,.21) 81.2%,rgba(228,162,207,.14) 82.4%,transparent 84.5% 100%),
+    radial-gradient(ellipse 19% 7% at 12% 18%,rgba(54,183,218,.22),transparent 74%),
+    radial-gradient(ellipse 22% 8% at 82% 28%,rgba(163,137,220,.22),transparent 75%),
+    radial-gradient(ellipse 20% 7% at 32% 68%,rgba(66,164,222,.19),transparent 76%),
+    radial-gradient(ellipse 24% 8% at 89% 84%,rgba(222,151,203,.18),transparent 76%);
+}
+body.light .store-ambient-page.arx-review-ambient::after{
+  opacity:.68;
+  background-image:
+    linear-gradient(24deg,transparent 0 8%,rgba(255,165,211,.02) 9%,rgba(235,153,203,.14) 10%,rgba(166,139,222,.20) 11.1%,rgba(85,174,218,.17) 12.2%,transparent 14.2% 100%),
+    linear-gradient(151deg,transparent 0 29%,rgba(246,159,207,.02) 30%,rgba(225,143,199,.14) 31%,rgba(166,139,222,.20) 32.1%,rgba(79,175,216,.16) 33.2%,transparent 35.2% 100%),
+    linear-gradient(43deg,transparent 0 52%,rgba(255,177,216,.02) 53%,rgba(226,147,204,.14) 54%,rgba(157,142,222,.21) 55.2%,rgba(79,177,216,.16) 56.4%,transparent 58.4% 100%),
+    linear-gradient(163deg,transparent 0 72%,rgba(250,158,211,.02) 73%,rgba(222,142,201,.14) 74%,rgba(157,137,220,.20) 75.1%,rgba(78,172,214,.15) 76.3%,transparent 78.4% 100%),
+    radial-gradient(ellipse 20% 7% at 70% 12%,rgba(225,147,203,.20),transparent 75%),
+    radial-gradient(ellipse 18% 7% at 18% 48%,rgba(93,174,220,.19),transparent 75%),
+    radial-gradient(ellipse 24% 8% at 61% 76%,rgba(177,143,221,.19),transparent 76%),
+    radial-gradient(ellipse 18% 7% at 93% 58%,rgba(69,178,214,.17),transparent 76%);
+}
+@media(max-width:700px){
+  .store-ambient-page.arx-review-ambient::before,
+  .store-ambient-page.arx-review-ambient::after{
+    inset:-18% -40%;
+    width:180%;
+    height:140%;
+  }
+  .store-ambient-page.arx-review-ambient::before{animation-duration:15s}
+  .store-ambient-page.arx-review-ambient::after{animation-duration:12s}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-ambient-page.arx-review-ambient::before,
+  .store-ambient-page.arx-review-ambient::after{
+    animation:none!important;
+    transform:translate3d(0,0,0) rotate(0);
+  }
+}
