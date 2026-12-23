@@ -274,6 +274,9 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await supabase.auth.getUser(token);
     const user = authData?.user;
     if (authError || !user) return json({ error: "登录状态无效，请重新登录。" }, 401);
+    const { data: accountBan, error: accountBanError } = await supabase.from("store_merchants").select("banned_at,ban_reason").eq("user_id", user.id).maybeSingle();
+    if (accountBanError) throw accountBanError;
+    if (accountBan?.banned_at && action !== "profile" && action !== "maintenance_status") return json({ error: "商家店铺账号已被开发商封禁：" + (accountBan.ban_reason || "请联系 AeRifvX 管理员处理。"), code: "MERCHANT_BANNED" }, 403);
 
     if (action === "complete_email_registration") {
       if (!user.email || !user.email_confirmed_at) return json({ error: "请先完成邮箱验证码验证。" }, 400);
