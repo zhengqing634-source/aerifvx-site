@@ -225,8 +225,8 @@ export default function GameStore() {
         <linearGradient id="arxRibbonC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#44d7c2" stopOpacity=".20"/><stop offset=".5" stopColor="#43bde9" stopOpacity=".78"/><stop offset="1" stopColor="#9b82f6" stopOpacity=".20"/></linearGradient>
       </defs>
             <g className="ribbon-pair ribbon-a">
-        <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" stroke="url(#arxRibbonA)" strokeWidth="58"/>
-        <path className="silk-thread ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
+        <path className="ribbon ribbon-a" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210" fill="none" stroke="url(#arxRibbonA)" strokeWidth="28"/>
+        <path className="silk-thread ribbon-a" fill="none" d="M-180 170 C120 40 220 430 500 310 S790 90 1010 260 S1300 490 1630 210"/>
       </g>
       
       
