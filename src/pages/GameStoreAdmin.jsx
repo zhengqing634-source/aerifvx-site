@@ -531,8 +531,11 @@ export default function GameStoreAdmin() {
             </>}
             {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
           </div>}
-          <h3 style={{marginTop:'2rem'}}>本商家订单</h3>
-          {merchantOrders.length ? merchantOrders.map(order => <details className="admin-order-accordion" key={order.id}>
+          <details className="admin-section-accordion">
+            <summary><strong>本商家订单</strong><span>全部订单统一展开 · 默认收起，点击展开</span></summary>
+            <div className="admin-section-accordion-body">
+<h3 style={{marginTop:'2rem'}}>本商家订单</h3>
+          {merchantOrders.length ? merchantOrders.map(order => <article className="admin-order-accordion" key={order.id}>
             <summary><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></summary>
             <div className="admin-order-expanded">
               <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
@@ -542,10 +545,17 @@ export default function GameStoreAdmin() {
               <small>创建：{new Date(order.created_at).toLocaleString()}</small>
               {isArchivableOrder(order) && <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,true)}>删除历史记录</button>}
             </div>
-          </details>) : <p className="muted">暂无本店订单。</p>}
-          <h3 style={{marginTop:'2rem'}}>本店卡密管理</h3>
+          </article>) : <p className="muted">暂无本店订单。</p>}
+          
+            </div>
+          </details>
+
+          <details className="admin-section-accordion">
+            <summary><strong>本店卡密管理</strong><span>全部授权统一展开 · 默认收起，点击展开</span></summary>
+            <div className="admin-section-accordion-body">
+<h3 style={{marginTop:'2rem'}}>本店卡密管理</h3>
           <p className="store-note">仅显示本店订单签发的 AeRifvX 中央授权卡密。封禁后，中央授权验证会立即拒绝该卡密。</p>
-          {merchantLicenses.length ? merchantLicenses.map(license => <details className="admin-order-accordion admin-license-accordion" key={license.id}>
+          {merchantLicenses.length ? merchantLicenses.map(license => <article className="admin-order-accordion" key={license.id}>
             <summary><strong>{license.game} · {license.status==='active'?'正常使用':license.status==='revoked'?'已封禁':'已过期'}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></summary>
             <div className="admin-order-expanded">
               <small>客户：{license.customer_email}</small><code style={{overflowWrap:'anywhere'}}>{license.license_key || '密钥暂不可读取'}</code>
@@ -554,8 +564,12 @@ export default function GameStoreAdmin() {
               {license.status==='active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}
               {license.status==='revoked' && <button className="btn btn--primary" disabled={busy} onClick={()=>restoreMerchantLicense(license)}>解除封禁</button>}
             </div>
-          </details>) : <p className="muted">暂无本店中央授权卡密。</p>}
-          {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
+          </article>) : <p className="muted">暂无本店中央授权卡密。</p>}
+
+            </div>
+          </details>
+
+                    {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
         </div>
         {notice && <p className="store-message" role="status">{notice}</p>}
       </div></section>
@@ -590,9 +604,12 @@ export default function GameStoreAdmin() {
               <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
             </div>
 
-            <h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
+            <details className="admin-section-accordion">
+            <summary><strong>订单详情（待核验 + 历史记录）</strong><span>全部订单统一展开 · 默认收起，点击展开</span></summary>
+            <div className="admin-section-accordion-body">
+<h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
             {orders.length ? orders.map(order => (
-              <details className="admin-order-accordion" key={order.id}>
+              <article className="admin-order-accordion" key={order.id}>
                 <summary><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></summary>
                 <div className="admin-order-expanded">
                 <small>客户：{order.customer_email}</small>
@@ -621,12 +638,12 @@ export default function GameStoreAdmin() {
                   <div className="admin-review-result is-approved">审核通过，已自动发卡</div>
                 ) : <div className="admin-review-result">等待用户提交支付工具订单号</div>}
                 </div>
-              </details>
+              </article>
             )) : <p className="muted">当前没有待核验订单。</p>}
 
             <h3 style={{marginTop:'2rem'}}>历史订单记录 · {orderHistory.length} 条</h3>
             <p className="store-note">已通过、已拒绝及已取消订单会保留在历史区。归档只从列表隐藏，不删除付款、授权及审计关联。</p>
-            {orderHistory.length ? orderHistory.map(order => <details className="admin-order-accordion" key={order.id}>
+            {orderHistory.length ? orderHistory.map(order => <article className="admin-order-accordion" key={order.id}>
               <summary><strong>{order.merchant_store_name ? '商家 · '+order.merchant_store_name : '开发商商城'} · {order.selected_game} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_status==='cancelled'?'已取消':order.payment_review_status==='rejected'?'已拒绝':'已通过'} · 点击展开</span></summary>
               <div className="admin-order-expanded">
                 <small>订单：{order.id}</small><small>商品：{order.product_id}</small><small>客户：{order.customer_email}</small>
@@ -635,10 +652,14 @@ export default function GameStoreAdmin() {
                 <small>交付状态：{order.delivery_status||'—'} · {order.delivery_note||''}</small>
                 <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,false)}>删除历史记录</button>
               </div>
-            </details>) : <p className="muted">暂无历史订单。</p>}
+            </article>) : <p className="muted">暂无历史订单。</p>}
 
 
-            <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
+
+            </div>
+          </details>
+
+                      <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
             <p className="store-note">商家注册后默认处于待审核状态。管理员通过后，商家工作台刷新即可显示最新审核结果；拒绝或暂停也会同步显示。</p>
             {merchants.length ? merchants.map(merchant => (
               <article key={merchant.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.45rem' }}>
@@ -746,9 +767,12 @@ export default function GameStoreAdmin() {
               </article>
             )) : <p className="muted">暂无待交付订单。</p>}
 
-            <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
+            <details className="admin-section-accordion">
+            <summary><strong>已发放授权</strong><span>全部授权统一展开 · 默认收起，点击展开</span></summary>
+            <div className="admin-section-accordion-body">
+<h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
-              <details className="admin-order-accordion admin-license-accordion" key={license.id}>
+              <article className="admin-order-accordion" key={license.id}>
                 <summary><strong>{license.game} · {license.status === 'active' ? '正常使用' : license.status === 'revoked' ? '已封禁' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></summary>
                 <div className="admin-order-expanded">
                   <small>客户：{license.customer_email}</small>
@@ -758,8 +782,10 @@ export default function GameStoreAdmin() {
                   {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
                   {license.status === 'revoked' && <button className="btn btn--primary" disabled={busy} onClick={() => restoreDeveloperLicense(license)}>解除封禁</button>}
                 </div>
-              </details>
+              </article>
             )) : <p className="muted">暂无授权记录。</p>}
+            </div>
+          </details>
           </div>
         )}
 
