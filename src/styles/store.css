@@ -1399,3 +1399,39 @@ body.light .store-v2::after{opacity:.68}
   .store-v2-actionbar { gap: 3px !important; padding: 5px !important; }
   .store-v2-actionbar a { font-size: 7px !important; }
 }
+
+
+/* Responsive parity pass: keep the same desktop visual language while preventing
+   desktop-density grids from being squeezed into narrow mobile viewports. */
+@media (max-width: 900px) {
+  .store-v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .merchant-public-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .store-v2-hero { grid-template-columns: minmax(0, 1fr) minmax(220px, .72fr); }
+  .store-v2-checkout { grid-template-columns: minmax(0, 1.25fr) minmax(240px, .8fr); }
+}
+@media (max-width: 700px) {
+  .store-v2 { padding-inline: clamp(14px, 4vw, 22px); }
+  .store-v2-grid, .merchant-public-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .store-v2-card { min-width: 0; padding: 17px; }
+  .store-v2-hero { grid-template-columns: 1fr; padding: 42px 0 66px; }
+  .store-v2-hero-art { position: absolute; right: -8px; top: 38px; width: min(42vw, 190px); opacity: .42; }
+  .store-v2-hero-copy { max-width: 100%; }
+  .store-v2-hero h1 { max-width: 78%; font-size: clamp(32px, 7vw, 42px); }
+  .store-v2-hero-copy>p { max-width: 78%; font-size: 11px; }
+  .store-v2-checkout { grid-template-columns: 1fr; }
+  .store-v2-checkout-aside { border-left: 0; border-top: 1px solid var(--sv-line); }
+}
+@media (max-width: 560px) {
+  .store-v2-grid, .merchant-public-grid { grid-template-columns: minmax(0, 1fr); }
+  .store-v2-card { min-height: 210px; padding: 18px; }
+  .store-v2-card-title { font-size: 17px; }
+  .store-v2-price b { font-size: 26px; }
+  .store-v2-section-head, .store-v2-checkout-head, .store-v2-order-head { align-items: flex-start; }
+  .store-v2-hero-art { width: min(48vw, 178px); opacity: .32; }
+  .store-v2-hero h1 { max-width: 82%; }
+  .store-v2-hero-copy>p { max-width: 82%; }
+}
+@media (max-width: 380px) {
+  .store-v2 { padding-inline: 12px; }
+  .store-v2-card { padding: 15px; }
+}
