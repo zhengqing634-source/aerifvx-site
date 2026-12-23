@@ -4,7 +4,7 @@
   --sv-text:#f2f6fb;--sv-muted:#8e9bab;--sv-blue:#8bc8ff;--sv-cyan:#9ce8ee;
   --sv-shadow:0 24px 70px rgba(0,0,0,.28);--sv-radius:22px;
 }
-.store-v2{position:relative;isolation:isolate;min-height:100vh;overflow:hidden;background:radial-gradient(ellipse at 78% 4%,rgba(42,95,139,.20),transparent 34%),radial-gradient(ellipse at 12% 22%,rgba(53,74,113,.12),transparent 32%),var(--sv-bg);color:var(--sv-text);padding:0 clamp(18px,4vw,64px) 36px;font-family:Inter,"Noto Sans SC",system-ui,sans-serif}
+.store-v2{position:relative;isolation:isolate;min-height:100vh;overflow-x:clip;overflow-y:visible;scroll-padding-top:24px;background:radial-gradient(ellipse at 78% 4%,rgba(42,95,139,.20),transparent 34%),radial-gradient(ellipse at 12% 22%,rgba(53,74,113,.12),transparent 32%),var(--sv-bg);color:var(--sv-text);padding:0 clamp(18px,4vw,64px) 36px;font-family:Inter,"Noto Sans SC",system-ui,sans-serif}
 .store-v2:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:radial-gradient(rgba(204,225,246,.38) .65px,transparent .65px);background-size:24px 24px;mask-image:linear-gradient(180deg,#000,transparent 65%)}
 .store-v2 a{color:inherit;text-decoration:none}
 .store-v2 button,.store-v2 input{font:inherit}
@@ -2129,4 +2129,65 @@ body.light .store-download-shell .store-download-page .store-download-file::befo
   .store-download-shell .store-download-page .store-download-empty::before,
   .store-download-shell .store-download-page .store-download-order::before,
   .store-download-shell .store-download-page .store-download-file::before{animation:none!important}
+}
+
+
+/* Restore normal document scrolling: hidden overflow on the full-page store
+   created a nested scroll container and could strand the viewport below the top. */
+html:has(.store-v2),body:has(.store-v2),#root:has(.store-v2){
+  min-height:100%;
+  overflow-y:visible!important;
+  overscroll-behavior-y:auto;
+}
+.store-v2{overflow-x:clip!important;overflow-y:visible!important}
+.store-v2 .store-v2-grid{scroll-margin-top:24px}
+.store-v2 .store-v2-checkout-wrap,
+.store-v2 .store-v2-checkout{scroll-margin-top:28px}
+.store-v2 .store-v2-card{
+  transition:
+    transform .58s cubic-bezier(.2,.82,.22,1),
+    border-color .48s ease,
+    box-shadow .48s ease,
+    background .48s ease,
+    filter .48s ease;
+  will-change:transform;
+}
+.store-v2 .store-v2-card.is-selected{
+  transform:translate3d(0,-5px,0) scale(1.012);
+  animation:arxSelectedCardGlide .62s cubic-bezier(.18,.82,.2,1) both;
+}
+.store-v2 .store-v2-card.is-selected::after{
+  opacity:1!important;
+  background:linear-gradient(112deg,transparent 0%,rgba(93,202,242,.04) 24%,rgba(135,137,241,.24) 48%,rgba(245,164,216,.18) 62%,transparent 82%);
+  background-size:220% 100%;
+  animation:arxSelectionBorderSweep 1.15s cubic-bezier(.22,.72,.2,1) both;
+}
+.store-v2 .store-v2-card.is-selected::before{
+  opacity:1!important;
+  animation:arxSelectionGlowTravel 1.2s ease-in-out both;
+}
+.store-v2 .store-v2-selected-line{
+  transition:opacity .35s ease,transform .48s cubic-bezier(.18,.82,.2,1);
+}
+.store-v2 .store-v2-selected-line.arx-selection-detail{
+  animation:arxSelectionDetailIn .5s cubic-bezier(.18,.78,.22,1) both;
+}
+@keyframes arxSelectedCardGlide{
+  0%{transform:translate3d(0,5px,0) scale(.985);filter:brightness(.94)}
+  58%{transform:translate3d(0,-7px,0) scale(1.018);filter:brightness(1.08)}
+  100%{transform:translate3d(0,-5px,0) scale(1.012);filter:brightness(1)}
+}
+@keyframes arxSelectionBorderSweep{
+  0%{background-position:100% 50%;opacity:.35}
+  100%{background-position:0% 50%;opacity:1}
+}
+@keyframes arxSelectionGlowTravel{
+  0%{filter:brightness(.9);transform:translate3d(-8px,0,0)}
+  55%{filter:brightness(1.3);transform:translate3d(5px,0,0)}
+  100%{filter:brightness(1);transform:translate3d(0,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .store-v2 .store-v2-card,.store-v2 .store-v2-card.is-selected,
+ .store-v2 .store-v2-card.is-selected::before,.store-v2 .store-v2-card.is-selected::after,
+ .store-v2 .store-v2-selected-line.arx-selection-detail{animation:none!important;transition:none!important;transform:none!important}
 }
