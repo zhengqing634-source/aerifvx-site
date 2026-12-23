@@ -50,7 +50,7 @@ export default function MerchantStorefront(){
    <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'由商家独立上架与管理 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>
    {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setSelected(p.product_id);setMessage('')}}>
-    <span className="store-v2-idle-leaves" aria-hidden="true">{Array.from({length:3},(_,j)=><i key={j} style={{left:`${18+j*29}%`,animationDelay:`-${j*2.4}s`,'--idle-drift':`${j%2?9:-8}px`}}/>)}</span>
+    <span className="merchant-public-leaf-field" aria-hidden="true">{Array.from({length:18},(_,j)=><i key={j} style={{left:`${(j*37)%95}%`,animationDelay:`-${(j*7)%13}s`,animationDuration:`${7+(j%7)}s`,'--leaf-hue':`${(j*47)%360}deg`,'--leaf-size':`${6+(j%4)*2}px`}} />)}</span>
     <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small>{p.purchase_enabled===false?<em>PREPARING</em>:<em>AVAILABLE</em>}</span>
     <span className="store-v2-card-symbol" aria-hidden="true">{(p.game||'A').slice(0,1)}</span>
     <strong className="store-v2-card-title">{p.product_name}<small>{p.game} · {p.duration}</small></strong>
@@ -60,6 +60,7 @@ export default function MerchantStorefront(){
    </button>)}</div>:<div className="store-v2-empty"><span>CATALOG / EMPTY</span><h3>该分类暂时没有商品</h3><p>请选择其他分类，或稍后再来查看。</p></div>}
   </section>
   {product&&<section className="store-v2-checkout merchant-store-checkout" id="merchant-checkout">
+   <span className="merchant-public-money-field" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:`${(i*29)%96}%`,animationDelay:`-${(i*11)%15}s`,animationDuration:`${8+(i%6)}s`,'--bill-tilt':`${(i*19)%45-22}deg`}} />)}</span>
    <div className="store-v2-checkout-main">
     <div className="store-v2-checkout-head"><div><span className="store-v2-kicker">02 / ORDER CONFIGURATION</span><h2>订单配置</h2><p>核对商品与联系信息后创建订单。</p></div><span className="store-v2-checkout-step">STEP 02 / 02</span></div>
     <div className="store-v2-checkout-main-content">
