@@ -483,6 +483,25 @@ Deno.serve(async (req: Request) => {
       return json({ licenses: (rows || []).map((row: any) => ({ ...row, license_key: keyById.get(row.id) || null })) });
     }
 
+    if (action === "merchant_restore_license") {
+      const licenseId = String(body.license_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(licenseId)) return json({ error: "授权编号无效。" }, 400);
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants").select("id").eq("user_id", user.id).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const { data: license, error: licenseError } = await supabase.from("store_licenses").select("id,order_id,status,expires_at").eq("id", licenseId).maybeSingle();
+      if (licenseError) throw licenseError;
+      if (!license || license.status !== "revoked") return json({ error: "该卡密不存在或当前并未封禁。" }, 409);
+      const { data: ownedOrder, error: ownedError } = await supabase.from("store_orders").select("id").eq("id", license.order_id).eq("merchant_id", merchant.id).maybeSingle();
+      if (ownedError) throw ownedError;
+      if (!ownedOrder) return json({ error: "无权操作其他店铺的授权。" }, 403);
+      if (!license.expires_at || new Date(license.expires_at).getTime() <= Date.now()) return json({ error: "该卡密已过期，不能解除封禁。" }, 409);
+      const { data, error } = await supabase.from("store_licenses").update({ status: "active", revoked_at: null, revoked_by: null, revocation_reason: null, revoked_by_type: null }).eq("id", licenseId).eq("status", "revoked").select("id,status").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "卡密状态已变化，请刷新后重试。" }, 409);
+      return json({ license: data, success: true });
+    }
+
     if (action === "merchant_revoke_license") {
       const licenseId = String(body.license_id || "");
       const reason = String(body.reason || "").trim().slice(0, 500);
