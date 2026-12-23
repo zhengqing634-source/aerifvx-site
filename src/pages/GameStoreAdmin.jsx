@@ -536,7 +536,7 @@ export default function GameStoreAdmin() {
             <div className="admin-section-accordion-body">
 <h3 style={{marginTop:'2rem'}}>本商家订单</h3>
           {merchantOrders.length ? merchantOrders.map(order => <article className="admin-order-accordion" key={order.id}>
-            <summary><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></summary>
+            <div className="admin-order-row-heading"><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></div>
             <div className="admin-order-expanded">
               <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
               <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
@@ -556,7 +556,7 @@ export default function GameStoreAdmin() {
 <h3 style={{marginTop:'2rem'}}>本店卡密管理</h3>
           <p className="store-note">仅显示本店订单签发的 AeRifvX 中央授权卡密。封禁后，中央授权验证会立即拒绝该卡密。</p>
           {merchantLicenses.length ? merchantLicenses.map(license => <article className="admin-order-accordion" key={license.id}>
-            <summary><strong>{license.game} · {license.status==='active'?'正常使用':license.status==='revoked'?'已封禁':'已过期'}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></summary>
+            <div className="admin-order-row-heading"><strong>{license.game} · {license.status==='active'?'正常使用':license.status==='revoked'?'已封禁':'已过期'}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
             <div className="admin-order-expanded">
               <small>客户：{license.customer_email}</small><code style={{overflowWrap:'anywhere'}}>{license.license_key || '密钥暂不可读取'}</code>
               <small>有效期至：{new Date(license.expires_at).toLocaleString()}</small>
@@ -610,7 +610,7 @@ export default function GameStoreAdmin() {
 <h3 style={{ marginTop: '1.5rem' }}>待核验订单</h3>
             {orders.length ? orders.map(order => (
               <article className="admin-order-accordion" key={order.id}>
-                <summary><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></summary>
+            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></div>
                 <div className="admin-order-expanded">
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
@@ -644,7 +644,7 @@ export default function GameStoreAdmin() {
             <h3 style={{marginTop:'2rem'}}>历史订单记录 · {orderHistory.length} 条</h3>
             <p className="store-note">已通过、已拒绝及已取消订单会保留在历史区。归档只从列表隐藏，不删除付款、授权及审计关联。</p>
             {orderHistory.length ? orderHistory.map(order => <article className="admin-order-accordion" key={order.id}>
-              <summary><strong>{order.merchant_store_name ? '商家 · '+order.merchant_store_name : '开发商商城'} · {order.selected_game} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_status==='cancelled'?'已取消':order.payment_review_status==='rejected'?'已拒绝':'已通过'} · 点击展开</span></summary>
+            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家 · '+order.merchant_store_name : '开发商商城'} · {order.selected_game} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_status==='cancelled'?'已取消':order.payment_review_status==='rejected'?'已拒绝':'已通过'} · 点击展开</span></div>
               <div className="admin-order-expanded">
                 <small>订单：{order.id}</small><small>商品：{order.product_id}</small><small>客户：{order.customer_email}</small>
                 <small>支付方式：{order.payment_method==='alipay'?'支付宝':'微信支付'} · 交易号：{order.payment_reference||'未提交'}</small>
@@ -773,7 +773,7 @@ export default function GameStoreAdmin() {
 <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
               <article className="admin-order-accordion" key={license.id}>
-                <summary><strong>{license.game} · {license.status === 'active' ? '正常使用' : license.status === 'revoked' ? '已封禁' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></summary>
+            <div className="admin-order-row-heading"><strong>{license.game} · {license.status === 'active' ? '正常使用' : license.status === 'revoked' ? '已封禁' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
                 <div className="admin-order-expanded">
                   <small>客户：{license.customer_email}</small>
                   <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
