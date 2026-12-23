@@ -751,8 +751,8 @@ export default function GameStoreAdmin() {
                 <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
                 <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
                 {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
-                {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>
-                {license.status === 'revoked' && <button className="btn btn--primary" disabled={busy} onClick={() => restoreDeveloperLicense(license)}>解除封禁</button>}}
+                {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
+                {license.status === 'revoked' && <button className="btn btn--primary" disabled={busy} onClick={() => restoreDeveloperLicense(license)}>解除封禁</button>}
               </article>
             )) : <p className="muted">暂无授权记录。</p>}
           </div>
