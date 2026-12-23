@@ -467,6 +467,23 @@ Deno.serve(async (req: Request) => {
       return json({ orders: data || [], merchant_status: merchant.status, service_active: !!serviceActive });
     }
 
+    if (action === "merchant_archive_all_pending_orders") {
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants")
+        .select("id").eq("user_id", user.id).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const archivedAt = new Date().toISOString();
+      const { data, error } = await supabase.from("store_orders")
+        .update({ archived_at: archivedAt, archived_by: user.id })
+        .eq("merchant_id", merchant.id)
+        .eq("payment_status", "pending")
+        .neq("payment_review_status", "rejected")
+        .is("archived_at", null)
+        .select("id");
+      if (error) throw error;
+      return json({ success: true, archived_count: (data || []).length, archived_at: archivedAt });
+    }
+
     if (action === "merchant_licenses") {
       const { data: merchant, error: merchantError } = await supabase.from("store_merchants").select("id").eq("user_id", user.id).maybeSingle();
       if (merchantError) throw merchantError;
