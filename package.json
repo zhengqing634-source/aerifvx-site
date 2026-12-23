@@ -8,15 +8,20 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node scripts/verify-project.mjs && npm --prefix packages/aerifvx-license-sdk test && python3 scripts/test_merchant_source_build.py"
+    "test": "node scripts/verify-project.mjs && npm --prefix packages/aerifvx-license-sdk test && python3 scripts/test_merchant_source_build.py",
+    "android:sync": "npm run build && cap sync android"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "7.18.8"
+    "react-router-dom": "7.18.8",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.3.1",
-    "vite": "8.4.5"
+    "vite": "8.4.5",
+    "@capacitor/cli": "^7.4.3",
+    "sharp": "^0.34.5"
   }
 }
