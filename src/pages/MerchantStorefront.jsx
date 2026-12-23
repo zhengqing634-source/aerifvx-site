@@ -62,7 +62,7 @@ export default function MerchantStorefront(){
   <section className="store-v2-catalog" id="merchant-products">
    <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'由商家独立上架与管理 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>
-   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setSelected(p.product_id);setMessage('')}}>
+   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setSelected(p.product_id);setMessage('');document.getElementById('merchant-checkout')?.scrollIntoView({behavior:'smooth',block:'center'})}}>
     <span className="merchant-public-leaf-field" aria-hidden="true">{Array.from({length:18},(_,j)=><i key={j} style={{left:`${(j*37)%95}%`,animationDelay:`-${(j*7)%13}s`,animationDuration:`${7+(j%7)}s`,'--leaf-hue':`${(j*47)%360}deg`,'--leaf-size':`${6+(j%4)*2}px`}} />)}</span>
     <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small>{p.purchase_enabled===false?<em>PREPARING</em>:<em>AVAILABLE</em>}</span>
     <span className="store-v2-card-symbol" aria-hidden="true">{(p.game||'A').slice(0,1)}</span>
@@ -77,7 +77,7 @@ export default function MerchantStorefront(){
    <div className="store-v2-checkout-main">
     <div className="store-v2-checkout-head"><div><span className="store-v2-kicker">02 / ORDER CONFIGURATION</span><h2>订单配置</h2><p>核对商品与联系信息后创建订单。</p></div><span className="store-v2-checkout-step">STEP 02 / 02</span></div>
     <div className="store-v2-checkout-main-content">
-     <div className="store-v2-selected-line"><span className="store-v2-selected-icon">◇</span><div><small>当前选择商品</small><strong>{product.game} · {product.product_name}</strong></div><b>¥{(product.price_cents/100).toFixed(2)}</b></div>
+     <div key={product.product_id} className="store-v2-selected-line arx-selection-detail"><span className="store-v2-selected-icon">◇</span><div><small>当前选择商品</small><strong>{product.game} · {product.product_name}</strong></div><b>¥{(product.price_cents/100).toFixed(2)}</b></div>
      <div className="store-v2-summary-grid"><div><small>商品类别</small><strong>{product.game||'数字商品'}</strong></div><div><small>授权 / 服务周期</small><strong>{product.duration||'以商品说明为准'}</strong></div><div><small>销售店铺</small><strong>{store?.store_name}</strong></div></div>
      <label className="store-v2-label" htmlFor="merchant-order-email">联系邮箱 <small>用于订单查询及交付通知</small></label>
      <input id="merchant-order-email" className="store-v2-input" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="请输入常用邮箱"/>
