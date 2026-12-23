@@ -1314,38 +1314,27 @@ body.light .store-v2 .store-v2-tools button:first-child{
 
 /* AeRifvX animated multicolor gradient background — developer storefront */
 .store-v2{
-  background:linear-gradient(118deg,
-    #f7fbff 0%,
-    #e7f4ff 16%,
-    #f4eaff 33%,
-    #e4fbf5 50%,
-    #fff0e8 67%,
-    #e9edff 83%,
-    #f7fbff 100%)!important;
-  background-size:360% 360%!important;
-  animation:arxStoreColorFlow 22s ease-in-out infinite!important;
+  background:
+    radial-gradient(ellipse at 12% 18%,rgba(86,190,255,.32),transparent 34%),
+    radial-gradient(ellipse at 84% 16%,rgba(185,117,255,.30),transparent 35%),
+    radial-gradient(ellipse at 78% 78%,rgba(76,220,190,.27),transparent 36%),
+    radial-gradient(ellipse at 18% 86%,rgba(255,165,125,.25),transparent 34%),
+    linear-gradient(125deg,#f2f8ff 0%,#f2eaff 26%,#e9fbf7 52%,#fff0e8 76%,#edf1ff 100%)!important;
+  background-size:180% 180%,180% 180%,180% 180%,180% 180%,360% 360%!important;
+  background-position:0% 0%,100% 0%,100% 100%,0% 100%,0% 48%!important;
+  animation:arxStoreColorFlow 18s ease-in-out infinite!important;
 }
 .store-v2 .store-v2-hero,
 .store-v2 .store-v2-checkout-aside,
-.store-v2 .store-v2-filter{
-  background:rgba(255,255,255,.70)!important;
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-}
+.store-v2 .store-v2-filter{background:rgba(255,255,255,.66)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .store-v2 .store-v2-card,
 .store-v2 .store-v2-checkout,
-.store-v2 .store-v2-order-card{
-  background:rgba(255,255,255,.88)!important;
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-}
+.store-v2 .store-v2-order-card{background:rgba(255,255,255,.84)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @keyframes arxStoreColorFlow{
-  0%{background-position:0% 48%}
-  25%{background-position:55% 0%}
-  50%{background-position:100% 55%}
-  75%{background-position:42% 100%}
-  100%{background-position:0% 48%}
+  0%{background-position:0% 0%,100% 0%,100% 100%,0% 100%,0% 48%}
+  25%{background-position:35% 20%,65% 15%,75% 80%,20% 75%,55% 0%}
+  50%{background-position:70% 35%,20% 40%,30% 55%,80% 45%,100% 55%}
+  75%{background-position:40% 80%,75% 70%,20% 25%,60% 20%,42% 100%}
+  100%{background-position:0% 0%,100% 0%,100% 100%,0% 100%,0% 48%}
 }
-@media(prefers-reduced-motion:reduce){
-  .store-v2{animation:none!important;background-position:50% 50%!important}
-}
+@media(prefers-reduced-motion:reduce){.store-v2{animation:none!important;background-position:50% 50%!important}}
