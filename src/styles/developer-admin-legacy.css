@@ -301,3 +301,78 @@ width:100%
   100%{transform:translate3d(310%,0,0) skewX(-18deg)}
 }
 /* This decorative effect must remain animated even when the OS requests reduced motion. */
+
+
+/* Review console light-mode parity: keep all review cards readable, not just inputs. */
+body.light .developer-admin-legacy{
+  color:#203b53;
+  --hairline:rgba(61,105,143,.2);
+  --text-muted:#657f94;
+  --text-secondary:#637d92;
+  --surface:#f4f8fb;
+}
+body.light .developer-admin-legacy .muted,
+body.light .developer-admin-legacy .store-note,
+body.light .developer-admin-legacy .store-label,
+body.light .developer-admin-legacy .store-legal p,
+body.light .developer-admin-legacy .activation-project-row small{
+  color:#637d92
+}
+body.light .developer-admin-legacy .store-account{
+  background:rgba(255,255,255,.72);
+  border-color:rgba(61,105,143,.22);
+  box-shadow:0 14px 34px rgba(44,83,116,.07)
+}
+body.light .developer-admin-legacy .store-account h3,
+body.light .developer-admin-legacy h1,
+body.light .developer-admin-legacy h2,
+body.light .developer-admin-legacy h3,
+body.light .developer-admin-legacy h4{color:#1e4563}
+body.light .developer-admin-legacy .store-input,
+body.light .developer-admin-legacy select.store-input,
+body.light .developer-admin-legacy textarea.store-input{
+  background:#fff;color:#203d56;border-color:rgba(61,105,143,.25)
+}
+body.light .developer-admin-legacy .store-input::placeholder{color:#8ba0b1}
+body.light .developer-admin-legacy .admin-review-result{
+  background:rgba(225,237,246,.85);color:#3f5d75;
+  border:1px solid rgba(61,105,143,.14)
+}
+body.light .developer-admin-legacy .admin-review-result.is-rejected{
+  background:rgba(255,232,235,.9);color:#a33f51
+}
+body.light .developer-admin-legacy .admin-review-result.is-approved{
+  background:rgba(226,247,237,.9);color:#287653
+}
+body.light .developer-admin-legacy .activation-project-form,
+body.light .developer-admin-legacy .activation-key-panel,
+body.light .developer-admin-legacy .developer-file-form,
+body.light .developer-admin-legacy .developer-file-row,
+body.light .developer-admin-legacy .merchant-file-row,
+body.light .developer-admin-legacy .merchant-file-detail,
+body.light .developer-admin-legacy .merchant-download-file,
+body.light .developer-admin-legacy .merchant-custom-product-form,
+body.light .developer-admin-legacy .merchant-file-product{
+  background:rgba(255,255,255,.78);
+  border-color:rgba(61,105,143,.2)
+}
+body.light .developer-admin-legacy .activation-key-panel code,
+body.light .developer-admin-legacy code{color:#245f86}
+body.light .developer-admin-legacy .admin-review-actions .btn--ghost{
+  color:#315b78;border-color:rgba(61,105,143,.28)
+}
+body.light .merchant-admin-review{color:#203b53}
+body.light .merchant-admin-review .muted,
+body.light .merchant-admin-review .store-note{color:#637d92}
+body.light .merchant-admin-review .store-account,
+body.light .merchant-admin-review .merchant-manage-block{
+  background:rgba(255,255,255,.72);border-color:rgba(61,105,143,.2);
+  color:#203b53
+}
+body.light .merchant-admin-review .store-account h3,
+body.light .merchant-admin-review h1,
+body.light .merchant-admin-review h2,
+body.light .merchant-admin-review h3{color:#1e4563}
+body.light .merchant-admin-review .store-input{
+  background:#fff;color:#203d56;border-color:rgba(61,105,143,.25)
+}
