@@ -684,7 +684,10 @@ export default function GameStoreAdmin() {
             </div>
           </details>
 
-                      <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'2rem'}}><h3 style={{margin:0}}>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
+                      <details className="admin-section-accordion">
+            <summary><strong>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</strong><span>全部入驻申请统一展开 · 默认收起，点击展开</span></summary>
+            <div className="admin-section-accordion-body">
+            <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'1rem'}}><h3 style={{margin:0}}>商家申请记录 · {merchants.length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
             <p className="store-note">商家注册后默认处于待审核状态。管理员通过后，商家工作台刷新即可显示最新审核结果；拒绝或暂停也会同步显示。</p>
             {merchants.length ? merchants.map(merchant => (
               <article key={merchant.id} style={{ borderTop: '1px solid var(--hairline)', padding: '1rem 0', display: 'grid', gap: '.45rem' }}>
@@ -707,6 +710,8 @@ export default function GameStoreAdmin() {
                 {merchant.banned_at && <small>封禁时间：{new Date(merchant.banned_at).toLocaleString()} · 原因：{merchant.ban_reason || '未填写'}</small>}
               </article>
             )) : <p className="muted">暂无商家入驻申请。</p>}
+            </div>
+          </details>
             <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
             <p className="store-note">商家维护费 ¥2.50 / 24小时。请先核实开发商微信 / 支付宝账单真实到账；通过后自动续期24小时并恢复服务。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
