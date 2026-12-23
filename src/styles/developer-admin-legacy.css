@@ -397,3 +397,71 @@ body.light .merchant-admin-review .store-input{
 body.light .developer-admin-legacy .admin-order-accordion,
 body.light .merchant-admin-review .admin-order-accordion{background:rgba(255,255,255,.72);border-color:rgba(61,105,143,.2)}
 @media(max-width:520px){.developer-admin-legacy .admin-order-accordion>summary,.merchant-admin-review .admin-order-accordion>summary{align-items:flex-start;flex-direction:column}.developer-admin-legacy .admin-order-accordion>summary span,.merchant-admin-review .admin-order-accordion>summary span{text-align:left}}
+
+
+/* 2026-12-23: whole order and issued-license sections collapse as one unit. */
+.developer-admin-legacy .admin-section-accordion,
+.merchant-admin-review .admin-section-accordion{
+  display:block;
+  margin:1.15rem 0;
+  padding:1rem 1.1rem;
+  border:1px solid var(--hairline);
+  border-radius:18px;
+  background:rgba(255,255,255,.035);
+}
+.developer-admin-legacy .admin-section-accordion>summary,
+.merchant-admin-review .admin-section-accordion>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  cursor:pointer;
+  list-style:none;
+  min-width:0;
+  font-size:1rem;
+}
+.developer-admin-legacy .admin-section-accordion>summary::-webkit-details-marker,
+.merchant-admin-review .admin-section-accordion>summary::-webkit-details-marker{display:none}
+.developer-admin-legacy .admin-section-accordion>summary:after,
+.merchant-admin-review .admin-section-accordion>summary:after{
+  content:'＋';
+  flex:0 0 auto;
+  font-size:1.25rem;
+  color:var(--text-muted);
+}
+.developer-admin-legacy .admin-section-accordion[open]>summary:after,
+.merchant-admin-review .admin-section-accordion[open]>summary:after{content:'－'}
+.developer-admin-legacy .admin-section-accordion>summary span,
+.merchant-admin-review .admin-section-accordion>summary span{
+  color:var(--text-muted);
+  font-size:.78rem;
+  text-align:right;
+}
+.admin-section-accordion-body{padding-top:.55rem}
+.admin-section-accordion-body>h3:first-child{margin-top:.65rem!important}
+.admin-order-row-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.admin-order-row-heading span{
+  color:var(--text-muted);
+  font-size:.78rem;
+  text-align:right;
+}
+body.light .developer-admin-legacy .admin-section-accordion,
+body.light .merchant-admin-review .admin-section-accordion{
+  background:rgba(255,255,255,.78);
+  border-color:rgba(61,105,143,.22);
+}
+@media(max-width:520px){
+  .developer-admin-legacy .admin-section-accordion>summary,
+  .merchant-admin-review .admin-section-accordion>summary,
+  .admin-order-row-heading{align-items:flex-start;flex-direction:column}
+  .developer-admin-legacy .admin-section-accordion>summary span,
+  .merchant-admin-review .admin-section-accordion>summary span,
+  .admin-order-row-heading span{text-align:left}
+}
