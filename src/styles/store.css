@@ -2227,3 +2227,52 @@ body.light .merchant-portal-page .merchant-manage-block::before{opacity:.48}
   .merchant-portal-page .merchant-dashboard::before,
   .merchant-portal-page .merchant-manage-block::before{animation:none!important}
 }
+
+
+/* Focused correction: the single large registration/login panel at the top
+   is the target; give its background a clearly visible, continuous flowing effect. */
+.merchant-portal-page .store-account.merchant-auth-card{
+  position:relative!important;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(48,190,232,.17),transparent 48%),
+    radial-gradient(ellipse at 92% 88%,rgba(157,119,235,.17),transparent 52%),
+    linear-gradient(145deg,rgba(18,32,49,.96),rgba(9,18,30,.97))!important;
+}
+.merchant-portal-page .store-account.merchant-auth-card::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-62% -48%;
+  opacity:.9;
+  background:
+    linear-gradient(118deg,transparent 0 20%,rgba(49,190,231,.02) 25%,rgba(59,192,232,.24) 28%,rgba(118,153,238,.20) 31%,rgba(184,133,235,.18) 34%,rgba(245,166,213,.13) 37%,transparent 43% 100%),
+    linear-gradient(68deg,transparent 0 38%,rgba(74,178,231,.02) 42%,rgba(84,181,232,.18) 45%,rgba(154,137,235,.2) 48%,rgba(226,153,215,.14) 51%,transparent 57% 100%),
+    radial-gradient(ellipse 34% 27% at 18% 34%,rgba(47,194,232,.24),transparent 76%),
+    radial-gradient(ellipse 36% 28% at 80% 68%,rgba(151,119,237,.24),transparent 76%);
+  background-size:180% 180%,190% 190%,100% 100%,100% 100%;
+  background-position:100% 50%,0 50%,0 0,100% 100%;
+  animation:arxMerchantMainCardFlow 10s cubic-bezier(.42,0,.28,1) infinite alternate;
+  will-change:transform,background-position;
+}
+.merchant-portal-page .store-account.merchant-auth-card>*{
+  position:relative;
+  z-index:1;
+}
+body.light .merchant-portal-page .store-account.merchant-auth-card{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(58,185,221,.15),transparent 48%),
+    radial-gradient(ellipse at 92% 88%,rgba(167,133,222,.14),transparent 52%),
+    linear-gradient(145deg,rgba(255,255,255,.97),rgba(235,244,251,.97))!important;
+}
+body.light .merchant-portal-page .store-account.merchant-auth-card::before{opacity:.62}
+@keyframes arxMerchantMainCardFlow{
+  0%{transform:translate3d(-9%,3%,0) rotate(-7deg) scale(.98);background-position:100% 50%,0 50%,0 0,100% 100%}
+  50%{transform:translate3d(0,-2%,0) rotate(-1deg) scale(1.02);background-position:45% 50%,65% 50%,40% 35%,60% 65%}
+  100%{transform:translate3d(9%,2%,0) rotate(6deg) scale(1.04);background-position:0 50%,100% 50%,100% 100%,0 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .merchant-portal-page .store-account.merchant-auth-card::before{animation:none!important}
+}
