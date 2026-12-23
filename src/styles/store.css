@@ -1213,3 +1213,31 @@ body.light .store-v2-ribbon-layer{mix-blend-mode:multiply;filter:saturate(.9)}
 body.light .store-v2:after{opacity:.34;mix-blend-mode:multiply}
 @media(max-width:760px){.store-v2-ribbon-layer{inset:0}.store-v2-ribbon-layer-a{opacity:.22}.store-v2-ribbon-layer-b{opacity:.19}.store-v2-ribbon-layer-c{opacity:.17}.store-v2-ribbon-layer-d{opacity:.2}.store-v2-ribbon-layer-e{opacity:.16}.store-v2-ribbon-layer-f{opacity:.15}.store-v2:after{opacity:.34}}
 @media(prefers-reduced-motion:reduce){.store-v2-ribbon-layer,.store-v2:after{animation:none!important;transform:none!important;will-change:auto}}
+
+
+/* Ribbon visibility recovery: keep all six original animated SVG layers visible
+   between the storefront background and interactive content. */
+.store-v2:before{z-index:0}
+.store-v2:after{z-index:0;opacity:.42}
+.store-v2-background-effects{position:absolute;z-index:1;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;mix-blend-mode:screen}
+.store-v2 > :not(.store-v2-background-effects){position:relative;z-index:2}
+.store-v2-ribbon-layer{z-index:auto;inset:0;opacity:1!important;mix-blend-mode:screen;filter:saturate(1.18) drop-shadow(0 0 7px rgba(142,210,255,.18))}
+.store-v2-ribbon-layer-a{opacity:.48!important}
+.store-v2-ribbon-layer-b{opacity:.43!important}
+.store-v2-ribbon-layer-c{opacity:.40!important}
+.store-v2-ribbon-layer-d{opacity:.45!important}
+.store-v2-ribbon-layer-e{opacity:.37!important}
+.store-v2-ribbon-layer-f{opacity:.35!important}
+body.light .store-v2-background-effects{mix-blend-mode:multiply}
+body.light .store-v2-ribbon-layer{filter:saturate(1.28) drop-shadow(0 0 5px rgba(80,130,170,.16))}
+@media(max-width:760px){
+  .store-v2-ribbon-layer-a{opacity:.36!important}
+  .store-v2-ribbon-layer-b{opacity:.32!important}
+  .store-v2-ribbon-layer-c{opacity:.30!important}
+  .store-v2-ribbon-layer-d{opacity:.34!important}
+  .store-v2-ribbon-layer-e{opacity:.28!important}
+  .store-v2-ribbon-layer-f{opacity:.26!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-v2-background-effects,.store-v2-ribbon-layer{animation:none!important;transform:none!important;will-change:auto}
+}
