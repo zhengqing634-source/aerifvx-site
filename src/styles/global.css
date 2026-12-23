@@ -2227,3 +2227,20 @@ a:not(.brand):not(.btn):focus-visible{outline:2px solid var(--ice-400);outline-o
 @media(max-width:900px){.home-hero-reactor{right:-7vw;width:clamp(260px,60vw,420px);opacity:.38}.hero-content{max-width:760px}}
 @media(max-width:640px){.home-hero-reactor{right:-28vw;top:48%;width:82vw;opacity:.27}.home-reactor-mark{font-size:2.7rem}.home-reactor-access{font-size:.5rem}.home-reactor-status{font-size:.42rem}.hero-content{z-index:2}}
 @media(prefers-reduced-motion:reduce){.home-hero-reactor:before,.home-hero-reactor:after,.home-reactor-orbit,.home-reactor-core,.home-reactor-star,.home-reactor-status i{animation:none!important}}
+
+
+/* Shared responsive grid rhythm across desktop, tablet and phone.
+   Breakpoints change density only; typography, colors, surfaces and motion stay shared. */
+@media (max-width: 900px) {
+  .biz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .biz-grid { grid-template-columns: minmax(0, 1fr); }
+  .stat-row { grid-template-columns: minmax(0, 1fr); }
+  .hero-content { width: calc(100% - 2rem); gap: clamp(1.15rem, 4vw, 1.8rem); }
+  .hero .display-xl { font-size: clamp(2.55rem, 11vw, 3.6rem); }
+  .hero .lede { max-width: 34ch; font-size: .98rem; }
+  .hero-actions { gap: .7rem; }
+  .hero-actions .btn { padding: .82em 1.25em; font-size: .78rem; }
+}
