@@ -1,10 +1,10 @@
-import React,{useEffect,useState} from 'react'
+import React,{useLayoutEffect,useState} from 'react'
 
 const STORAGE_KEY='aerifvx_store_theme'
 
 export default function StoreThemeToggle(){
  const [theme,setTheme]=useState(()=>{try{return localStorage.getItem(STORAGE_KEY)==='light'?'light':'dark'}catch{return 'dark'}})
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const previous=document.body.classList.contains('light')
   document.body.classList.toggle('light',theme==='light')
   try{localStorage.setItem(STORAGE_KEY,theme)}catch{}
