@@ -465,3 +465,102 @@ body.light .merchant-admin-review .admin-section-accordion{
   .merchant-admin-review .admin-section-accordion>summary span,
   .admin-order-row-heading span{text-align:left}
 }
+
+
+/* 2026-12-23: aurora-gradient review console — animated iridescent light,
+   scoped to review panels/cards; no scanline or content-blocking overlay. */
+@keyframes aerifvxReviewAuroraBorder{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+@keyframes aerifvxReviewLightSweep{
+  0%{transform:translate3d(-150%,0,0) rotate(0deg);opacity:0}
+  12%{opacity:.72}
+  72%{opacity:.48}
+  100%{transform:translate3d(420%,0,0) rotate(0deg);opacity:0}
+}
+.developer-admin-legacy .admin-section-accordion,
+.merchant-admin-review .admin-section-accordion{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid transparent;
+  background:
+    linear-gradient(rgba(14,20,34,.94),rgba(14,20,34,.94)) padding-box,
+    linear-gradient(115deg,#54e6d1,#7c83ff,#e77bdc,#ffc979,#54e6d1) border-box;
+  background-size:100% 100%,300% 300%;
+  animation:aerifvxReviewAuroraBorder 10s ease-in-out infinite;
+  box-shadow:0 12px 34px rgba(69,116,190,.10),0 0 22px rgba(128,112,255,.08);
+  transition:box-shadow .35s ease,transform .35s ease;
+}
+.developer-admin-legacy .admin-section-accordion::after,
+.merchant-admin-review .admin-section-accordion::after,
+.developer-admin-legacy .admin-order-accordion::after,
+.merchant-admin-review .admin-order-accordion::after{
+  content:'';
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  top:0;
+  bottom:0;
+  left:0;
+  width:24%;
+  opacity:0;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.16) 42%,rgba(116,239,226,.24) 50%,rgba(255,255,255,.12) 58%,transparent);
+  filter:blur(7px);
+  transform:translate3d(-150%,0,0);
+  animation:aerifvxReviewLightSweep 7.5s ease-in-out infinite;
+}
+.developer-admin-legacy .admin-section-accordion>summary,
+.merchant-admin-review .admin-section-accordion>summary,
+.developer-admin-legacy .admin-section-accordion .admin-section-accordion-body,
+.merchant-admin-review .admin-section-accordion .admin-section-accordion-body,
+.developer-admin-legacy .admin-order-accordion>*,
+.merchant-admin-review .admin-order-accordion>*{
+  position:relative;
+  z-index:1;
+}
+.developer-admin-legacy .admin-section-accordion:hover,
+.merchant-admin-review .admin-section-accordion:hover{
+  box-shadow:0 16px 42px rgba(69,116,190,.16),0 0 30px rgba(190,116,255,.14);
+}
+.developer-admin-legacy .admin-order-accordion,
+.merchant-admin-review .admin-order-accordion{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid transparent;
+  background:
+    linear-gradient(rgba(255,255,255,.045),rgba(255,255,255,.025)) padding-box,
+    linear-gradient(120deg,rgba(84,230,209,.75),rgba(124,131,255,.72),rgba(231,123,220,.72),rgba(255,201,121,.68),rgba(84,230,209,.75)) border-box;
+  background-size:100% 100%,280% 280%;
+  animation:aerifvxReviewAuroraBorder 13s ease-in-out infinite;
+  box-shadow:0 7px 24px rgba(69,116,190,.07);
+  transition:transform .3s ease,box-shadow .3s ease;
+}
+.developer-admin-legacy .admin-order-accordion:hover,
+.merchant-admin-review .admin-order-accordion:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 30px rgba(69,116,190,.14),0 0 18px rgba(190,116,255,.10);
+}
+body.light .developer-admin-legacy .admin-section-accordion,
+body.light .merchant-admin-review .admin-section-accordion{
+  background:
+    linear-gradient(rgba(255,255,255,.96),rgba(248,251,255,.96)) padding-box,
+    linear-gradient(115deg,#20bda9,#7774ed,#d66bc2,#e9ad50,#20bda9) border-box;
+  background-size:100% 100%,300% 300%;
+  box-shadow:0 12px 32px rgba(66,112,153,.09),0 0 20px rgba(124,116,237,.08);
+}
+body.light .developer-admin-legacy .admin-order-accordion,
+body.light .merchant-admin-review .admin-order-accordion{
+  background:
+    linear-gradient(rgba(255,255,255,.92),rgba(249,252,255,.92)) padding-box,
+    linear-gradient(120deg,rgba(32,189,169,.8),rgba(119,116,237,.78),rgba(214,107,194,.76),rgba(233,173,80,.72),rgba(32,189,169,.8)) border-box;
+  background-size:100% 100%,280% 280%;
+  box-shadow:0 7px 22px rgba(66,112,153,.07);
+}
+@media(max-width:520px){
+  .developer-admin-legacy .admin-section-accordion,
+  .merchant-admin-review .admin-section-accordion{padding:.85rem}
+}
