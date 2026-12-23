@@ -1287,3 +1287,26 @@ body.light .store-v2 .store-v2-tools button:first-child{
 /* Developer storefront background reset: pure white, no decorative effects. */
 .store-v2{background:#fff!important;background-image:none!important;}
 .store-v2::before,.store-v2::after{background-image:none!important;}
+
+
+/* Final developer storefront reset: remove decorative card effects and restore pure white surfaces. */
+.store-v2,
+.store-v2 .store-v2-hero,
+.store-v2 .store-v2-card,
+.store-v2 .store-v2-checkout,
+.store-v2 .store-v2-order-card,
+.store-v2 .store-v2-checkout-aside,
+.store-v2 .store-v2-filter{
+  background:#fff!important;
+  background-image:none!important;
+}
+.store-v2{color:#172437!important;}
+.store-v2 .store-v2-card,
+.store-v2 .store-v2-checkout,
+.store-v2 .store-v2-order-card{border-color:#e6eaf0!important;box-shadow:0 8px 24px rgba(20,35,52,.045)!important;}
+.store-v2 .store-v2-card:before,
+.store-v2 .store-v2-checkout:before,
+.store-v2 .store-v2-leaf-field,
+.store-v2 .store-v2-idle-leaves,
+.store-v2 .store-v2-card-effects{display:none!important;content:none!important;animation:none!important;}
+.store-v2::before,.store-v2::after{background:none!important;animation:none!important;}
