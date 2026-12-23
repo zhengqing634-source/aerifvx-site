@@ -59,7 +59,7 @@ assert.ok(storeCss.includes('storePriceAmbientGlow 5.8s ease-in-out infinite!imp
 assert.ok(storeCss.includes('.merchant-public-product:before,\n.merchant-public-checkout:before') && storeCss.includes('content:none!important;'), 'legacy scan-line must be removed from merchant storefront and checkout cards')
 
 assert.ok(adminPage.includes("action: 'list_order_history'") && adminPage.includes("action: 'archive_order'") && adminPage.includes("action: 'merchant_archive_order'"), 'developer and merchant order history archive actions missing')
-assert.ok(adminPage.includes('className="admin-order-accordion"') && adminPage.includes('归档历史记录'), 'order review and history accordion UI missing')
+assert.ok(adminPage.includes('className="admin-order-accordion"') && adminPage.includes('删除历史记录'), 'order review and history accordion UI missing')
 assert.ok(adminFunction.includes('body.action === "list_order_history"') && adminFunction.includes('body.action === "archive_order"') && adminFunction.includes('archived_at'), 'developer order archive API missing')
 assert.ok(merchantPortalFunction.includes('action === "merchant_archive_order"') && merchantPortalFunction.includes('eq("merchant_id", merchant.id)'), 'merchant archive must be scoped to the signed-in merchant')
 assert.ok(adminFunction.includes('archived_at') && merchantPortal.includes('archived_at'), 'order archive metadata must be enforced by both server functions')
