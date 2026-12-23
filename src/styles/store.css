@@ -1126,3 +1126,24 @@ body.light .merchant-public-checkout{background:radial-gradient(ellipse at 90% 0
 @media(prefers-reduced-motion:reduce){.merchant-public-art-glow,.merchant-public-art-core{animation:none!important}}
 
 .merchant-public-primary-link{border:0;font:inherit;cursor:pointer}
+
+
+/* Merchant buyer storefront now shares the developer store's visual system. */
+.merchant-store-v2{min-height:100vh}
+.merchant-store-v2 .merchant-store-hero{margin-bottom:28px}
+.merchant-store-v2 .store-v2-hero h1{overflow-wrap:anywhere}
+.merchant-store-v2 .store-v2-card{min-height:258px}
+.merchant-store-v2 .store-v2-card-symbol{display:grid;place-items:center;font-size:25px;font-weight:800}
+.merchant-store-v2 .store-v2-card.is-unavailable{opacity:.78}
+.merchant-store-v2 .store-v2-empty,.merchant-store-v2 .store-v2-error,.merchant-store-v2 .store-v2-loading{padding:clamp(28px,6vw,64px);border:1px solid var(--sv-line);border-radius:20px;background:var(--sv-panel);color:var(--sv-text);text-align:center}
+.merchant-store-v2 .store-v2-empty>span,.merchant-store-v2 .store-v2-error>span{color:var(--sv-muted);font-size:9px;letter-spacing:.18em}
+.merchant-store-v2 .store-v2-empty h3,.merchant-store-v2 .store-v2-error h1{margin:12px 0;font-size:clamp(22px,4vw,32px)}
+.merchant-store-v2 .store-v2-empty p,.merchant-store-v2 .store-v2-error p{color:var(--sv-muted);font-size:12px;line-height:1.8}
+.merchant-store-v2 .merchant-order-payment{display:flex;align-items:center;gap:22px;padding:20px 0;border-bottom:1px solid var(--sv-line)}
+.merchant-store-v2 .merchant-payment-qr{width:min(220px,42vw);aspect-ratio:1;object-fit:contain;background:#fff;padding:9px;border-radius:13px}
+.merchant-store-v2 .merchant-order-payment .store-note{max-width:360px}
+.merchant-store-v2 .store-v2-review{margin-top:18px}
+.merchant-store-v2 .store-v2-files>button{width:max-content}
+.merchant-store-v2 .store-v2-files>a{align-items:center}
+.merchant-store-v2 .store-v2-actionbar a{cursor:pointer}
+@media(max-width:620px){.merchant-store-v2 .store-v2-card{min-height:225px}.merchant-store-v2 .merchant-order-payment{align-items:flex-start;flex-direction:column}.merchant-store-v2 .merchant-payment-qr{width:min(220px,70vw);align-self:center}}
