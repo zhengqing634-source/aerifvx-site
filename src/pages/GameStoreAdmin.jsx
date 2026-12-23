@@ -398,7 +398,7 @@ export default function GameStoreAdmin() {
 
   async function archiveOrder(order, merchantMode = false) {
     if (!isArchivableOrder(order)) { setNotice('该订单仍处于审核或交付流程，暂不能归档。'); return }
-    if (!window.confirm('将订单 ' + order.id + ' 从历史列表归档？不会删除付款审核和授权关联数据。')) return
+    if (!window.confirm('将订单 ' + order.id + ' 从历史记录列表删除？系统会安全归档原记录，不会删除付款审核和授权关联数据。')) return
     setBusy(true); setNotice('')
     try {
       if (merchantMode) {
@@ -408,7 +408,7 @@ export default function GameStoreAdmin() {
         await callAdmin({ action: 'archive_order', order_id: order.id })
         await loadOrders()
       }
-      setNotice('历史订单已归档，原始业务关联数据保留。')
+      setNotice('历史记录已从当前列表删除并安全归档，原始业务关联数据保留。')
     } catch (error) { setNotice(error.message || '归档失败。') }
     finally { setBusy(false) }
   }
@@ -490,7 +490,7 @@ export default function GameStoreAdmin() {
               <small>支付方式：{order.payment_method==='alipay'?'支付宝':'微信支付'}</small>
               <small>状态：{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':'等待付款'}</small>
               <small>创建：{new Date(order.created_at).toLocaleString()}</small>
-              {isArchivableOrder(order) && <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,true)}>归档历史记录</button>}
+              {isArchivableOrder(order) && <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,true)}>删除历史记录</button>}
             </div>
           </details>) : <p className="muted">暂无本店订单。</p>}
           {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
@@ -571,7 +571,7 @@ export default function GameStoreAdmin() {
                 <small>支付方式：{order.payment_method==='alipay'?'支付宝':'微信支付'} · 交易号：{order.payment_reference||'未提交'}</small>
                 <small>创建：{new Date(order.created_at).toLocaleString()}</small><small>付款：{order.paid_at?new Date(order.paid_at).toLocaleString():'未付款'}</small>
                 <small>交付状态：{order.delivery_status||'—'} · {order.delivery_note||''}</small>
-                <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,false)}>归档历史记录</button>
+                <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,false)}>删除历史记录</button>
               </div>
             </details>) : <p className="muted">暂无历史订单。</p>}
 
