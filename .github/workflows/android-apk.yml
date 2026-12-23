@@ -7,7 +7,7 @@ on:
     paths:
       - 'src/**'
       - 'public/**'
-      - 'assets/aerifvx-app-icon.png'
+      - 'assets/aerifvx-app-icon.svg'
       - 'scripts/generate-android-icons.mjs'
       - 'package.json'
       - 'package-lock.json'
