@@ -204,13 +204,45 @@ Deno.serve(async (req: Request) => {
     if (body.action === "list_pending") {
       const { data, error } = await supabase
         .from("store_orders")
-        .select("id, product_id, selected_game, amount_cents, customer_email, created_at, payment_status, payment_method, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, merchant_id, merchant_store_name, merchant_store_slug")
+        .select("id, product_id, selected_game, amount_cents, customer_email, created_at, payment_status, payment_method, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, merchant_id, merchant_store_name, merchant_store_slug, delivery_status")
         .eq("payment_status", "pending")
+        .is("archived_at", null)
         .order("created_at", { ascending: true })
         .limit(200);
       if (error) throw error;
-      const orders = data || [];
-      return json({ orders });
+      return json({ orders: data || [] });
+    }
+
+    if (body.action === "list_order_history") {
+      const { data, error } = await supabase
+        .from("store_orders")
+        .select("id, product_id, selected_game, amount_cents, customer_email, created_at, paid_at, payment_status, payment_method, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, merchant_id, merchant_store_name, merchant_store_slug, delivery_status, delivery_note")
+        .is("archived_at", null)
+        .or("payment_status.eq.cancelled,payment_review_status.in.(approved,rejected)")
+        .not("delivery_status", "in", '("awaiting_integration","awaiting_review","failed")')
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return json({ orders: data || [] });
+    }
+
+    if (body.action === "archive_order") {
+      const orderId = String(body.order_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId)) return json({ error: "订单编号无效" }, 400);
+      const { data: current, error: currentError } = await supabase.from("store_orders")
+        .select("id,payment_status,payment_review_status,delivery_status,archived_at").eq("id", orderId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current || current.archived_at) return json({ error: "订单不存在或已归档。" }, 404);
+      const terminal = current.payment_status === "cancelled" || current.payment_review_status === "rejected" ||
+        (current.payment_review_status === "approved" && !["awaiting_integration","awaiting_review","failed"].includes(current.delivery_status));
+      if (!terminal) return json({ error: "仅可归档已取消、已拒绝或已完成交付的历史订单；待审核及待交付订单不能归档。" }, 409);
+      const { data, error } = await supabase.from("store_orders")
+        .update({ archived_at: new Date().toISOString(), archived_by: user.id })
+        .eq("id", orderId).is("archived_at", null)
+        .select("id,archived_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "订单状态已变化，请刷新后重试。" }, 409);
+      return json({ success: true, order: data });
     }
 
     if (body.action === "list_delivery_pending") {
