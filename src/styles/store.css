@@ -1291,38 +1291,47 @@ body.light .store-v2 .store-v2-tools button:first-child{
 
 
 
-/* Shared reference-video ribbon atmosphere for developer and merchant buyer stores.
-   Animate only compositor-friendly transforms; no canvas, filters, JS timers or layout writes. */
+/* Reference-video ribbon backdrop shared by developer and merchant public storefronts.
+   Broad curved translucent bands; transform-only motion keeps the animation compositor-friendly. */
 .store-v2{isolation:isolate}
 .store-v2::after{
-  content:"";position:absolute;z-index:0;pointer-events:none;
-  inset:-32% -28%;width:156%;height:164%;
-  opacity:.54;transform:translate3d(-2%,0,0) rotate(-8deg);
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  inset:-22% -34%;
+  width:168%;
+  height:148%;
+  opacity:.94;
+  transform:translate3d(-3%,0,0) rotate(-7deg);
   background:
-    radial-gradient(ellipse 62% 9% at 24% 22%,rgba(53,197,235,.19),transparent 72%),
-    radial-gradient(ellipse 58% 8% at 68% 36%,rgba(145,112,239,.19),transparent 73%),
-    radial-gradient(ellipse 64% 9% at 34% 58%,rgba(91,191,230,.15),transparent 74%),
-    radial-gradient(ellipse 55% 8% at 78% 76%,rgba(231,143,195,.14),transparent 73%),
-    linear-gradient(116deg,transparent 17%,rgba(64,192,229,.07) 24%,rgba(123,133,236,.12) 29%,rgba(242,164,204,.07) 34%,transparent 42%),
-    linear-gradient(116deg,transparent 49%,rgba(65,187,226,.06) 56%,rgba(142,122,231,.10) 62%,rgba(242,166,205,.06) 68%,transparent 75%);
-  background-size:100% 100%;
-  animation:arxStoreRibbonDrift 54s ease-in-out infinite alternate;
-  will-change:transform;contain:paint;
+    radial-gradient(ellipse 82% 19% at 18% 18%,transparent 39%,rgba(48,190,226,.08) 43%,rgba(70,187,229,.34) 47%,rgba(124,147,239,.27) 52%,rgba(169,132,235,.12) 57%,transparent 63%),
+    radial-gradient(ellipse 86% 17% at 77% 31%,transparent 37%,rgba(75,185,226,.10) 42%,rgba(79,173,231,.31) 47%,rgba(144,126,235,.30) 53%,rgba(221,151,205,.16) 58%,transparent 64%),
+    radial-gradient(ellipse 90% 18% at 30% 57%,transparent 38%,rgba(61,190,224,.08) 43%,rgba(76,177,229,.29) 48%,rgba(143,124,235,.25) 53%,rgba(226,151,204,.14) 59%,transparent 65%),
+    radial-gradient(ellipse 88% 18% at 82% 79%,transparent 37%,rgba(87,180,224,.08) 42%,rgba(119,145,234,.27) 48%,rgba(184,129,222,.24) 53%,rgba(239,160,199,.16) 59%,transparent 65%),
+    linear-gradient(166deg,transparent 13%,rgba(63,185,225,.04) 17%,rgba(74,185,230,.24) 19%,rgba(129,145,238,.22) 21%,rgba(188,140,225,.10) 23%,transparent 27%),
+    linear-gradient(166deg,transparent 43%,rgba(68,181,224,.03) 47%,rgba(91,174,230,.20) 49%,rgba(151,130,231,.21) 52%,rgba(225,157,205,.10) 55%,transparent 59%),
+    linear-gradient(166deg,transparent 72%,rgba(74,182,225,.03) 76%,rgba(121,157,232,.19) 78%,rgba(180,133,225,.20) 81%,rgba(235,160,203,.10) 84%,transparent 88%);
+  background-repeat:no-repeat;
+  will-change:transform;
+  contain:paint;
+  animation:arxStoreRibbonDrift 46s ease-in-out infinite alternate;
 }
-.store-v2>.store-v2-topbar,.store-v2>section,.store-v2>header,.store-v2>footer,.store-v2>.store-v2-toast,.store-v2>.store-v2-loading,.store-v2>.store-v2-error{
-  position:relative;z-index:1;
+.store-v2>.store-v2-topbar,.store-v2>nav,.store-v2>section,.store-v2>header,.store-v2>footer,.store-v2>.store-v2-toast,.store-v2>.store-v2-loading,.store-v2>.store-v2-error{
+  position:relative;
+  z-index:1;
 }
 .store-v2 .store-v2-ribbon-canvas{z-index:0;pointer-events:none}
 @keyframes arxStoreRibbonDrift{
-  0%{transform:translate3d(-2%,0,0) rotate(-8deg) scale(1)}
-  50%{transform:translate3d(1.5%,-1.2%,0) rotate(-6.8deg) scale(1.015)}
-  100%{transform:translate3d(4%,1%,0) rotate(-8.5deg) scale(1.025)}
+  0%{transform:translate3d(-3%,0,0) rotate(-7deg) scale(1)}
+  50%{transform:translate3d(0,-1.4%,0) rotate(-5.8deg) scale(1.018)}
+  100%{transform:translate3d(3%,1.2%,0) rotate(-7.8deg) scale(1.035)}
 }
-body.light .store-v2::after{opacity:.34}
+body.light .store-v2::after{opacity:.68}
 @media(prefers-reduced-motion:reduce){
-  .store-v2::after{animation:none!important;transform:translate3d(0,0,0) rotate(-8deg)}
+  .store-v2::after{animation:none!important;transform:translate3d(0,0,0) rotate(-7deg)}
 }
 @media(max-width:700px){
-  .store-v2::after{inset:-18% -48%;width:196%;height:136%;opacity:.38;animation-duration:64s}
-  body.light .store-v2::after{opacity:.25}
+  .store-v2::after{inset:-15% -48%;width:196%;height:136%;opacity:.76;animation-duration:56s}
+  body.light .store-v2::after{opacity:.55}
 }
