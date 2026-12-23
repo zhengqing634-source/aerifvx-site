@@ -14,6 +14,7 @@ export default function GameStoreAdmin() {
   const [merchantSession, setMerchantSession] = useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
   const [merchantProfile, setMerchantProfile] = useState(null)
   const [merchantOrders, setMerchantOrders] = useState([])
+  const [merchantLicenses, setMerchantLicenses] = useState([])
   const [maintenance, setMaintenance] = useState(null)
   const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
   const [maintenanceReference, setMaintenanceReference] = useState('')
@@ -81,8 +82,9 @@ export default function GameStoreAdmin() {
     setMerchantSession(syncedSession)
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
     setMaintenance(maintenanceData.maintenance)
-    const orderData = await callMerchant({ action: 'merchant_orders' }, activeSession)
+    const [orderData, licenseData] = await Promise.all([callMerchant({ action: 'merchant_orders' }, activeSession), callMerchant({ action: 'merchant_licenses' }, activeSession)])
     setMerchantOrders(orderData.orders || [])
+    setMerchantLicenses(licenseData.licenses || [])
   }
 
   async function submitMaintenancePayment() {
@@ -342,6 +344,34 @@ export default function GameStoreAdmin() {
     } catch (error) { setNotice(error.message || '商家审核失败。'); }
     finally { setBusy(false); }
   }
+  async function merchantRevokeLicense(license) {
+    const reason = window.prompt('请填写封禁该卡密的原因（至少3个字符）。', '违反店铺授权使用规则')
+    if (reason === null) return
+    if (reason.trim().length < 3) { setNotice('封禁原因至少需要3个字符。'); return }
+    setBusy(true); setNotice('')
+    try {
+      await callMerchant({ action: 'merchant_revoke_license', license_id: license.id, reason: reason.trim() })
+      setMerchantLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'revoked', revocation_reason: reason.trim(), revoked_at: new Date().toISOString() } : item))
+      setNotice('该卡密已封禁，中央授权验证将拒绝后续使用。')
+    } catch (error) { setNotice(error.message || '卡密封禁失败。') }
+    finally { setBusy(false) }
+  }
+
+  async function setMerchantBan(merchant, banned) {
+    const reason = banned ? window.prompt('请填写封禁店铺的原因（至少3个字符）。', '违反 AeRifvX 商家平台规则') : ''
+    if (banned && reason === null) return
+    if (banned && reason.trim().length < 3) { setNotice('封禁原因至少需要3个字符。'); return }
+    if (!banned && !window.confirm('确定解除「' + merchant.store_name + '」的店铺封禁？将按原维护费有效期判断是否恢复接单。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'set_merchant_ban', merchant_id: merchant.id, banned, reason: reason || '' })
+      const latest = await callAdmin({ action: 'list_merchants' }, session)
+      setMerchants(sortMerchantRows(latest.merchants || []))
+      setNotice(banned ? '店铺已封禁：公开店铺和新订单入口已关闭。' : '店铺封禁已解除；服务器是否恢复由维护费有效期决定。')
+    } catch (error) { setNotice(error.message || '店铺封禁状态更新失败。') }
+    finally { setBusy(false) }
+  }
+
   async function confirmPaid(order) {
     const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id)
     const expiryDate = expiryDates[order.id] || ''
@@ -414,18 +444,16 @@ export default function GameStoreAdmin() {
   }
 
   async function revokeLicense(license) {
-    if (!window.confirm(`确定吊销 ${license.license_key} 吗？吊销后该授权将无法继续使用。`)) return
-    setBusy(true)
-    setNotice('')
+    const reason = window.prompt('请填写封禁该卡密的原因（至少3个字符）。', '违反 AeRifvX 授权使用规则')
+    if (reason === null) return
+    if (reason.trim().length < 3) { setNotice('封禁原因至少需要3个字符。'); return }
+    setBusy(true); setNotice('')
     try {
-      await callAdmin({ action: 'revoke_license', license_id: license.id })
-      setLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'revoked' } : item))
-      setNotice('授权已吊销。')
-    } catch (error) {
-      setNotice(error.message || '吊销失败。')
-    } finally {
-      setBusy(false)
-    }
+      await callAdmin({ action: 'revoke_license', license_id: license.id, reason: reason.trim() })
+      setLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'revoked', revocation_reason: reason.trim(), revoked_at: new Date().toISOString() } : item))
+      setNotice('卡密已封禁，中央授权验证将拒绝后续使用。')
+    } catch (error) { setNotice(error.message || '卡密封禁失败。') }
+    finally { setBusy(false) }
   }
 
   function logout() {
@@ -493,6 +521,15 @@ export default function GameStoreAdmin() {
               {isArchivableOrder(order) && <button className="btn btn--ghost admin-archive-button" disabled={busy} onClick={()=>archiveOrder(order,true)}>删除历史记录</button>}
             </div>
           </details>) : <p className="muted">暂无本店订单。</p>}
+          <h3 style={{marginTop:'2rem'}}>本店卡密管理</h3>
+          <p className="store-note">仅显示本店订单签发的 AeRifvX 中央授权卡密。封禁后，中央授权验证会立即拒绝该卡密。</p>
+          {merchantLicenses.length ? merchantLicenses.map(license => <article key={license.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.4rem'}}>
+            <strong>{license.game} · {license.status==='active'?'正常使用':license.status==='revoked'?'已封禁':'已过期'}</strong>
+            <small>客户：{license.customer_email}</small><code style={{overflowWrap:'anywhere'}}>{license.license_key || '密钥暂不可读取'}</code>
+            <small>有效期至：{new Date(license.expires_at).toLocaleString()}</small>
+            {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
+            {license.status==='active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}
+          </article>) : <p className="muted">暂无本店中央授权卡密。</p>}
           {!active && <p className="store-note">服务器维护欠费期间暂停接单；你仍可查看历史订单并管理可归档记录。</p>}
         </div>
         {notice && <p className="store-message" role="status">{notice}</p>}
@@ -592,7 +629,11 @@ export default function GameStoreAdmin() {
                   <button className="btn btn--primary" disabled={busy || merchant.status === 'approved'} onClick={() => reviewMerchant(merchant, 'approved')}>审核通过 / 开通</button>
                   <button className="btn btn--ghost admin-reject-button" disabled={busy || merchant.status === 'rejected'} onClick={() => reviewMerchant(merchant, 'rejected')}>拒绝入驻</button>
                   <button className="btn btn--ghost" disabled={busy || merchant.status === 'suspended'} onClick={() => reviewMerchant(merchant, 'suspended')}>暂停店铺</button>
+                  {merchant.banned_at
+                    ? <button className="btn btn--primary" disabled={busy} onClick={() => setMerchantBan(merchant, false)}>解除封禁</button>
+                    : <button className="btn btn--ghost admin-reject-button" disabled={busy || merchant.status !== 'approved'} onClick={() => setMerchantBan(merchant, true)}>封禁店铺账号</button>}
                 </div>
+                {merchant.banned_at && <small>封禁时间：{new Date(merchant.banned_at).toLocaleString()} · 原因：{merchant.ban_reason || '未填写'}</small>}
               </article>
             )) : <p className="muted">暂无商家入驻申请。</p>}
             <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
@@ -687,7 +728,8 @@ export default function GameStoreAdmin() {
                 <small>客户：{license.customer_email}</small>
                 <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
                 <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
-                {license.status === 'active' && <button className="btn btn--ghost" disabled={busy} onClick={() => revokeLicense(license)}>吊销授权</button>}
+                {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
+                {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
               </article>
             )) : <p className="muted">暂无授权记录。</p>}
           </div>
