@@ -1147,3 +1147,44 @@ body.light .merchant-public-checkout{background:radial-gradient(ellipse at 90% 0
 .merchant-store-v2 .store-v2-files>a{align-items:center}
 .merchant-store-v2 .store-v2-actionbar a{cursor:pointer}
 @media(max-width:620px){.merchant-store-v2 .store-v2-card{min-height:225px}.merchant-store-v2 .merchant-order-payment{align-items:flex-start;flex-direction:column}.merchant-store-v2 .merchant-payment-qr{width:min(220px,70vw);align-self:center}}
+
+
+/* Merchant portal order area: one collapsed section, no per-order accordions. */
+.merchant-order-section{
+  display:block;
+  border:1px solid var(--hairline);
+  border-radius:18px;
+  padding:1rem 1.15rem;
+  background:rgba(255,255,255,.035);
+}
+.merchant-order-section>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  cursor:pointer;
+  list-style:none;
+}
+.merchant-order-section>summary::-webkit-details-marker{display:none}
+.merchant-order-section>summary:after{
+  content:'＋';
+  margin-left:auto;
+  color:var(--text-muted);
+  font-size:1.25rem;
+}
+.merchant-order-section[open]>summary:after{content:'－'}
+.merchant-order-section>summary>span:last-of-type{
+  color:var(--text-muted);
+  font-size:.78rem;
+}
+.merchant-order-section-body{padding-top:1rem}
+.merchant-order-section-body>.auth-actions{margin-bottom:1rem}
+body.light .merchant-order-section{
+  background:rgba(255,255,255,.78);
+  border-color:rgba(61,105,143,.22);
+}
+@media(max-width:560px){
+  .merchant-order-section>summary{align-items:flex-start;flex-direction:column}
+  .merchant-order-section>summary:after{align-self:flex-end;margin-top:-1.5rem}
+  .merchant-order-section-body>.auth-actions{align-items:flex-start!important;flex-direction:column}
+}
