@@ -229,6 +229,18 @@ export default function GameStore() {
       <span className="arx-ribbon-band arx-ribbon-band--j" />
       <span className="arx-ribbon-band arx-ribbon-band--k" />
       <span className="arx-ribbon-band arx-ribbon-band--l" />
+      <span className="arx-ribbon-band arx-ribbon-band--a arx-ribbon-extra arx-ribbon-extra--a" />
+      <span className="arx-ribbon-band arx-ribbon-band--b arx-ribbon-extra arx-ribbon-extra--b" />
+      <span className="arx-ribbon-band arx-ribbon-band--c arx-ribbon-extra arx-ribbon-extra--c" />
+      <span className="arx-ribbon-band arx-ribbon-band--d arx-ribbon-extra arx-ribbon-extra--d" />
+      <span className="arx-ribbon-band arx-ribbon-band--e arx-ribbon-extra arx-ribbon-extra--e" />
+      <span className="arx-ribbon-band arx-ribbon-band--f arx-ribbon-extra arx-ribbon-extra--f" />
+      <span className="arx-ribbon-band arx-ribbon-band--g arx-ribbon-extra arx-ribbon-extra--g" />
+      <span className="arx-ribbon-band arx-ribbon-band--h arx-ribbon-extra arx-ribbon-extra--h" />
+      <span className="arx-ribbon-band arx-ribbon-band--i arx-ribbon-extra arx-ribbon-extra--i" />
+      <span className="arx-ribbon-band arx-ribbon-band--j arx-ribbon-extra arx-ribbon-extra--j" />
+      <span className="arx-ribbon-band arx-ribbon-band--k arx-ribbon-extra arx-ribbon-extra--k" />
+      <span className="arx-ribbon-band arx-ribbon-band--l arx-ribbon-extra arx-ribbon-extra--l" />
     </div>
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
