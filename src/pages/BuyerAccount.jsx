@@ -13,7 +13,7 @@ export default function BuyerAccount(){
   let d;
   if(mode==='register'&&method==='email'&&!awaitingOtp){d=await request('register_email',{email:identity,password});setAwaitingOtp(true);setNotice(d.message||'验证码已发送，请查收邮箱。')}
   else if(mode==='register'&&method==='email'&&awaitingOtp){d=await request('verify_email',{email:identity,otp});continueAfterLogin(d)}
-  else if(mode==='register'&&method==='username'){d=await request('register_username',{username:identity,password});continueAfterLogin(d)}
+  else if(mode==='register'&&method==='username'){d=await request('register_username',{username:identity,password});setMode('login');setMethod('username');setNotice(d.message||'账号已创建，请重新验证后登录。')}
   else {d=await request('login',{identity,password});continueAfterLogin(d)}
  }catch(e){setNotice(e.message||'操作失败，请重试')}finally{setBusy(false);setCaptcha('');setCaptchaAttempt(v=>v+1)}}
  return <main className="store-v2 store-ambient-page buyer-account-page"><div className="store-v2-topbar"><a className="store-v2-brand" href="#/game-store"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>BUYER ACCOUNT / SECURE ACCESS</small></span></a><StoreThemeToggle/></div><div className="buyer-account-wrap"><header className="buyer-account-heading"><span className="store-v2-kicker">AERIFVX / BUYER IDENTITY</span><h1>用户账号中心</h1><p>购买商品前，请先注册并完成安全验证。账号验证通过后自动审核开通。</p></header><section className="buyer-account-card">
