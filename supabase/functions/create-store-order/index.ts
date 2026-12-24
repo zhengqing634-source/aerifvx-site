@@ -15,14 +15,13 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
-const PRODUCTS: Record<string, { amount: number; game: string }> = {
-
 function isAllowedOrigin(req: Request) {
   const origin = req.headers.get("Origin");
   // Non-browser clients may omit Origin; identity and action authorization remain mandatory.
   return !origin || origin === "https://zhengqing634-source.github.io";
 }
 
+const PRODUCTS: Record<string, { amount: number; game: string }> = {
   // Legacy product IDs remain valid for orders created before this catalog update.
   day: { amount: 500, game: "原神" },
   week: { amount: 2500, game: "三角洲" },
