@@ -327,6 +327,7 @@ Deno.serve(async (req: Request) => {
       if (pe) throw pe;
       if (pending) return json({ error: "已有维护费申请正在审核，请勿重复提交。" }, 409);
       const { data, error } = await supabase.from("store_maintenance_payments").insert({ merchant_id: merchant.id, user_id: user.id, amount_cents: 250, payment_method: method, payment_reference: reference }).select("id,amount_cents,payment_method,payment_reference,status,created_at").single();
+      if (error?.code === "23505") return json({ error: "该支付订单号已被其他付款记录使用，请核对后提交。" }, 409);
       if (error) throw error;
       return json({ payment: data, message: "维护费申请已提交，等待开发商核验到账。" }, 201);
     }
