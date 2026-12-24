@@ -1,0 +1,6 @@
+/* Full-screen diagonal theme reveal: constant-speed expansion from top-left to bottom-right. */
+.arx-theme-wipe{position:fixed;z-index:2147483000;inset:0;width:100vw;height:100dvh;pointer-events:none;transform:scale(0);transform-origin:0 0;will-change:transform;animation:arxThemeDiagonalWipe 760ms linear forwards}
+.arx-theme-wipe--light{background:#f2f5f9}
+.arx-theme-wipe--dark{background:#07090d}
+@keyframes arxThemeDiagonalWipe{0%{transform:scale(0)}100%{transform:scale(1.45)}}
+@media(prefers-reduced-motion:reduce){.arx-theme-wipe{animation-duration:180ms}}
