@@ -22,7 +22,6 @@ Deno.serve(async(req)=>{
    if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
   }
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
-  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const deviceId=String(b.device_id||"");
   if(deviceId.length<16||deviceId.length>200)return json({error:"设备标识无效，请刷新页面重试。"},400);
   const deviceHash=await hash(deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
