@@ -210,7 +210,7 @@ export default function Home() {
             </div>
             <div className="stat-cell">
               <span className="stat-value">
-                <CountUp to={2025} duration={1500} />
+                <CountUp to={2025} duration={1500} separator="" />
               </span>
               <span className="stat-label">品牌创立年份</span>
             </div>
