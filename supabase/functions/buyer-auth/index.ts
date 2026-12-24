@@ -42,7 +42,7 @@ Deno.serve(async(req)=>{
   if(action==="register_email"){
    const email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<8)return json({error:"请输入有效邮箱，密码至少8位。"},400);
-   const {data,error}=await auth.auth.signUp({email,password,options:{captchaToken:captcha,data:{account_type:"buyer",login_mode:"email_otp"}}});
+   const {data,error}=await auth.auth.signUp({email,password,options:{data:{account_type:"buyer",login_mode:"email_otp"}}});
    if(error)throw error;
    if(!data.user?.id)return json({error:"注册请求未完成，请重试。"},400);
    if(data.user.identities&&data.user.identities.length===0)return json({error:"该邮箱已注册，请直接登录或使用找回密码功能。"},409);
@@ -84,7 +84,7 @@ Deno.serve(async(req)=>{
     if(error||!row||row.login_mode!=="username_password")return json({error:"账号或密码错误。"},401);
     email=identity+"@buyer.aerifvx.invalid";
    }
-   const {data,error}=await auth.auth.signInWithPassword({email,password,options:{captchaToken:captcha}});
+   const {data,error}=await auth.auth.signInWithPassword({email,password,options:{}});
    if(error)return json({error:"账号或密码错误。",code:"INVALID_CREDENTIALS"},401);
    const result=await finishLogin(data);
    return json({ok:true,...result});
