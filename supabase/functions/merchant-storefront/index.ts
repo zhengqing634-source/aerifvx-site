@@ -1,10 +1,65 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:cors});
 const DEV_QR={wechat:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png",alipay:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg"};
 const randomToken=(bytes=32)=>{const a=new Uint8Array(bytes);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")};
 async function sha256(v:string){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("")}
+async function readJsonBody(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (declaredLength > 16384) throw Object.assign(new Error("请求内容过大"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("请求内容为空"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16384) {
+        await reader.cancel();
+        throw Object.assign(new Error("请求内容过大"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid JSON object");
+    return parsed;
+  } catch {
+    throw Object.assign(new Error("请求 JSON 格式无效"), { status: 400 });
+  }
+}
+
+async function enforceStoreRateLimit(supabase: any, req: Request, serviceKey: string, scope: string) {
+  const forwardedChain = (req.headers.get("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+  if (!clientIp || clientIp.length > 128) {
+    return json({ error: "暂时无法验证请求来源，请稍后重试" }, 503);
+  }
+  const ipFingerprint = await sha256("store-api-ip:" + clientIp + ":" + serviceKey);
+  const keyFingerprint = await sha256("store-api-key:" + scope + ":" + clientIp + ":" + serviceKey);
+  const { data, error } = await supabase.rpc("consume_activation_rate_limit", {
+    p_ip_fingerprint: ipFingerprint,
+    p_key_fingerprint: keyFingerprint
+  });
+  if (error) throw error;
+  if (data?.allowed) return null;
+  const retryAfter = Number(data?.retry_after_seconds || 60);
+  return new Response(JSON.stringify({ error: "请求过于频繁，请稍后重试", code: "RATE_LIMITED", retry_after_seconds: retryAfter }), {
+    status: 429,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": String(retryAfter) }
+  });
+}
+
 function qrUrl(url:string,path:string|null){return path?url+"/storage/v1/object/public/merchant-payment-qrs/"+path:null}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
@@ -13,7 +68,12 @@ Deno.serve(async(req:Request)=>{
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!key)return json({error:"服务器配置不完整"},500);
   const db=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
-  const b=await req.json(),action=String(b.action||"");
+  if(!(req.headers.get("content-type")||"").toLowerCase().includes("application/json"))return json({error:"仅支持 application/json 请求"},415);
+  const b=await readJsonBody(req),action=String(b.action||"");
+  if(action==="create_order"||action==="submit_payment_reference"){
+   const limited=await enforceStoreRateLimit(db,req,key,action==="create_order"?"merchant-storefront:create":"merchant-storefront:payment-reference");
+   if(limited)return limited;
+  }
   if(action==="create_order"){
    const slug=String(b.slug||"").toLowerCase(),productId=String(b.product_id||""),email=String(b.email||"").trim().toLowerCase(),method=String(b.payment_method||"");
    if(!/^[a-z0-9][a-z0-9-]{2,63}$/.test(slug))return json({error:"店铺地址无效"},400);
@@ -111,5 +171,5 @@ Deno.serve(async(req:Request)=>{
    return json({order:o,license,payment_qr:custom||DEV_QR[o.payment_method],payment_qr_source:custom?"merchant":"developer",files});
   }
   return json({error:"不支持的操作"},400);
- }catch(e){console.error("merchant-storefront error",e);return json({error:"商家平台服务暂时不可用，请稍后重试"},500)}
+ }catch(e){const status=Number((e as any)?.status||500);if(status===400||status===413)return json({error:(e as Error).message},status);console.error("merchant-storefront error",e);return json({error:"商家平台服务暂时不可用，请稍后重试"},500)}
 });
