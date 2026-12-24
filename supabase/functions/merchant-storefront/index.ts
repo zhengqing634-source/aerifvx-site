@@ -92,7 +92,7 @@ Deno.serve(async(req:Request)=>{
    if(!accessToken)return json({error:"购买前必须先登录用户账号并完成人机验证。",code:"BUYER_AUTH_REQUIRED"},401);
    const {data:authData,error:authError}=await db.auth.getUser(accessToken);
    if(authError||!authData.user)return json({error:"用户登录状态已失效，请重新登录。",code:"BUYER_AUTH_REQUIRED"},401);
-   const {data:buyer,error:buyerError}=await db.schema("private").from("store_buyer_accounts").select("status").eq("user_id",authData.user.id).maybeSingle();
+   const {data:buyer,error:buyerError}=await db.rpc("get_store_buyer_account",{p_user_id:authData.user.id});
    if(buyerError||!buyer||buyer.status!=="approved")return json({error:"用户账号尚未完成自动审核，请先完成注册和邮箱验证。",code:"BUYER_ACCOUNT_NOT_APPROVED"},403);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return json({error:"请填写有效联系邮箱"},400);
    if(!["wechat","alipay"].includes(method))return json({error:"付款方式无效"},400);
