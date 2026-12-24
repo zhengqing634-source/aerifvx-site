@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
+const ALLOWED_ORIGIN="https://zhengqing634-source.github.io";
+const cors={"Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
+const isAllowedOrigin=(req:Request)=>{const origin=req.headers.get("origin");return !origin||origin===ALLOWED_ORIGIN;};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:cors});
 const DEV_QR={wechat:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png",alipay:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg"};
 const randomToken=(bytes=32)=>{const a=new Uint8Array(bytes);crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")};
@@ -62,6 +64,7 @@ async function enforceStoreRateLimit(supabase: any, req: Request, serviceKey: st
 
 function qrUrl(url:string,path:string|null){return path?url+"/storage/v1/object/public/merchant-payment-qrs/"+path:null}
 Deno.serve(async(req:Request)=>{
+ if(!isAllowedOrigin(req))return json({error:"请求来源不被允许"},403);
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"仅支持 POST 请求"},405);
  try{
