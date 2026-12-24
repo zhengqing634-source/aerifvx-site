@@ -52,7 +52,7 @@ export default function MerchantAdminLogin(){
    <input id="merchant-admin-identity" className="store-input" value={identity} onChange={e=>setIdentity(e.target.value)} autoComplete="username" placeholder="邮箱地址或商家账号"/>
    <label className="store-label" htmlFor="merchant-admin-password">登录密码</label>
    <input id="merchant-admin-password" className="store-input" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" onKeyDown={e=>{if(e.key==='Enter'&&!busy)login()}} placeholder="输入注册店铺时设置的密码"/>
-   <TurnstileCaptcha key={captchaAttempt} siteKey="0x4AAAAAAG_m5c6VyGK-VzWb" onToken={setCaptchaToken}/>
+   <TurnstileCaptcha key={captchaAttempt} onToken={setCaptchaToken}/>
    <button className="btn btn--primary" style={{width:'100%',marginTop:18}} disabled={busy||!identity.trim()||!password||!captchaToken} onClick={login}>{busy?<LoadingIndicator label="正在登录并验证账号" variant="inline"/>:'登录商家管理中心 →'}</button>
    {notice&&<p className="store-message" role="status">{notice}</p>}{failedAttempts>0&&lockedUntil===0&&<p className="store-note">密码错误 {failedAttempts}/5 次，还可尝试 {Math.max(0,5-failedAttempts)} 次。</p>}{lockedUntil>Date.now()&&<p className="store-note">账号已锁定，请等待10分钟后再试。</p>}
    <p className="store-note">登录后仅能查看和管理当前账号所属店铺。商家审核状态、商品、收款码及订单信息以服务器数据为准。</p>
