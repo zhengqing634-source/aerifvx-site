@@ -66,10 +66,8 @@ Deno.serve(async(req)=>{
    if(error)throw error;
    const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"username_password",p_email:"",p_username:username,p_status:"approved",p_review_note:"人机验证通过，系统自动审核通过。"});
    if(insertError){await admin.auth.admin.deleteUser(data.user.id);throw insertError;}
-   const {data:loginData,error:loginError}=await auth.auth.signInWithPassword({email,password});
-   if(loginError)throw loginError;
-   const result=await finishLogin(loginData);
-   return json({ok:true,...result});
+   await bind(data.user.id);
+   return json({ok:true,registered:true,message:"账号已自动审核通过，请使用刚创建的账号登录。"});
   }
   if(action==="login"){
    const identity=String(b.identity||"").trim().toLowerCase(),password=String(b.password||"");
