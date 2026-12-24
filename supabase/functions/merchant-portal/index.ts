@@ -60,6 +60,25 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function verifyTurnstile(req: Request, token: string) {
+  const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  if (!secret) throw new Error("服务器人机验证尚未配置，请联系管理员。");
+  if (!token || token.length > 2048) return false;
+  const form = new FormData();
+  form.set("secret", secret);
+  form.set("response", token);
+  const forwarded = req.headers.get("cf-connecting-ip");
+  if (forwarded && forwarded.length <= 128) form.set("remoteip", forwarded);
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: form,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("人机验证服务暂时不可用，请稍后重试。");
+  const result = await response.json();
+  return result?.success === true;
+}
+
 async function enforceMerchantRateLimit(supabase: any, req: Request, serviceKey: string, action: string) {
   const forwardedChain = (req.headers.get("x-forwarded-for") || "")
     .split(",").map(value => value.trim()).filter(Boolean);
@@ -359,6 +378,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "register_username") {
+      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const password = String(body.password || "");
       const storeName = String(body.store_name || "").trim();
