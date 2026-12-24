@@ -437,7 +437,7 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "request_username_password_reset") {
-      const captchaValid = await verifyTurnstile(req, String(body.captcha_proof || ""));
+      const captchaValid = await consumeCaptchaProof(supabase, String(body.captcha_proof || ""));
       if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const deviceId = String(body.device_id || "");
@@ -466,7 +466,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "complete_username_password_reset") {
-      const captchaValid = await verifyTurnstile(req, String(body.captcha_proof || ""));
+      const captchaValid = await consumeCaptchaProof(supabase, String(body.captcha_proof || ""));
       if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const code = String(body.code || "").trim().toUpperCase();
