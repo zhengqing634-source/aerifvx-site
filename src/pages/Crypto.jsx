@@ -80,7 +80,7 @@ export default function Crypto() {
             </div>
             <div className="stat-cell">
               <span className="stat-value">
-                <CountUp to={cryptoProjects.length} duration={1200} />
+                <CountUp to={cryptoProjects.filter((p) => p.status === '已发布').length} duration={1200} />
               </span>
               <span className="stat-label">已发布生态项目</span>
             </div>
@@ -160,7 +160,7 @@ export default function Crypto() {
                       </div>
                       <div>
                         <h3 style={{ marginBottom: '0.35rem' }}>{p.name}</h3>
-                        <span className={`status-badge ${p.status === '计划发布' ? 'upcoming' : 'live'}`}>
+                        <span className={`status-badge ${p.status === '已发布' ? 'live' : 'upcoming'}`}>
                           <i className="pulse-dot" aria-hidden="true" />{p.status}
                         </span>
                       </div>
@@ -168,7 +168,7 @@ export default function Crypto() {
                     <p>{p.intro.slice(0, 78)}…</p>
                     <div style={{ display: 'grid', gap: '0.55rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
-                        <span className="muted">{p.status === '计划发布' ? '计划发布日期' : '发布日期'}</span>
+                        <span className="muted">{p.status === '已发布' ? '发布日期' : '发布日期状态'}</span>
                         <span className="tnum">{p.releaseDate}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
