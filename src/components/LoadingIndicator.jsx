@@ -7,7 +7,7 @@ export default function LoadingIndicator({ label = '正在加载', variant = 'ri
     <span className={'arx-loading arx-loading--' + variant} role="status" aria-live="polite">
       {variant !== 'fluent-bar' && <span className="arx-loading-ring" aria-hidden="true" />}
       <span className="arx-loading-label">{label}</span>
-      {variant === 'bar' && <span className="arx-loading-track" aria-hidden="true"><i /></span>}
+      {(variant === 'bar' || variant === 'fluent-bar') && <span className="arx-loading-track" aria-hidden="true"><i /></span>}
     </span>
   )
 }
