@@ -6,6 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
+  "Content-Type": "application/json",
   "Vary": "Origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -53,6 +54,61 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+async function readJsonBody(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (declaredLength > 16384) throw Object.assign(new Error("请求内容过大"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("请求内容为空"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16384) {
+        await reader.cancel();
+        throw Object.assign(new Error("请求内容过大"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid JSON object");
+    return parsed;
+  } catch {
+    throw Object.assign(new Error("请求 JSON 格式无效"), { status: 400 });
+  }
+}
+
+async function enforceStoreRateLimit(supabase: any, req: Request, serviceKey: string, scope: string) {
+  const forwardedChain = (req.headers.get("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+  if (!clientIp || clientIp.length > 128) {
+    return json({ error: "暂时无法验证请求来源，请稍后重试" }, 503);
+  }
+  const ipFingerprint = await sha256("store-api-ip:" + clientIp + ":" + serviceKey);
+  const keyFingerprint = await sha256("store-api-key:" + scope + ":" + clientIp + ":" + serviceKey);
+  const { data, error } = await supabase.rpc("consume_activation_rate_limit", {
+    p_ip_fingerprint: ipFingerprint,
+    p_key_fingerprint: keyFingerprint
+  });
+  if (error) throw error;
+  if (data?.allowed) return null;
+  const retryAfter = Number(data?.retry_after_seconds || 60);
+  return new Response(JSON.stringify({ error: "请求过于频繁，请稍后重试", code: "RATE_LIMITED", retry_after_seconds: retryAfter }), {
+    status: 429,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": String(retryAfter) }
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -66,7 +122,15 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const body = await req.json();
+    if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+      return json({ error: "仅支持 application/json 请求" }, 415);
+    }
+    const body = await readJsonBody(req);
+    const action = String(body.action || "");
+    if (action === "submit_payment_reference" || !action) {
+      const rateLimited = await enforceStoreRateLimit(supabase, req, serviceKey, action === "submit_payment_reference" ? "store-order:payment-reference" : "store-order:create");
+      if (rateLimited) return rateLimited;
+    }
 
     if (body.action === "cancel_order") {
       const orderId = String(body.order_id || "");
@@ -219,6 +283,8 @@ Deno.serve(async (req: Request) => {
       order,
     }, 201);
   } catch (error) {
+    const status = Number((error as any)?.status || 500);
+    if (status === 400 || status === 413) return json({ error: (error as Error).message }, status);
     console.error("create-store-order error", error);
     return json({ error: "订单服务暂时不可用，请稍后重试" }, 500);
   }
