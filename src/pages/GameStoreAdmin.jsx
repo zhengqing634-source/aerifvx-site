@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
+import LoadingIndicator from '../components/LoadingIndicator'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -133,17 +134,28 @@ export default function GameStoreAdmin() {
   }
 
   async function releaseSecurityBlock(block) {
-    if (!window.confirm('确定解除该匿名来源指纹的临时封锁？如果该来源继续触发限流，系统可能再次自动封锁。')) return
+    if (!window.confirm('确定解除该匿名来源的封锁 / 黑名单？如果该来源继续触发异常阈值，系统仍可能再次自动封锁。')) return
     setBusy(true); setNotice('')
     try {
       await callAdmin({ action: 'release_security_ip_block', fingerprint_hash: block.fingerprint_hash })
       await loadSecurityOverview()
-      setNotice('已解除该来源的临时封锁；后续异常请求仍会受到自动限流。')
+      setNotice('已解除该来源封锁 / 黑名单；后续异常请求仍会受到自动限流。')
     } catch (error) {
       setNotice(error.message || '解除封锁失败。')
     } finally {
       setBusy(false)
     }
+  }
+
+  async function blacklistSecurityBlock(block) {
+    if (!window.confirm('确定将该匿名来源加入永久 IP 黑名单？该来源后续访问所有已接入防护的接口都会被拒绝，只有管理员手动解除后才能恢复。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'blacklist_security_ip', fingerprint_hash: block.fingerprint_hash })
+      await loadSecurityOverview()
+      setNotice('该来源已加入永久黑名单；如出现误判，可在黑名单列表手动解除。')
+    } catch (error) { setNotice(error.message || '加入黑名单失败。') }
+    finally { setBusy(false) }
   }
 
   async function setSecurityEmergencyMode(enabled) {
@@ -695,32 +707,34 @@ export default function GameStoreAdmin() {
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? '处理中…' : '登录'}</button>
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
               <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
+            {busy && <LoadingIndicator label="正在验证身份并获取管理数据…" variant="bar" />}
             <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
           </div>
         ) : (
           <div className="store-account">
             <div className="auth-actions">
-              <button className="btn btn--ghost" disabled={busy} onClick={() => loadOrders()}>刷新订单</button>
+              <button className="btn btn--ghost" disabled={busy} onClick={() => loadOrders()}>{busy ? <LoadingIndicator label="刷新中" variant="inline" /> : '刷新订单'}</button>
               <button className="btn btn--primary store-go-download" type="button" onClick={() => document.getElementById('developer-project-downloads')?.scrollIntoView({behavior:'smooth',block:'start'})}>前往下载 ↓</button>
               <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
             </div>
 
+            {busy && <LoadingIndicator label="正在获取订单、商家及授权数据…" variant="bar" />}
             <details className="admin-section-accordion" open>
-              <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常请求 · 自动封锁 · 管理员操作</span></summary>
+              <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常检测 · 自动封禁 · IP 黑名单 · 管理员操作</span></summary>
               <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
                   <div>
                     <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : '读取中'}</strong>
                     <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{securityOverview?.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
-                    <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
+                    <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 永久黑名单：{securityOverview?.blacklisted_count ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
                   </div>
                   <div className="auth-actions" style={{gap:'.5rem',flexWrap:'wrap'}}>
                     <button className="btn btn--ghost" type="button" disabled={busy || securityLoading || !securityOverview} onClick={() => setSecurityEmergencyMode(!securityOverview?.emergency_mode)}>{securityOverview?.emergency_mode ? '关闭紧急保护' : '开启紧急保护'}</button>
-                    <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
+                    <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? <LoadingIndicator label="刷新中" variant="inline" /> : '刷新安全数据'}</button>
                   </div>
                 </div>
                 {securityOverview?.emergency_mode && securityOverview?.alert_level === 'normal' && (
@@ -765,13 +779,14 @@ export default function GameStoreAdmin() {
                 {securityOverview?.blocks?.length ? securityOverview.blocks.map(block => (
                   <article key={block.fingerprint_hash} className="admin-order-accordion">
                     <div className="admin-order-row-heading">
-                      <strong>临时封锁 · {block.strike_count} 次触发</strong>
-                      <span>解除时间 {new Date(block.blocked_until).toLocaleString()}</span>
+                      <strong>{block.is_permanent ? '永久 IP 黑名单' : '自动临时封锁'} · {block.strike_count} 次触发</strong>
+                      <span>{block.is_permanent ? '永久拦截 · 需管理员手动解除' : '解除时间 ' + new Date(block.blocked_until).toLocaleString()}</span>
                     </div>
                     <div className="admin-order-expanded">
                       <small>匿名指纹：{block.fingerprint_hash.slice(0,12)}…{block.fingerprint_hash.slice(-8)}</small>
-                      <small>原因：{block.reason_code === 'rate_limit_exceeded' ? '请求频率超过安全阈值' : block.reason_code}</small>
-                      <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => releaseSecurityBlock(block)}>解除此来源封锁</button>
+                      <small>原因：{block.reason_code === 'automatic_blacklist' ? '连续多次触发攻击频率阈值，系统自动拉黑' : block.reason_code === 'manual_blacklist' ? '管理员手动加入黑名单' : '请求频率超过安全阈值'}</small>
+                      {!block.is_permanent && <button className="btn btn--ghost admin-reject-button" type="button" disabled={busy} onClick={() => blacklistSecurityBlock(block)}>加入永久黑名单</button>}
+                      <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => releaseSecurityBlock(block)}>{block.is_permanent ? '解除黑名单' : '解除此来源封锁'}</button>
                     </div>
                   </article>
                 )) : <p className="muted">当前没有有效封锁记录。</p>}
@@ -804,17 +819,18 @@ export default function GameStoreAdmin() {
                     <div className="admin-order-expanded">
                       <small>匿名指纹：{event.fingerprint_hash.slice(0,12)}…{event.fingerprint_hash.slice(-8)}</small>
                       <small>触发次数：{event.strike_count} · 当前窗口请求数：{event.request_count}</small>
-                      <small>封锁期限：{new Date(event.blocked_until).toLocaleString()}</small>
+                      <small>{event.details?.automatic_blacklist ? '系统已自动加入永久黑名单' : '封锁期限：' + new Date(event.blocked_until).toLocaleString()}</small>
                       <small>处理状态：{event.review_status === 'resolved' ? '已解决' : event.review_status === 'acknowledged' ? '已确认' : '待处理'}{event.review_updated_at ? ' · 更新于 ' + new Date(event.review_updated_at).toLocaleString() : ''}</small>
                       {event.review_note && <small>处理备注：{event.review_note}</small>}
                       <div className="auth-actions" style={{gap:'.4rem',flexWrap:'wrap',marginTop:'.35rem'}}>
                         <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('threat',event.id,'acknowledged')}>确认处理</button>
                         <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('threat',event.id,'resolved')}>标记已解决</button>
+                        <button className="btn btn--ghost admin-reject-button" type="button" disabled={busy || securityOverview?.blocks?.some(block => block.fingerprint_hash === event.fingerprint_hash && block.is_permanent)} onClick={() => blacklistSecurityBlock({fingerprint_hash:event.fingerprint_hash})}>加入永久黑名单</button>
                       </div>
                     </div>
                   </article>
                 )) : <p className="muted">暂无异常封锁事件。正常访问不会显示为攻击事件。</p>}
-                <p className="store-note">紧急模式默认关闭。开启后每分钟来源阈值为 40、单接口/凭证阈值为 6；关闭立即恢复 60 和 10。此模式仍不替代网络边缘层 DDoS 防护。</p>
+                <p className="store-note">同一匿名来源在不同分钟窗口连续 3 次超过 IP 请求阈值后，系统会自动加入永久黑名单；管理员也可手动拉黑或解除。黑名单以不可逆向还原的来源指纹执行，不展示原始 IP；共享网络、运营商 NAT 或代理出口可能造成误判，请管理员复核后再手动拉黑。紧急模式仍不替代网络边缘层 DDoS 防护。</p>
                 <p className="store-note">注意：这里记录的是触发自动封锁的事件，不代表每条记录都已人工确认属于恶意攻击。管理员解除封锁后，自动限流仍然生效。</p>
               </div>
             </details>
