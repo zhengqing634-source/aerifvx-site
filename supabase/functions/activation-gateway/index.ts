@@ -56,7 +56,7 @@ async function readJsonBody(req: Request) {
   }
 }
 
-async function enforceRateLimit(supabase: any, req: Request, serviceKey: string, keyMaterial: string) {
+async function enforceRateLimit(supabase: any, req: Request, serviceKey: string, keyMaterial: string, endpointCategory: 'activation_license' | 'activation_project') {
   // Prefer the Cloudflare-provided client IP. If unavailable, use the final
   // proxy-appended address in x-forwarded-for rather than the caller's first entry.
   const forwardedChain = (req.headers.get("x-forwarded-for") || "")
@@ -76,6 +76,13 @@ async function enforceRateLimit(supabase: any, req: Request, serviceKey: string,
   });
   if (error) throw error;
   if (data?.allowed) return null;
+  if (Number(data?.key_count || 0) > 10) {
+    const { error: eventError } = await supabase.rpc("record_store_endpoint_rate_limit_event", {
+      p_fingerprint_hash: keyFingerprint, p_endpoint_category: endpointCategory,
+      p_request_count: Number(data.key_count), p_threshold: 10
+    });
+    if (eventError) console.error("endpoint rate-limit event logging failed");
+  }
   return new Response(JSON.stringify({
     valid: false,
     code: "RATE_LIMITED",
@@ -121,7 +128,7 @@ Deno.serve(async (req: Request) => {
       const productId = String(body.product_id || "").trim();
       if (!productId || productId.length > 100) return json({ valid: false, code: "PRODUCT_REQUIRED", message: "缺少有效商品编号" }, 400);
 
-      const rateLimited = await enforceRateLimit(supabase, req, serviceKey, licenseKey + ":" + productId);
+      const rateLimited = await enforceRateLimit(supabase, req, serviceKey, licenseKey + ":" + productId, "activation_license");
       if (rateLimited) return rateLimited;
 
       const { data: matchedLicenses, error: licenseError } = await supabase.rpc("lookup_store_license", {
@@ -142,7 +149,7 @@ Deno.serve(async (req: Request) => {
     const projectKey = String(req.headers.get("x-project-key") || "");
     if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(projectCode)) return json({ error: "项目编号无效" }, 400);
     if (projectKey.length < 24 || projectKey.length > 256) return json({ error: "缺少有效项目访问凭证" }, 401);
-    const rateLimited = await enforceRateLimit(supabase, req, serviceKey, projectCode + ":" + projectKey);
+    const rateLimited = await enforceRateLimit(supabase, req, serviceKey, projectCode + ":" + projectKey, "activation_project");
     if (rateLimited) return rateLimited;
     const projectKeyHash = await sha256(projectKey);
     const { data: project, error: projectError } = await supabase
