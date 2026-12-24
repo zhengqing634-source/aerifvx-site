@@ -10,6 +10,7 @@ import { company, services, cryptoProjects, announcements, otherProducts, web4 }
 const searchItems = [
   { title: '企业介绍', category: '企业信息', description: company.intro, to: '/about', keywords: '公司 品牌 成立 愿景 业务' },
   { title: '联系我们', category: '企业信息', description: '商务合作、技术服务咨询与项目合作联系方式。', to: '/contact', keywords: '邮箱 合作 联系 商务' },
+  { title: '隐私与安全中心', category: '企业信息', description: '了解网站数据处理、商城订单、商家账户、第三方服务与安全注意事项。', to: '/privacy', keywords: '隐私 安全 数据 个人信息 删除 请求' },
   { title: '核心团队', category: '企业信息', description: '了解 AeRifvX 核心团队与职责分工。', to: '/team', keywords: '团队 人员 负责人' },
   { title: '游戏商城', category: '产品入口', description: '浏览游戏工具与数字商品服务。', to: '/game-store', keywords: '商城 商品 订单 下载' },
   { title: '商品与价格参考', category: '产品入口', description: '查看生态商品、样式与技术服务参考价目。', to: '/shop', keywords: '价格 商品 参考' },
