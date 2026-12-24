@@ -44,6 +44,7 @@ Deno.serve(async(req)=>{
    if(data.user.identities&&data.user.identities.length===0)return json({error:"该邮箱已注册，请直接登录或使用找回密码功能。"},409);
    const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"email_otp",p_email:email,p_username:"",p_status:"pending",p_review_note:"等待邮箱验证码验证，验证通过后自动审核。"});
    if(insertError)throw insertError;
+   await bind(data.user.id);
    return json({ok:true,needs_otp:true,message:"验证码已发送至邮箱。验证成功后账号将自动通过审核。"});
   }
   if(action==="verify_email"){
