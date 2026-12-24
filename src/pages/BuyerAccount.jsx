@@ -24,7 +24,7 @@ export default function BuyerAccount(){
   {awaitingOtp&&<><label className="store-label" htmlFor="buyer-otp">邮箱验证码</label><input id="buyer-otp" className="store-input" inputMode="numeric" value={otp} onChange={e=>setOtp(e.target.value)} placeholder="输入邮箱收到的验证码"/></>}
   <TurnstileCaptcha key={captchaAttempt} siteKey={SITE_KEY} onToken={setCaptcha}/>
   <button className="btn btn--primary buyer-account-submit" disabled={busy||!captcha||!identity.trim()||!password||(awaitingOtp&&!otp.trim())} onClick={submit}>{busy?<LoadingIndicator label={awaitingOtp?'正在验证账号并自动审核':'正在安全验证'} variant="inline"/>:awaitingOtp?'验证邮箱并开通账号':mode==='register'?'创建账号并自动审核':'登录用户账号 →'}</button>
-  {notice&&<p className="store-message" role="status">{notice}</p>}
+  {awaitingOtp&&<LoadingIndicator label="等待邮箱验证码 · 验证通过后自动审核开通" variant="bar"/>}{notice&&<p className="store-message" role="status">{notice}</p>}
   <p className="store-note">每台设备最多绑定2个普通用户/商家账号。邮箱注册须完成验证码验证；账号密码注册在人机验证通过后自动审核。开发商管理员账号不适用此入口。</p>
   <a className="store-merchant-entry" href="#/game-store">返回游戏工具商城 ↗</a>
  </section></div></main>
