@@ -563,7 +563,7 @@ Deno.serve(async (req: Request) => {
       const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
       if (removeError) {
         console.error("admin file cleanup pending", file.id, removeError);
-        return json({ success: true, file_id: file.id, cleanup_pending: true, message: "文件已停用，存储清理将在后台维护时重试。" });
+        return json({ success: true, file_id: file.id, cleanup_pending: true, message: "文件已停用，但存储清理未完成，需要管理员后续清理。" });
       }
       return json({ success: true, file_id: file.id, cleanup_pending: false });
     }
