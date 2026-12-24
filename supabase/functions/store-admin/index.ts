@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
       "restore_license", "revoke_license", "create_activation_project", "set_activation_project",
       "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment",
       "register_developer_source", "analyze_developer_source", "register_developer_file",
-      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "set_security_emergency_mode"
+      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "set_security_emergency_mode", "set_security_event_review"
     ]);
     if (auditedAdminActions.has(String(body.action || ""))) {
       await writeSecurityAudit(supabase, "admin", user.id, String(body.action), body);
@@ -289,6 +289,24 @@ Deno.serve(async (req: Request) => {
       });
       if (error) throw error;
       return json({ security: data });
+    }
+
+    if (body.action === "set_security_event_review") {
+      const sourceType = String(body.source_type || "");
+      const sourceEventId = String(body.source_event_id || "");
+      const status = String(body.status || "");
+      if (!["threat", "endpoint"].includes(sourceType) || !["open", "acknowledged", "resolved"].includes(status)) {
+        return json({ error: "安全事件处理参数无效。" }, 400);
+      }
+      const { data, error } = await supabase.rpc("set_store_security_event_review", {
+        p_source_type: sourceType,
+        p_source_event_id: sourceEventId,
+        p_status: status,
+        p_note: String(body.note || ""),
+        p_admin_user_id: user.id
+      });
+      if (error) throw error;
+      return json({ result: data });
     }
 
     if (body.action === "set_security_emergency_mode") {
