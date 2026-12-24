@@ -70,6 +70,13 @@ async function enforceMerchantRateLimit(supabase: any, req: Request, serviceKey:
   });
   if (error) throw error;
   if (data?.allowed) return null;
+  if (Number(data?.key_count || 0) > 10) {
+    const { error: eventError } = await supabase.rpc("record_store_endpoint_rate_limit_event", {
+      p_fingerprint_hash: keyFingerprint, p_endpoint_category: 'merchant_portal',
+      p_request_count: Number(data.key_count), p_threshold: 10
+    });
+    if (eventError) console.error("endpoint rate-limit event logging failed");
+  }
   const retryAfter = Number(data?.retry_after_seconds || 60);
   return new Response(JSON.stringify({ error: "操作过于频繁，请稍后重试", code: "RATE_LIMITED", retry_after_seconds: retryAfter }), {
     status: 429,
