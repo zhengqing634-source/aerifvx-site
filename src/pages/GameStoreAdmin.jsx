@@ -27,6 +27,7 @@ export default function GameStoreAdmin() {
   const [deliveryPending, setDeliveryPending] = useState([])
   const [merchants, setMerchants] = useState([])
   const [licenses, setLicenses] = useState([])
+  const [revealedLicenseKeys, setRevealedLicenseKeys] = useState({})
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [expiryDates, setExpiryDates] = useState({})
@@ -297,7 +298,7 @@ export default function GameStoreAdmin() {
 
       const tasks = await Promise.allSettled([
         callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses' }, activeSession),
+        callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession),
         callAdmin({ action: 'list_order_history' }, activeSession)
       ])
@@ -395,7 +396,7 @@ export default function GameStoreAdmin() {
       }
       const [orderData, licenseData] = await Promise.all([
         callAdmin({ action: 'list_pending' }),
-        callAdmin({ action: 'list_licenses' })
+        callAdmin({ action: 'list_licenses', secure_keys: true })
       ])
       setOrders(orderData.orders || [])
       setLicenses(licenseData.licenses || [])
@@ -472,6 +473,18 @@ export default function GameStoreAdmin() {
     finally { setBusy(false) }
   }
 
+  async function revealDeveloperLicenseKey(license) {
+    if (revealedLicenseKeys[license.id]) return
+    setBusy(true); setNotice('')
+    try {
+      const result = await callAdmin({ action: 'reveal_license_key', license_id: license.id })
+      if (!result?.license_key) throw new Error('该授权密钥暂不可读取。')
+      setRevealedLicenseKeys(items => ({ ...items, [license.id]: result.license_key }))
+      setNotice('已按需读取该授权密钥；本次读取已记录审计日志。')
+    } catch (error) { setNotice(error.message || '读取授权密钥失败。') }
+    finally { setBusy(false) }
+  }
+
   async function restoreDeveloperLicense(license) {
     if (!window.confirm('确定解除该卡密的封禁？仅未过期的卡密可以恢复使用。')) return
     setBusy(true); setNotice('')
@@ -501,6 +514,7 @@ export default function GameStoreAdmin() {
     setSession(null)
     setOrders([])
     setLicenses([])
+    setRevealedLicenseKeys({})
     setPassword('')
     setNotice('已退出管理员账户。')
   }
@@ -805,7 +819,9 @@ export default function GameStoreAdmin() {
             <div className="admin-order-row-heading"><strong>{license.game} · {license.status === 'active' ? '正常使用' : license.status === 'revoked' ? '已封禁' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
                 <div className="admin-order-expanded">
                   <small>客户：{license.customer_email}</small>
-                  <code style={{ overflowWrap: 'anywhere' }}>{license.license_key}</code>
+                  {revealedLicenseKeys[license.id]
+                    ? <code style={{ overflowWrap: 'anywhere' }}>{revealedLicenseKeys[license.id]}</code>
+                    : <button className="btn btn--ghost" disabled={busy} onClick={() => revealDeveloperLicenseKey(license)}>按需显示授权密钥</button>}
                   <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
                   {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
                   {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
