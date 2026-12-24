@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.merchant-build-bridge]
 verify_jwt = false
+
+[functions.merchant-login]
+verify_jwt = false
