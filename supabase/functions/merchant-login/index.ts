@@ -31,13 +31,13 @@ Deno.serve(async(req:Request)=>{
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!supabaseUrl||!anonKey||!serviceKey)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
+  const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   if(!captchaProof||captchaProof.length>256)return reply({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
   const {data:captchaConsumed,error:captchaError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await sha256(captchaProof)});
   if(captchaError)throw captchaError;
   if(captchaConsumed!==true)return reply({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
   const email=rawIdentity.includes("@")?rawIdentity:rawIdentity+"@merchant.aerifvx.com";
   const identityHash=await sha256("merchant-login-lock:"+email+":"+serviceKey);
-  const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:lock,error:lockError}=await admin.rpc("check_store_merchant_login_lock",{p_identity_hash:identityHash});
   if(lockError)throw lockError;
   if(lock?.allowed===false)return reply({error:"密码错误次数过多，账号已锁定10分钟，请稍后再试。",code:"ACCOUNT_LOCKED",retry_after_seconds:Number(lock.retry_after_seconds||600),failed_attempts:Number(lock.failed_attempts||5)},429);
