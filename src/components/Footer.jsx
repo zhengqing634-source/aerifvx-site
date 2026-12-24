@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from './BrandMark'
 import { company, footerLinks, contact } from '../data/siteData'
+import SiteLegalNotice from './SiteLegalNotice'
 
 export default function Footer() {
   return (
@@ -50,6 +51,7 @@ export default function Footer() {
           ))}
         </div>
 
+        <SiteLegalNotice />
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} {company.fullName} · 保留所有权利</span>
           <span className="fine">
