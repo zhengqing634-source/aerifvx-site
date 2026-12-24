@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "platform": "android",
+  "enabled": false,
+  "version": "0.0.0",
+  "url": "",
+  "checksum": "",
+  "releaseNotes": "尚未发布云端更新。",
+  "publishedAt": null,
+  "minimumNativeVersion": "1.0.0"
+}
