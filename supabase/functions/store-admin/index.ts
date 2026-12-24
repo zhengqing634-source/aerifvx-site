@@ -284,11 +284,27 @@ Deno.serve(async (req: Request) => {
       await writeSecurityAudit(supabase, "admin", user.id, String(body.action), body);
     }
     if (body.action === "get_security_overview") {
-      const { data, error } = await supabase.rpc("get_store_security_overview", {
-        p_limit: Math.min(100, Math.max(1, Number(body.limit) || 50))
-      });
-      if (error) throw error;
-      return json({ security: data });
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const rpcResult = await Promise.race([
+          supabase.rpc("get_store_security_overview", {
+            p_limit: Math.min(50, Math.max(1, Number(body.limit) || 30))
+          }),
+          new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error("安全概览读取超时，请稍后重试。")), 10000);
+          })
+        ]);
+        if (rpcResult.error) throw rpcResult.error;
+        if (!rpcResult.data || typeof rpcResult.data !== "object") {
+          throw new Error("安全概览暂时没有返回有效数据。");
+        }
+        return json({ security: rpcResult.data });
+      } catch (error) {
+        console.error("security overview read failed", error);
+        return json({ error: error instanceof Error ? error.message : "安全概览读取失败，请稍后重试。" }, 503);
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
     }
 
     if (body.action === "set_security_event_review") {
