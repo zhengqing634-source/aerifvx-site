@@ -9,6 +9,7 @@ import {
 import Preloader from './components/Preloader'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import SiteLegalNotice from './components/SiteLegalNotice'
 import ScrollToTopButton from './components/ScrollToTopButton'
 import ScrollProgress from './components/ScrollProgress'
 import Toast from './components/Toast'
@@ -117,6 +118,7 @@ function AppChrome() {
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
     <main><RouteShell /></main>
+    {isolatedMode && <SiteLegalNotice />}
     {!isolatedMode && <><Footer /><ScrollToTopButton /><Toast /><NetworkStatus /></>}
   </>
 }
