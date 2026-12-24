@@ -24,7 +24,7 @@ export default function MerchantAdminLogin(){
   if(!captchaToken)return setNotice('请先完成人机验证。')
   setBusy(true);setNotice('')
   try{
-   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_token:captchaToken})})
+   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_proof:captchaToken})})
    const result=await response.json()
    setCaptchaToken('');setCaptchaAttempt(v=>v+1)
    if(!response.ok||!result.session?.access_token){
