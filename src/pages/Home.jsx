@@ -264,12 +264,7 @@ export default function Home() {
             {otherProducts.map((p, i) => (
               <Reveal key={p.slug} delay={0.07 * i}>
                 <GlowCard style={{ height: '100%' }}>
-                  <a
-                    href={p.url}
-                    {...(p.url.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    className="biz-card"
-                    style={{ height: '100%' }}
-                  >
+                  <div className="biz-card" style={{ height: '100%' }}>
                     <span className="idx">{String(i + 1).padStart(2, '0')}</span>
                     <span className="eyebrow eyebrow--plain">{p.badge}</span>
                     <h3>{p.name}</h3>
@@ -280,7 +275,6 @@ export default function Home() {
                           <a
                             key={l.label}
                             href={l.to}
-                            onClick={(e) => e.stopPropagation()}
                             style={{
                               padding: '0.32rem 0.95rem',
                               borderRadius: '999px',
@@ -295,10 +289,15 @@ export default function Home() {
                         ))}
                       </div>
                     )}
-                    <span className="more">
+                    <a
+                      className="more"
+                      href={p.url}
+                      {...(p.url.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      aria-label={`${p.action}：${p.name}`}
+                    >
                       {p.action} <span>→</span>
-                    </span>
-                  </a>
+                    </a>
+                  </div>
                 </GlowCard>
               </Reveal>
             ))}
