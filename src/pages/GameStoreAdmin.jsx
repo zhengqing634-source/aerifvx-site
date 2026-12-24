@@ -750,7 +750,7 @@ export default function GameStoreAdmin() {
                     <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : securityLoadError ? '读取失败' : '读取中'}</strong>
                     {securityLoading && <LoadingIndicator label="正在读取安全状态…" variant="inline" />}
                     {securityLoadError && <div className="store-note" role="alert" style={{color:'var(--danger, #b42318)',margin:'.35rem 0'}}>{securityLoadError} <button className="btn btn--ghost" type="button" onClick={() => loadSecurityOverview()} disabled={securityLoading}>重新读取</button></div>}
-                    <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{securityOverview?.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
+                    <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{!securityOverview ? (securityLoadError ? '状态未知（读取失败）' : '读取中…') : securityOverview.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
                     <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 永久黑名单：{securityOverview?.blacklisted_count ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
                   </div>
