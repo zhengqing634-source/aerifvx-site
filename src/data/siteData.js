@@ -898,7 +898,8 @@ export const footerLinks = [
       { label: '企业介绍', to: '/about' },
       { label: '核心团队', to: '/team' },
       { label: '公告中心', to: '/news' },
-      { label: '联系我们', to: '/contact' }
+      { label: '联系我们', to: '/contact' },
+      { label: '隐私与安全中心', to: '/privacy' }
     ]
   }
 ]
