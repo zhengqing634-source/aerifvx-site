@@ -381,7 +381,7 @@ export default function GameStoreAdmin() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
       setPassword('')
-      setNotice(data.access_token ? '管理员账户注册成功。' : '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
+      setNotice(data.message || '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
     } catch (error) { setNotice(error.message || '注册失败。') }
     finally { setCaptchaToken(''); setCaptchaAttempt(v => v + 1); setBusy(false) }
   }
@@ -412,12 +412,15 @@ export default function GameStoreAdmin() {
         body: JSON.stringify({ action: 'login', identity: username.trim(), password, captcha_proof: captchaToken })
       })
       const data = await response.json()
-      if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
-      if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) throw new Error('管理员身份验证失败。')
-      localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
-      setSession(data)
+      const authSession = data.session
+      const authUser = data.user || authSession?.user
+      if (!response.ok || !authSession?.access_token) throw new Error((data.msg || data.message || data.error_description || data.error || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || data.error || '登录失败，请检查账号密码。'))
+      if (authUser?.email?.toLowerCase() !== ADMIN_EMAIL || !authUser?.email_confirmed_at) throw new Error('管理员身份验证失败。')
+      const nextSession = { ...authSession, user: authUser }
+      localStorage.setItem('aerifvx_store_session', JSON.stringify(nextSession))
+      setSession(nextSession)
       setPassword('')
-      await loadOrders(data)
+      await loadOrders(nextSession)
     } catch (error) {
       setNotice(error.message || '登录失败。')
     } finally {
