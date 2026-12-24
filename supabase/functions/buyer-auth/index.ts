@@ -6,17 +6,21 @@ const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:c
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async(v:string)=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
 async function body(req:Request){const raw=await req.text();if(raw.length>12000)throw new Error("请求内容过大");const v=JSON.parse(raw);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("请求格式无效");return v as Record<string,unknown>}
-async function verifyCaptcha(token:string,secret:string,ip:string){if(!token||token.length>2048)return false;const form=new URLSearchParams({secret,response:token});if(ip)form.set("remoteip",ip);const r=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:form});if(!r.ok)return false;const d=await r.json();return d.success===true}
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"方法不允许"},405);
  if(req.headers.get("origin")&&req.headers.get("origin")!==ORIGIN)return json({error:"来源不允许"},403);
  try{
-  const b=await body(req),action=String(b.action||""),url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,secret=Deno.env.get("TURNSTILE_SECRET_KEY")!;
-  if(!url||!anon||!service||!secret)return json({error:"账号服务配置不完整"},503);
-  const captcha=String(b.captcha_token||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
-  if(!captcha||captcha.length>2048)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
-  if((action==="register_username"||action==="verify_email")&&!await verifyCaptcha(captcha,secret,ip))return json({error:"人机验证未通过或已过期，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  const b=await body(req),action=String(b.action||""),url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  if(!url||!anon||!service)return json({error:"账号服务配置不完整"},503);
+  const proof=String(b.captcha_proof||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
+  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(["register_email","register_username","login"].includes(action)){
+   if(!proof||proof.length>256)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
+   const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await hash(proof)});
+   if(consumeError)throw consumeError;
+   if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  }
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const deviceId=String(b.device_id||"");
