@@ -2698,3 +2698,10 @@ body:not(.light) .store-v2 .store-v2-checkout-aside>a{color:#a9ddff!important}
 .store-v2-account-btn.secondary{color:#e8f4ff!important;background:rgba(141,190,224,.1);border:1px solid rgba(155,201,232,.3)}
 body.light .store-v2-account-btn.secondary{color:#24506e!important;background:rgba(255,255,255,.82);border-color:rgba(58,119,159,.25)}
 @media(max-width:760px){.store-v2-account-actions{grid-template-columns:1fr}}
+
+/* Mobile browser scroll restoration/anchoring guard for the game catalog. */
+html.arx-store-page-active{scroll-behavior:auto!important;overflow-anchor:none!important}
+html.arx-store-page-active body{overflow-anchor:none!important}
+.store-v2{overflow-anchor:none;scroll-margin-top:0}
+.store-v2-hero,.store-v2-topbar{scroll-margin-top:0;overflow-anchor:none}
+.store-v2-ribbon-canvas{pointer-events:none}
