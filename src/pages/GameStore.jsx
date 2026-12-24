@@ -306,13 +306,13 @@ export default function GameStore() {
     </section>
 
     <section className="store-v2-checkout-wrap" id="store-order-configuration">
-      <div className="store-v2-checkout-head"><div><span className="store-v2-kicker">02 / ORDER CONFIGURATION</span><h2>配置订单</h2><p>确认商品、联系邮箱与付款方式后创建订单。</p></div><span className="store-v2-step">STEP <b>02</b> / 03</span></div>
+      <div className="store-v2-checkout-head"><div><span className="store-v2-kicker">02 / ORDER CONFIGURATION</span><h2>配置订单</h2><p>确认商品、联系邮箱与付款方式后创建订单。请先登录已审核通过的用户账号。</p></div><span className="store-v2-step">STEP <b>02</b> / 03</span></div>
       <div className={'store-v2-checkout' + (!customSelected ? ' has-selection' : '')}>
         <span className="store-v2-money-field" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:`${(i*29)%96}%`,animationDelay:`-${(i*11)%15}s`,animationDuration:`${8+(i%6)}s`,'--bill-tilt':`${(i*19)%45-22}deg`}} />)}</span><div className="store-v2-checkout-main">
           <div key={customSelected ? "custom" : product.id} className="store-v2-selected-line arx-selection-detail"><span className="store-v2-selected-icon">✓</span><div><small>当前选择</small><strong>{customSelected ? '专属定制服务' : product.game + ' · ' + product.name}</strong></div><b>{customSelected ? '咨询报价' : '¥' + product.price.toFixed(2)}</b></div>
           {!customSelected ? <>
             <div className="store-v2-summary-grid"><div><small>授权游戏</small><strong>{product.game}</strong></div><div><small>授权时长</small><strong>{product.duration}</strong></div><div><small>到期规则</small><strong>{product.expiryType === 'fixed' ? '购买后计时' : '按赛季 / 版本结束'}</strong></div></div>
-            <label className="store-v2-label" htmlFor="guest-order-email">联系邮箱 <small>无需注册，用于订单查询</small></label>
+            <label className="store-v2-label" htmlFor="guest-order-email">联系邮箱 <small>用于订单通知与查询</small></label>
             <input id="guest-order-email" className="store-v2-input" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" />
             <div className="store-v2-label">选择付款方式</div>
             <div className="store-v2-methods"><button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}><span>微</span> 微信支付</button><button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}><span>支</span> 支付宝</button></div>
