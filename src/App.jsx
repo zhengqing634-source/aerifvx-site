@@ -47,6 +47,7 @@ const MerchantPortal = lazyWithRetry(() => import('./pages/MerchantPortal'))
 const StoreDownloads = lazyWithRetry(() => import('./pages/StoreDownloads'))
 const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
 const MerchantAdminLogin = lazyWithRetry(() => import('./pages/MerchantAdminLogin'))
+const BuyerAccount = lazyWithRetry(() => import('./pages/BuyerAccount'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
 const ServiceDetail = lazyWithRetry(() => import('./pages/ServiceDetail'))
@@ -80,6 +81,7 @@ function RouteShell() {
           <Route path="/game-store-downloads" element={<StoreDownloads />} />
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
           <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
+          <Route path="/buyer-account" element={<BuyerAccount />} />
           <Route path="/merchant/:slug/downloads" element={<StoreDownloads />} />
           <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
