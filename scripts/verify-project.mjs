@@ -43,7 +43,7 @@ assert.ok(siteData.includes("{ label: '隐私与安全中心', to: '/privacy' }"
 assert.ok(sitemap.includes('/ppt-studio-ai/'), 'sitemap must include the standalone PPT Studio application')
 assert.ok(pptStudioHtml.includes('rel="canonical"') && pptStudioHtml.includes('og:url'), 'standalone PPT Studio must declare canonical and social URLs')
 assert.ok(navbar.includes("to: '/search'") && siteData.includes("{ label: '站内搜索', to: '/search' }"), 'site search must be discoverable from navigation and footer')
-assert.ok(navbar.includes('aria-controls="aerifvx-mobile-navigation"') && navbar.includes('aria-expanded={open}') && navbar.includes('inert={!open}'), 'mobile navigation must expose state and disable hidden menu focus targets')
+assert.ok(navbar.includes('aria-controls="aerifvx-mobile-navigation"') && navbar.includes('aria-expanded={open}') && navbar.includes("inert={!open ? '' : undefined}"), 'mobile navigation must expose state and disable hidden menu focus targets')
 assert.ok(navbar.includes("event.key === 'Escape'") && navbar.includes('document.addEventListener(\'keydown\', onKeyDown)') && navbar.includes('burgerRef.current?.focus()'), 'mobile navigation must support Escape, focus trapping and focus restoration')
 assert.ok(navbar.includes('previousOverflow') && navbar.includes('window.cancelAnimationFrame(focusFrame)'), 'mobile navigation must restore prior scroll state and clean up focus scheduling')
 assert.ok(searchPage.includes('aria-label="站内搜索"') && searchPage.includes('navigator') === false, 'site search should be accessible and remain local-only')
