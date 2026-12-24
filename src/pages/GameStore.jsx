@@ -32,7 +32,7 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 const CATEGORIES = ['全部', '射击竞技', '动作冒险', '开放世界']
 
 export default function GameStore() {
-  useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，免登录下单，扫码支付，订单与授权统一管理。' })
+  useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，注册登录后下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
   const [customSelected, setCustomSelected] = useState(false)
   const [activeCategory, setActiveCategory] = useState('全部')
@@ -56,6 +56,8 @@ export default function GameStore() {
   const visibleProducts = useMemo(() => PRODUCTS.filter(item => activeCategory === '全部' || item.category === activeCategory), [activeCategory])
 
   async function createOrder() {
+    const buyerSession = (() => { try { return JSON.parse(localStorage.getItem('aerifvx_buyer_session') || 'null') } catch { return null } })()
+    if (!buyerSession?.access_token) { localStorage.setItem('aerifvx_buyer_return_to', '#/game-store'); window.location.hash = '#/buyer-account'; return }
     if (product.id === 'yihuan_version_5') { setMessage('该商品的服务器订单价格/有效期配置尚未同步，暂时无法下单。请联系管理员。'); return }
     if (!email.trim()) { setMessage('请填写联系邮箱，用于订单查询和授权信息联系。'); return }
     if (customSelected) { setMessage('定制服务需要专人沟通，请通过 AeRifvX 联系入口提交需求。'); return }
@@ -63,7 +65,7 @@ export default function GameStore() {
     try {
       const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
         method: 'POST',
-        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + buyerSession.access_token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_id: product.id, selected_game: product.game, email: email.trim(), payment_method: paymentMethod })
       })
       const data = await response.json()
@@ -205,10 +207,11 @@ export default function GameStore() {
   }
 
   function quickLogout() {
+    localStorage.removeItem('aerifvx_buyer_session')
     localStorage.removeItem('aerifvx_merchant_session')
     localStorage.removeItem('aerifvx_store_session')
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
-    window.location.hash = '#/'
+    window.location.hash = '#/buyer-account'
   }
 
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
@@ -317,7 +320,7 @@ export default function GameStore() {
             <small className="store-v2-secure-note">订单由服务器创建；只有管理员核实真实到账后才会发放授权。</small>
           </> : <div className="store-v2-custom-note"><p>专属定制服务暂不支持自动下单。请通过 AeRifvX 官方联系入口描述需求，确认报价与交付方式。</p><a href="#/contact">联系 AeRifvX ↗</a></div>}
         </div>
-        <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">GUEST CHECKOUT</span><h3>无需注册即可购买</h3><p>订单凭证保存在当前设备。请妥善保留浏览器数据，以便查询审核状态与授权文件。</p><ul><li><b>01</b> 创建订单并核对金额</li><li><b>02</b> 使用对应收款码付款</li><li><b>03</b> 提交交易订单号</li><li><b>04</b> 审核通过后开放下载</li></ul><a href="#/game-store-downloads">查看下载中心 ↗</a></aside>
+        <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">VERIFIED CHECKOUT</span><h3>注册账号后购买</h3><p>购买前必须完成账号注册、登录与人机验证。订单凭证仍保存在当前设备，方便查询审核状态与授权文件。</p><ul><li><b>01</b> 创建订单并核对金额</li><li><b>02</b> 使用对应收款码付款</li><li><b>03</b> 提交交易订单号</li><li><b>04</b> 审核通过后开放下载</li></ul><a href="#/game-store-downloads">查看下载中心 ↗</a></aside>
       </div>
     </section>
 
