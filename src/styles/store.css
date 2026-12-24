@@ -2710,7 +2710,7 @@ html.arx-store-page-active body{overflow-anchor:none!important}
 /* High-contrast captcha mode switch: readable in both themes and touch-friendly. */
 .merchant-turnstile-wrap{background:rgba(10,20,34,.88);border-color:rgba(156,195,229,.3);border-radius:16px;color:#f3f7fc}
 .merchant-turnstile-wrap>div:first-child strong{color:#f5f8ff;font-size:14px;letter-spacing:.015em}
-.captcha-mode-switch{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid rgba(142,196,238,.72);border-radius:999px;background:linear-gradient(135deg,#245b83,#334b79);color:#fff!important;font:600 14px/1.25 inherit;letter-spacing:.01em;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.25);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.captcha-mode-switch{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid rgba(142,196,238,.72);border-radius:999px;background:linear-gradient(135deg,#245b83,#334b79);color:#fff!important;font-family:inherit;font-size:14px;font-weight:600;line-height:1.25;letter-spacing:.01em;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.25);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .captcha-mode-switch:hover{background:linear-gradient(135deg,#3279a8,#465f98);border-color:#b9e1ff}
 .captcha-mode-switch:focus-visible{outline:3px solid #8fd2ff;outline-offset:3px}
 .captcha-mode-switch:disabled{opacity:.55;cursor:wait}
