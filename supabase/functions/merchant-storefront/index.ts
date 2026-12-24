@@ -76,7 +76,7 @@ Deno.serve(async(req:Request)=>{
    if(o.payment_status!=="pending"||["pending","approved","rejected"].includes(o.payment_review_status))return json({error:"该订单已处理或已提交审核"},409);
    const {data:updated,error:ue}=await db.from("store_orders").update({payment_reference:ref,payment_review_status:"pending",payment_reviewed_at:null,payment_rejection_reason:null})
     .eq("id",id).eq("guest_token_hash",await sha256(token)).eq("payment_status","pending").eq("payment_review_status","not_submitted").select("id").maybeSingle();
-   if(ue)throw ue;if(!updated)return json({error:"订单状态已变化，请刷新后重试。"},409);return json({success:true,payment_review_status:"pending"});
+   if(ue?.code==="23505")return json({error:"该支付订单号已被其他订单使用，请核对后提交。"},409);if(ue)throw ue;if(!updated)return json({error:"订单状态已变化，请刷新后重试。"},409);return json({success:true,payment_review_status:"pending"});
   }
   if(action==="lookup"){
    const id=String(b.order_id||""),token=String(b.guest_token||"");
