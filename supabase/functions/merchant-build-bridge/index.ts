@@ -88,15 +88,48 @@ async function verifyStoredArtifact(path: string, expectedSize: number, expected
   return { actualSize, actualDigest };
 }
 
+async function readBoundedJson(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 16384) throw Object.assign(new Error("REQUEST_BODY_TOO_LARGE"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("EMPTY_REQUEST_BODY"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16384) {
+        await reader.cancel();
+        throw Object.assign(new Error("REQUEST_BODY_TOO_LARGE"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const body = JSON.parse(new TextDecoder().decode(bytes));
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("INVALID_JSON_OBJECT");
+    return body;
+  } catch {
+    throw Object.assign(new Error("INVALID_JSON_BODY"), { status: 400 });
+  }
+}
+
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "POST,OPTIONS" } });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   try {
+    if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) return json({ error: "JSON_REQUIRED" }, 415);
     const bearer = req.headers.get("authorization") || "";
     const token = bearer.replace(/^Bearer\s+/i, "");
     if (!token || token === bearer) return json({ error: "MISSING_GITHUB_OIDC_TOKEN" }, 401);
     const claims = await verifyGitHubOidc(token);
-    const body = await req.json();
+    const body = await readBoundedJson(req);
     const taskId = String(body.task_id || "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(taskId)) return json({ error: "INVALID_TASK_ID" }, 400);
 
@@ -227,7 +260,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "UNKNOWN_ACTION" }, 400);
   } catch (error) {
     const message = error instanceof Error ? error.message : "INTERNAL_ERROR";
-    const status = message.startsWith("INVALID_") || message.startsWith("UNTRUSTED_") || message.startsWith("EXPIRED_") ? 401 : 500;
+    const explicitStatus = Number((error as any)?.status || 0);
+    const status = explicitStatus === 400 || explicitStatus === 413 ? explicitStatus :
+      message.startsWith("INVALID_") || message.startsWith("UNTRUSTED_") || message.startsWith("EXPIRED_") ? 401 : 500;
     return json({ error: message }, status);
   }
 });
