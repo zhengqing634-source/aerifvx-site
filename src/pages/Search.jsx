@@ -58,7 +58,7 @@ export default function Search() {
 
   const categories = useMemo(() => ['全部', ...new Set(searchItems.map(item => item.category))], [])
   const results = useMemo(() => {
-    const terms = query.toLocaleLowerCase().trim().split(/\\s+/).filter(Boolean)
+    const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
     if (!terms.length) return []
     return searchItems.filter(item => {
       if (activeCategory !== '全部' && item.category !== activeCategory) return false
