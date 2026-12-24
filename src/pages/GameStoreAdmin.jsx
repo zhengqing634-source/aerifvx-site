@@ -373,10 +373,10 @@ export default function GameStoreAdmin() {
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
-      const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: ADMIN_EMAIL, password, gotrue_meta_security: { captcha_proof: captchaToken } })
+        body: JSON.stringify({ action: 'signup', identity: username.trim(), password, captcha_proof: captchaToken })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
@@ -406,10 +406,10 @@ export default function GameStoreAdmin() {
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
-      const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: ADMIN_EMAIL, password, gotrue_meta_security: { captcha_proof: captchaToken } })
+        body: JSON.stringify({ action: 'login', identity: username.trim(), password, captcha_proof: captchaToken })
       })
       const data = await response.json()
       if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
