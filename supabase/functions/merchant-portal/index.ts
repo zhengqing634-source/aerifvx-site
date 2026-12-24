@@ -477,7 +477,7 @@ Deno.serve(async (req: Request) => {
         .update({ archived_at: archivedAt, archived_by: user.id })
         .eq("merchant_id", merchant.id)
         .eq("payment_status", "pending")
-        .neq("payment_review_status", "rejected")
+        .eq("payment_review_status", "not_submitted")
         .is("archived_at", null)
         .select("id");
       if (error) throw error;
