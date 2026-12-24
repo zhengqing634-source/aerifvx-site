@@ -2355,3 +2355,17 @@ body.light .merchant-portal-page>.merchant-portal-hero>.container::before{opacit
 .merchant-turnstile-error{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;color:#b45309;font-size:12px}
 .merchant-turnstile-error button{border:1px solid currentColor;border-radius:8px;padding:6px 10px;background:transparent;color:inherit}
 @media(max-width:480px){.merchant-turnstile-wrap{padding:10px}.merchant-turnstile{min-height:70px}}
+
+
+/* Refined merchant login panel and restrained ambient motion. */
+.merchant-login-panel{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(164,204,235,.2);border-radius:22px;background:linear-gradient(145deg,rgba(18,31,46,.88),rgba(10,18,29,.91));box-shadow:0 24px 70px rgba(4,13,25,.18);backdrop-filter:blur(18px);padding:clamp(20px,4vw,34px)}
+.merchant-login-panel:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 8% 0%,rgba(93,191,229,.12),transparent 44%),radial-gradient(ellipse at 100% 100%,rgba(164,130,239,.12),transparent 48%)}
+.merchant-login-panel .store-label{letter-spacing:.04em}
+.merchant-login-panel .store-input{min-height:48px;border-radius:11px;background:rgba(5,14,25,.56);border-color:rgba(165,198,224,.2);transition:border-color .22s ease,box-shadow .22s ease,background .22s ease}
+.merchant-login-panel .store-input:focus{border-color:rgba(154,207,255,.7);box-shadow:0 0 0 3px rgba(120,185,239,.12);background:rgba(5,14,25,.76)}
+.merchant-login-panel .btn--primary{min-height:48px;border-radius:999px;box-shadow:0 8px 28px rgba(112,173,231,.14);transition:transform .22s ease,box-shadow .22s ease,opacity .22s ease}
+.merchant-login-panel .btn--primary:not(:disabled):active{transform:translateY(1px) scale(.99)}
+.merchant-login-panel .btn--primary:disabled{opacity:.62;cursor:wait}
+.merchant-public.store-ambient-page{background:var(--sv-bg);isolation:isolate}
+.merchant-public.store-ambient-page:after{opacity:.5}
+@media(prefers-reduced-motion:reduce){.merchant-login-panel .store-input,.merchant-login-panel .btn--primary{transition:none}}
