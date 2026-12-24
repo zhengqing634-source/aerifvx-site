@@ -53,6 +53,21 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const ipHash = await sha256(ip + ":" + serviceKey);
+    if (action === "verify_turnstile") {
+      const token = String(body.token || "");
+      const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
+      if (!secret) return json({ error: "原有人机验证尚未配置服务端密钥，请切换备用验证。" }, 503);
+      if (!token || token.length > 2048) return json({ error: "原有人机验证凭证无效，请重试。" }, 400);
+      const form = new URLSearchParams({ secret, response: token, remoteip: ip === "unknown" ? "" : ip });
+      const verifyResponse = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+      const verifyData = await verifyResponse.json().catch(() => ({}));
+      if (!verifyResponse.ok || verifyData.success !== true) return json({ error: "原有人机验证未通过，请重新验证或切换备用方式。", codes: verifyData["error-codes"] || [] }, 400);
+      const proof = randomHex(32), proofHash = await sha256(proof);
+      const { data, error } = await admin.rpc("issue_aerifvx_turnstile_proof", { p_proof_hash: proofHash, p_ip_hash: ipHash });
+      if (error) throw error;
+      if (data !== true) return json({ error: "无法签发验证凭证，请切换备用验证。" }, 503);
+      return json({ proof, expires_in: 120, method: "turnstile" });
+    }
     if (action === "issue") {
       const challengeId = crypto.randomUUID(), answer = randomCode();
       const answerHash = await sha256(challengeId + ":" + answer + ":" + serviceKey);
