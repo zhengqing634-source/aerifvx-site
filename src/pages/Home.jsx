@@ -225,8 +225,8 @@ export default function Home() {
               <span className="stat-label">LIT 项目发布</span>
             </div>
             <div className="stat-cell">
-              <span className="stat-value">2026.11.27</span>
-              <span className="stat-label">MINC 计划发布</span>
+              <span className="stat-value">待核实</span>
+              <span className="stat-label">MINC 项目状态</span>
             </div>
           </div>
 
