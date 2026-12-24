@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
@@ -45,6 +45,8 @@ export default function GameStoreAdmin() {
   const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
   const [securityOverview, setSecurityOverview] = useState(null)
   const [securityLoading, setSecurityLoading] = useState(false)
+  const [securityLoadError, setSecurityLoadError] = useState('')
+  const securityRequestRef = useRef(false)
   const securityTrend = Array.isArray(securityOverview?.trend_24h) ? securityOverview.trend_24h : []
   const securityTrendMax = Math.max(1, ...securityTrend.map(bucket => Number(bucket.threat_count || 0) + Number(bucket.endpoint_count || 0)))
 
@@ -56,14 +58,26 @@ export default function GameStoreAdmin() {
 
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${activeSession.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '管理员请求失败')
-    return data
+    const controller = new AbortController()
+    const timeoutId = window.setTimeout(() => controller.abort(), 18000)
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${activeSession.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      })
+      const raw = await response.text()
+      let data = {}
+      try { data = raw ? JSON.parse(raw) : {} } catch { throw new Error('管理员服务返回了无法识别的数据，请稍后重试。') }
+      if (!response.ok) throw new Error(data.error || `管理员请求失败（${response.status}）`)
+      return data
+    } catch (error) {
+      if (error?.name === 'AbortError') throw new Error('安全中心请求超时（18秒），请检查网络后重试。')
+      throw error
+    } finally {
+      window.clearTimeout(timeoutId)
+    }
   }
 
 
@@ -106,14 +120,20 @@ export default function GameStoreAdmin() {
 
 
   async function loadSecurityOverview(activeSession = session) {
-    if (!activeSession?.access_token) return
+    if (!activeSession?.access_token || securityRequestRef.current) return
+    securityRequestRef.current = true
     setSecurityLoading(true)
+    setSecurityLoadError('')
     try {
-      const data = await callAdmin({ action: 'get_security_overview', limit: 50 }, activeSession)
-      setSecurityOverview(data.security || null)
+      const data = await callAdmin({ action: 'get_security_overview', limit: 30 }, activeSession)
+      if (!data?.security || typeof data.security !== 'object') throw new Error('安全中心返回数据不完整，请稍后重试。')
+      setSecurityOverview(data.security)
     } catch (error) {
-      setNotice(error.message || '安全中心读取失败。')
+      const message = error.message || '安全中心读取失败。'
+      setSecurityLoadError(message)
+      setNotice(message)
     } finally {
+      securityRequestRef.current = false
       setSecurityLoading(false)
     }
   }
@@ -727,7 +747,9 @@ export default function GameStoreAdmin() {
               <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
                   <div>
-                    <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : '读取中'}</strong>
+                    <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : securityLoadError ? '读取失败' : '读取中'}</strong>
+                    {securityLoading && <LoadingIndicator label="正在读取安全状态…" variant="inline" />}
+                    {securityLoadError && <div className="store-note" role="alert" style={{color:'var(--danger, #b42318)',margin:'.35rem 0'}}>{securityLoadError} <button className="btn btn--ghost" type="button" onClick={() => loadSecurityOverview()} disabled={securityLoading}>重新读取</button></div>}
                     <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{securityOverview?.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
                     <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 永久黑名单：{securityOverview?.blacklisted_count ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
