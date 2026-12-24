@@ -208,9 +208,7 @@ export default function GameStore() {
 
   function quickLogout() {
     localStorage.removeItem('aerifvx_buyer_session')
-    localStorage.removeItem('aerifvx_merchant_session')
-    localStorage.removeItem('aerifvx_store_session')
-    window.dispatchEvent(new Event('aerifvx-merchant-session'))
+    window.dispatchEvent(new Event('aerifvx-buyer-session'))
     window.location.hash = '#/buyer-account'
   }
 
