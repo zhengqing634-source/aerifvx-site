@@ -39,6 +39,21 @@ async function copyText(text, okMsg) {
   }
 }
 
+function buildApplicationMailto(values) {
+  const recipient = contact.emails[0]?.address
+  const subject = `AeRifvX 合作申请｜${values.type}`
+  const body = [
+    `称呼：${values.name}`,
+    `公司 / 组织：${values.company || '未填写'}`,
+    `联系邮箱：${values.email}`,
+    `合作类型：${values.type}`,
+    '',
+    '合作需求：',
+    values.message
+  ].join('\\n')
+  return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
 export default function Contact() {
   useSEO({
     title: '联系我们',
@@ -95,8 +110,8 @@ export default function Contact() {
         setStatus('error')
       }
     } else {
-      await new Promise((r) => setTimeout(r, 900))
-      setStatus('success')
+      // 未配置真实表单接口时，不伪造“提交成功”；改为提供可由用户主动发送的邮件草稿。
+      setStatus('email')
     }
   }
 
@@ -126,7 +141,27 @@ export default function Contact() {
               </div>
             </Reveal>
 
-            {status === 'success' ? (
+            {status === 'email' ? (
+              <Reveal>
+                <div className="form-success" role="status">
+                  <div className="check">
+                    <Icon name="mail" size={24} />
+                  </div>
+                  <h3 className="display-s">在线提交通道暂未接通</h3>
+                  <p className="muted">
+                    为避免让您误以为申请已送达，我们不会虚报提交成功。您填写的内容已经整理成邮件草稿，请点击下方按钮打开邮件客户端并主动发送。
+                  </p>
+                  <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                    <Btn href={buildApplicationMailto(form)} variant="primary">打开邮件发送申请</Btn>
+                    <Btn variant="ghost" arrow={false} onClick={() => copyText(
+                      `称呼：${form.name}\\n公司 / 组织：${form.company || '未填写'}\\n联系邮箱：${form.email}\\n合作类型：${form.type}\\n\\n合作需求：\\n${form.message}`,
+                      '已复制合作申请内容'
+                    )}>复制申请内容</Btn>
+                    <Btn variant="ghost" arrow={false} onClick={resetForm}>返回修改</Btn>
+                  </div>
+                </div>
+              </Reveal>
+            ) : status === 'success' ? (
               <Reveal>
                 <div className="form-success" role="status">
                   <div className="check">
