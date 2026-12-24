@@ -15,7 +15,7 @@ Deno.serve(async(req)=>{
   if(!url||!anon||!service)return json({error:"账号服务配置不完整"},503);
   const proof=String(b.captcha_proof||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  if(["register_email","register_username","login"].includes(action)){
+  if(["register_email","register_username","login","verify_email"].includes(action)){
    if(!proof||proof.length>256)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
    const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await hash(proof)});
    if(consumeError)throw consumeError;
