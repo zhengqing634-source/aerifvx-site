@@ -666,8 +666,17 @@ export default function GameStoreAdmin() {
 
   useEffect(() => {
     if (!session?.access_token) return undefined
-    const timer = window.setInterval(() => loadSecurityOverview(session), 60000)
-    return () => window.clearInterval(timer)
+    // Keep the security dashboard fresh while visible; avoid background polling
+    // when the administrator has switched tabs or minimized the browser.
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') loadSecurityOverview(session)
+    }
+    const timer = window.setInterval(refreshWhenVisible, 60000)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
   }, [session?.access_token])
 
   if (merchantSession?.access_token) {
