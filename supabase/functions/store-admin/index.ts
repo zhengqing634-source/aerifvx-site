@@ -227,13 +227,13 @@ async function writeSecurityAudit(supabase: any, actorType: "admin" | "merchant"
       break;
     }
   }
-  const { error } = await supabase.schema("private").from("store_security_audit_events").insert({
-    actor_type: actorType,
-    actor_user_id: actorUserId,
-    action,
-    target_type: targetType,
-    target_id: targetId,
-    details: { source: actorType === "admin" ? "store-admin" : "merchant-portal" }
+  const { error } = await supabase.rpc("write_store_security_audit_event", {
+    p_actor_type: actorType,
+    p_actor_user_id: actorUserId,
+    p_action: action,
+    p_target_type: targetType,
+    p_target_id: targetId,
+    p_details: { source: actorType === "admin" ? "store-admin" : "merchant-portal" }
   });
   if (error) throw error;
 }
