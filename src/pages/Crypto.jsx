@@ -172,7 +172,7 @@ export default function Crypto() {
                         <span className="tnum">{p.releaseDate}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
-                        <span className="muted">{p.status === '计划发布' ? '市值数据' : `市值（${cryptoStats.statsLabel}）`}</span>
+                        <span className="muted">{p.status === '已发布' ? `市值（${cryptoStats.statsLabel}）` : '市值数据'}</span>
                         <span className="tnum">{p.currentMarketCap.valueLabel}</span>
                       </div>
                       {p.marketFeed && <LiveMarketCap feed={p.marketFeed} variant="compact" />}
