@@ -182,6 +182,62 @@ function json(data: unknown, status = 200) {
 }
 
 
+async function readAdminJsonBody(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (declaredLength > 16384) throw Object.assign(new Error("请求内容过大"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("请求内容为空"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16384) {
+        await reader.cancel();
+        throw Object.assign(new Error("请求内容过大"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid JSON object");
+    return parsed as Record<string, unknown>;
+  } catch {
+    throw Object.assign(new Error("请求 JSON 格式无效"), { status: 400 });
+  }
+}
+
+async function writeSecurityAudit(supabase: any, actorType: "admin" | "merchant", actorUserId: string, action: string, body: Record<string, unknown>) {
+  const targetFields = ["order_id", "license_id", "merchant_id", "payment_id", "project_id", "product_id", "file_id"];
+  let targetType: string | null = null;
+  let targetId: string | null = null;
+  for (const field of targetFields) {
+    const value = body[field];
+    if (typeof value === "string" && value.length > 0 && value.length <= 128) {
+      targetType = field.replace(/_id$/, "");
+      targetId = value;
+      break;
+    }
+  }
+  const { error } = await supabase.schema("private").from("store_security_audit_events").insert({
+    actor_type: actorType,
+    actor_user_id: actorUserId,
+    action,
+    target_type: targetType,
+    target_id: targetId,
+    details: { source: actorType === "admin" ? "store-admin" : "merchant-portal" }
+  });
+  if (error) throw error;
+}
+
 function randomProjectKey() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -215,7 +271,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: "管理员身份验证失败" }, 403);
     }
 
-    const body = await req.json();
+    if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) return json({ error: "仅支持 application/json 请求" }, 415);
+    const body = await readAdminJsonBody(req);
+    const auditedAdminActions = new Set([
+      "archive_order", "archive_all_pending_orders", "reject_payment", "confirm_paid",
+      "restore_license", "revoke_license", "create_activation_project", "set_activation_project",
+      "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment",
+      "register_developer_source", "analyze_developer_source", "register_developer_file",
+      "delete_product_file", "set_merchant_ban", "review_merchant"
+    ]);
+    if (auditedAdminActions.has(String(body.action || ""))) {
+      await writeSecurityAudit(supabase, "admin", user.id, String(body.action), body);
+    }
     if (body.action === "list_pending") {
       const { data, error } = await supabase
         .from("store_orders")
@@ -644,6 +711,8 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "不支持的操作" }, 400);
   } catch (error) {
+    const status = Number((error as any)?.status || 500);
+    if (status === 400 || status === 413) return json({ error: (error as Error).message }, status);
     console.error("store-admin error", error);
     return json({ error: "管理员服务暂时不可用，请稍后重试" }, 500);
   }
