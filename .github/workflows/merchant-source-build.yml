@@ -152,6 +152,14 @@ jobs:
           curl -fL --retry 2 --max-time 120 "$SOURCE_URL" -o "${{ runner.temp }}/merchant-source-download/source.zip"
           test -s "${{ runner.temp }}/merchant-source-download/source.zip"
 
+      - name: Scan uploaded source ZIP with ClamAV
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y clamav clamav-freshclam
+          sudo freshclam --stdout
+          clamscan --infected --no-summary --max-filesize=50M --max-scansize=200M "${{ runner.temp }}/merchant-source-download/source.zip"
+
       - name: Run strict ZIP intake and project validation
         run: |
           python3 scripts/merchant_source_build.py "${{ runner.temp }}/merchant-source-download/source.zip" "${{ runner.temp }}/merchant-source"
@@ -187,9 +195,6 @@ jobs:
       - name: Scan build output with current ClamAV signatures
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y clamav clamav-freshclam
-          sudo freshclam --stdout
           clamscan --recursive --infected --no-summary --max-filesize=50M --max-scansize=200M "$PROJECT_DIR/dist"
 
       - name: Verify and package quarantined build output
