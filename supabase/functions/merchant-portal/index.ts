@@ -332,6 +332,8 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "");
     const rateLimitedActions = new Set([
       "register_username",
+      "request_username_password_reset",
+      "complete_username_password_reset",
       "complete_email_registration",
       "submit_maintenance_payment",
       "queue_source_build",
@@ -443,6 +445,65 @@ Deno.serve(async (req: Request) => {
       }
       await writeSecurityAudit(supabase, "merchant", created.user.id, "register_username", {});
       return json({ success: true, status: "pending", login_email: internalEmail }, 201);
+    }
+
+
+    if (action === "request_username_password_reset") {
+      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
+      const username = String(body.username || "").trim().toLowerCase();
+      const deviceId = String(body.device_id || "");
+      if (!/^[a-z0-9_]{4,24}$/.test(username) || !/^[a-f0-9-]{32,64}$/i.test(deviceId)) {
+        return json({ success: true, message: "若账号存在且此设备为原注册设备，系统将生成临时授权码。" });
+      }
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants")
+        .select("user_id").eq("username", username).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant?.user_id) return json({ success: true, message: "若账号存在且此设备为原注册设备，系统将生成临时授权码。" });
+      const deviceHash = await sha256("account-device:" + deviceId + ":" + serviceKey);
+      const { data: isBound, error: bindingError } = await supabase.rpc("check_store_account_device_binding", {
+        p_device_hash: deviceHash, p_user_id: merchant.user_id, p_account_type: "merchant"
+      });
+      if (bindingError) throw bindingError;
+      if (isBound !== true) return json({ success: true, message: "若账号存在且此设备为原注册设备，系统将生成临时授权码。" });
+      const random = crypto.getRandomValues(new Uint8Array(8));
+      const code = Array.from(random, x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+      const codeHash = await sha256("merchant-password-reset:" + code + ":" + serviceKey);
+      const { error: issueError } = await supabase.rpc("issue_store_account_password_reset_code", {
+        p_user_id: merchant.user_id, p_device_hash: deviceHash, p_code_hash: codeHash,
+        p_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+      });
+      if (issueError) throw issueError;
+      return json({ success: true, code, expires_in_seconds: 600, message: "已在原注册设备上生成一次性临时授权码，请在10分钟内完成密码重置。" });
+    }
+
+    if (action === "complete_username_password_reset") {
+      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
+      const username = String(body.username || "").trim().toLowerCase();
+      const code = String(body.code || "").trim().toUpperCase();
+      const newPassword = String(body.new_password || "");
+      const deviceId = String(body.device_id || "");
+      if (!/^[a-z0-9_]{4,24}$/.test(username) || !/^[A-F0-9]{16}$/.test(code)
+        || newPassword.length < 10 || newPassword.length > 72
+        || !/^[a-f0-9-]{32,64}$/i.test(deviceId)) {
+        return json({ error: "账号、临时授权码、设备或新密码格式无效。" }, 400);
+      }
+      const { data: merchant, error: merchantError } = await supabase.from("store_merchants")
+        .select("user_id").eq("username", username).maybeSingle();
+      if (merchantError) throw merchantError;
+      if (!merchant?.user_id) return json({ error: "临时授权码无效、已使用或已过期。" }, 400);
+      const deviceHash = await sha256("account-device:" + deviceId + ":" + serviceKey);
+      const codeHash = await sha256("merchant-password-reset:" + code + ":" + serviceKey);
+      const { data: consumed, error: consumeError } = await supabase.rpc("consume_store_account_password_reset_code", {
+        p_user_id: merchant.user_id, p_device_hash: deviceHash, p_code_hash: codeHash
+      });
+      if (consumeError) throw consumeError;
+      if (consumed !== true) return json({ error: "临时授权码无效、已使用、设备不匹配或已过期。" }, 400);
+      const { error: updateError } = await supabase.auth.admin.updateUserById(merchant.user_id, { password: newPassword });
+      if (updateError) throw updateError;
+      await writeSecurityAudit(supabase, "merchant", merchant.user_id, "merchant_password_reset", {});
+      return json({ success: true, message: "密码已重置，请使用新密码登录。" });
     }
 
     const authHeader = req.headers.get("Authorization") || "";
