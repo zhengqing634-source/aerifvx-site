@@ -10,7 +10,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.store-admin]
-verify_jwt = false
+verify_jwt = true
 
 [functions.activation-gateway]
 verify_jwt = false
