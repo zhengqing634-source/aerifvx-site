@@ -50,7 +50,7 @@ function buildApplicationMailto(values) {
     '',
     '合作需求：',
     values.message
-  ].join('\\n')
+  ].join('\n')
   return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }
 
@@ -58,20 +58,22 @@ export default function Contact() {
   useSEO({
     title: '联系我们',
     description:
-      'AeRifvX 商务合作、技术服务咨询与项目合作入口。填写合作申请表单，我们将尽快与您联系。'
+      'AeRifvX 商务合作、技术服务咨询与项目合作联系方式。在线申请通道未接通时，可通过邮件草稿主动发送合作需求。'
   })
 
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('idle') // idle | submitting | success | error
+  const [status, setStatus] = useState('idle') // idle | submitting | success | error | email
 
   const validate = (values) => {
     const errs = {}
     if (!values.name.trim()) errs.name = '请填写您的称呼'
+    else if (values.name.trim().length > 80) errs.name = '称呼不能超过 80 个字符'
     if (!values.email.trim()) errs.email = '请填写联系邮箱'
-    else if (!EMAIL_RE.test(values.email.trim())) errs.email = '邮箱格式不正确，请检查后重试'
+    else if (values.email.trim().length > 254 || !EMAIL_RE.test(values.email.trim())) errs.email = '邮箱格式不正确或长度超出限制，请检查后重试'
     if (!values.message.trim()) errs.message = '请简要描述您的合作需求'
     else if (values.message.trim().length < 10) errs.message = '请至少填写 10 个字，便于我们了解需求'
+    else if (values.message.trim().length > 3000) errs.message = '合作需求不能超过 3000 个字符'
     return errs
   }
 
@@ -154,7 +156,7 @@ export default function Contact() {
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
                     <Btn href={buildApplicationMailto(form)} variant="primary">打开邮件发送申请</Btn>
                     <Btn variant="ghost" arrow={false} onClick={() => copyText(
-                      `称呼：${form.name}\\n公司 / 组织：${form.company || '未填写'}\\n联系邮箱：${form.email}\\n合作类型：${form.type}\\n\\n合作需求：\\n${form.message}`,
+                      `称呼：${form.name}\n公司 / 组织：${form.company || '未填写'}\n联系邮箱：${form.email}\n合作类型：${form.type}\n\n合作需求：\n${form.message}`,
                       '已复制合作申请内容'
                     )}>复制申请内容</Btn>
                     <Btn variant="ghost" arrow={false} onClick={resetForm}>返回修改</Btn>
@@ -192,6 +194,8 @@ export default function Contact() {
                       value={form.name}
                       onChange={handleChange}
                       placeholder="如：张先生 / Ms. Lee"
+                      maxLength={80}
+                      autoComplete="name"
                       aria-invalid={!!errors.name}
                       aria-describedby="e-name"
                     />
@@ -206,6 +210,8 @@ export default function Contact() {
                       value={form.company}
                       onChange={handleChange}
                       placeholder="选填"
+                      maxLength={120}
+                      autoComplete="organization"
                     />
                     <span className="form-error" />
                   </div>
@@ -219,6 +225,8 @@ export default function Contact() {
                       value={form.email}
                       onChange={handleChange}
                       placeholder="you@example.com"
+                      maxLength={254}
+                      autoComplete="email"
                       aria-invalid={!!errors.email}
                       aria-describedby="e-email"
                     />
@@ -243,6 +251,7 @@ export default function Contact() {
                       value={form.message}
                       onChange={handleChange}
                       placeholder="请简要描述您的项目背景、需求内容与期望的合作方式…"
+                      maxLength={3000}
                       aria-invalid={!!errors.message}
                       aria-describedby="e-message"
                     />
