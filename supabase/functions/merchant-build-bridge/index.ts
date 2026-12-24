@@ -197,26 +197,20 @@ Deno.serve(async (req: Request) => {
       const size = Number(body.artifact_size_bytes || 0);
       if (!["succeeded_quarantined", "failed"].includes(result)) return json({ error: "INVALID_RESULT" }, 400);
       if (result === "succeeded_quarantined" && (!/^[a-f0-9]{64}$/i.test(digest) || !Number.isSafeInteger(size) || size < 1 || size > 200 * 1024 * 1024)) return json({ error: "INVALID_ARTIFACT_METADATA" }, 400);
-      const update: Record<string, unknown> = {
-        status: result,
-        artifact_sha256: result === "succeeded_quarantined" ? digest.toLowerCase() : null,
-        artifact_size_bytes: result === "succeeded_quarantined" ? size : null,
-        build_log_summary: String(body.summary || "").slice(0, 500),
-        error_code: result === "failed" ? String(body.error_code || "BUILD_FAILED").slice(0, 80) : null,
-        completed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      const { data: taskForArtifact, error: taskLookupError } = await supabase.from("store_merchant_build_tasks")
+      const taskLookup = await supabase.from("store_merchant_build_tasks")
         .select("id,merchant_id,product_id").eq("id", taskId).eq("status", "claimed")
         .eq("github_run_id", String(claims.run_id)).eq("github_run_attempt", String(claims.run_attempt))
         .gt("claim_expires_at", new Date().toISOString()).maybeSingle();
-      if (taskLookupError) throw taskLookupError;
-      if (!taskForArtifact) return json({ error: "TASK_CLAIM_MISMATCH_OR_EXPIRED" }, 409);
+      if (taskLookup.error) throw taskLookup.error;
+      if (!taskLookup.data) return json({ error: "TASK_CLAIM_MISMATCH_OR_EXPIRED" }, 409);
+
       let artifactPath: string | null = null;
       let verifiedAt: string | null = null;
+      let verifiedDigest: string | null = null;
+      let verifiedSize: number | null = null;
       if (result === "succeeded_quarantined") {
         artifactPath = String(body.artifact_storage_path || "");
-        const expectedPath = `merchant-build-artifacts/${taskForArtifact.merchant_id}/${taskForArtifact.product_id}/${taskId}.tar.gz`;
+        const expectedPath = `merchant-build-artifacts/${taskLookup.data.merchant_id}/${taskLookup.data.product_id}/${taskId}.tar.gz`;
         if (artifactPath !== expectedPath) return json({ error: "ARTIFACT_PATH_MISMATCH" }, 400);
         const folder = artifactPath.slice(0, artifactPath.lastIndexOf("/"));
         const fileName = artifactPath.slice(artifactPath.lastIndexOf("/") + 1);
@@ -229,33 +223,31 @@ Deno.serve(async (req: Request) => {
         }
         const verified = await verifyStoredArtifact(artifactPath, size, digest);
         verifiedAt = new Date().toISOString();
-        update.artifact_sha256 = verified.actualDigest;
-        update.artifact_size_bytes = verified.actualSize;
+        verifiedDigest = verified.actualDigest;
+        verifiedSize = verified.actualSize;
       }
-      update.artifact_storage_path = artifactPath;
-      update.artifact_content_type = result === "succeeded_quarantined" ? "application/gzip" : null;
-      update.artifact_uploaded_at = result === "succeeded_quarantined" ? new Date().toISOString() : null;
-      update.artifact_verified_at = verifiedAt;
-      const { error: productUpdateError } = await supabase.from("store_merchant_custom_products")
-        .update({
-          source_build_status: result === "succeeded_quarantined" ? "quarantined" : "failed",
-          source_artifact_path: result === "succeeded_quarantined" ? artifactPath : null,
-          source_artifact_sha256: result === "succeeded_quarantined" ? digest.toLowerCase() : null,
-          source_artifact_size: result === "succeeded_quarantined" ? size : null,
-          source_artifact_created_at: result === "succeeded_quarantined" ? new Date().toISOString() : null,
-          source_analysis_note: result === "succeeded_quarantined"
-            ? "Node.js 隔离构建产物已回传私有隔离存储；服务端已对私有对象流式复核 SHA-256 与实际大小。产物仍隔离，尚未完成授权 SDK 适配、运行验收或公开发布。"
-            : "Node.js 隔离构建失败；原始源码仍保存在私有存储，未修改商品运行文件。"
-        })
-        .eq("merchant_id", taskForArtifact.merchant_id).eq("product_id", taskForArtifact.product_id);
-      if (productUpdateError) throw productUpdateError;
-      const { data: updated, error } = await supabase.from("store_merchant_build_tasks").update(update)
-        .eq("id", taskId).eq("status", "claimed").eq("github_run_id", String(claims.run_id))
-        .eq("github_run_attempt", String(claims.run_attempt)).gt("claim_expires_at", new Date().toISOString())
-        .select("id,status,merchant_id,product_id").maybeSingle();
-      if (error) throw error;
-      if (!updated) return json({ error: "TASK_CLAIM_MISMATCH_OR_EXPIRED" }, 409);
-      return json({ success: true, task_id: updated.id, status: updated.status, note: "构建记录已回写；服务端已重新计算私有产物 SHA-256，产物仍处于隔离区，未发布，商品购买仍保持关闭。" });
+
+      // A single database transaction validates the live claim and updates both
+      // the task and product. An expired/replayed callback cannot partially mutate
+      // product state after the task claim has changed.
+      const { data: completed, error: completionError } = await supabase.rpc("complete_merchant_build_task_atomic", {
+        p_task_id: taskId,
+        p_run_id: String(claims.run_id),
+        p_run_attempt: String(claims.run_attempt),
+        p_result: result,
+        p_artifact_storage_path: artifactPath,
+        p_artifact_sha256: verifiedDigest,
+        p_artifact_size: verifiedSize,
+        p_build_log_summary: String(body.summary || "").slice(0, 500),
+        p_error_code: result === "failed" ? String(body.error_code || "BUILD_FAILED").slice(0, 80) : null,
+        p_artifact_verified_at: verifiedAt
+      });
+      if (completionError) {
+        if (completionError.code === "P0001") return json({ error: completionError.message || "TASK_CLAIM_MISMATCH_OR_PRODUCT_STATE_CHANGED" }, 409);
+        if (completionError.code === "22023") return json({ error: completionError.message || "INVALID_BUILD_COMPLETION" }, 400);
+        throw completionError;
+      }
+      return json({ success: true, task_id: taskId, status: result, note: "任务与商品隔离状态已在同一数据库事务中回写；服务端已复核私有产物 SHA-256 与实际大小，产物仍处于隔离区，未发布，商品购买仍保持关闭。" });
     }
     return json({ error: "UNKNOWN_ACTION" }, 400);
   } catch (error) {
