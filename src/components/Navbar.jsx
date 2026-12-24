@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { BrandMark } from './BrandMark'
 import ThemeToggle from './ThemeToggle'
@@ -20,6 +20,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const location = useLocation()
+  const burgerRef = useRef(null)
+  const menuRef = useRef(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -33,11 +35,46 @@ export default function Navbar() {
     setOpen(false)
   }, [location.pathname])
 
-  // 移动菜单打开时锁定滚动
+  // 移动菜单打开时锁定滚动，并在关闭时恢复页面原有设置
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
+    const previousOverflow = document.body.style.overflow
+    if (open) document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
+    }
+  }, [open])
+
+  // 键盘可访问性：打开后聚焦首项、支持 Esc 关闭，并将 Tab 焦点限制在菜单内
+  useEffect(() => {
+    if (!open) return undefined
+    const panel = menuRef.current
+    const getFocusable = () => Array.from(panel?.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])
+      .filter((element) => !element.hasAttribute('disabled') && element.getAttribute('aria-hidden') !== 'true')
+    const focusFrame = window.requestAnimationFrame(() => getFocusable()[0]?.focus())
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = getFocusable()
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.cancelAnimationFrame(focusFrame)
+      document.removeEventListener('keydown', onKeyDown)
+      burgerRef.current?.focus()
     }
   }, [open])
 
@@ -89,13 +126,14 @@ export default function Navbar() {
               to={item.to}
               end={item.to === '/'}
               style={{ '--i': i }}
+              onClick={() => setOpen(false)}
               className={({ isActive }) => `mobile-link${isActive ? ' active' : ''}`}
             >
               <span className="idx">{item.idx}</span>
               {item.label}
             </NavLink>
           ))}
-          <NavLink to="/contact" style={{ '--i': NAV_ITEMS.length }} className="mobile-link">
+          <NavLink to="/contact" style={{ '--i': NAV_ITEMS.length }} onClick={() => setOpen(false)} className="mobile-link">
             <span className="idx">10</span>
             联系我们
           </NavLink>
