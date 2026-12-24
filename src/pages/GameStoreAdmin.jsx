@@ -23,6 +23,7 @@ export default function GameStoreAdmin() {
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
+  const adminRefreshPromiseRef = useRef(null)
   const [orders, setOrders] = useState([])
   const [orderHistory, setOrderHistory] = useState([])
   const [deliveryPending, setDeliveryPending] = useState([])
@@ -56,24 +57,68 @@ export default function GameStoreAdmin() {
     return [...(rows || [])].sort((a, b) => (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
   }
 
+  async function refreshAdminSession(activeSession) {
+    if (adminRefreshPromiseRef.current) return adminRefreshPromiseRef.current
+    if (!activeSession?.refresh_token) throw new Error('管理员登录已过期，请重新登录。')
+    adminRefreshPromiseRef.current = (async () => {
+      const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: activeSession.refresh_token })
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.access_token || !data.refresh_token) {
+        localStorage.removeItem('aerifvx_store_session')
+        setSession(null)
+        throw new Error('管理员登录凭据已失效，请重新登录。')
+      }
+      if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) {
+        localStorage.removeItem('aerifvx_store_session')
+        setSession(null)
+        throw new Error('刷新后的账户不具备管理员身份，请使用管理员账户重新登录。')
+      }
+      localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
+      setSession(data)
+      return data
+    })()
+    try { return await adminRefreshPromiseRef.current }
+    finally { adminRefreshPromiseRef.current = null }
+  }
+
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
     const controller = new AbortController()
     const timeoutId = window.setTimeout(() => controller.abort(), 18000)
     try {
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${activeSession.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      })
-      const raw = await response.text()
-      let data = {}
-      try { data = raw ? JSON.parse(raw) : {} } catch { throw new Error('管理员服务返回了无法识别的数据，请稍后重试。') }
-      if (!response.ok) throw new Error(data.error || `管理员请求失败（${response.status}）`)
-      return data
+      const send = async token => {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        })
+        const raw = await response.text()
+        let data = {}
+        try { data = raw ? JSON.parse(raw) : {} } catch { throw new Error('管理员服务返回了无法识别的数据，请稍后重试。') }
+        return { response, data }
+      }
+      let currentSession = activeSession
+      let result = await send(currentSession.access_token)
+      if (result.response.status === 401) {
+        currentSession = await refreshAdminSession(activeSession)
+        result = await send(currentSession.access_token)
+      }
+      if (!result.response.ok) {
+        if (result.response.status === 401) {
+          localStorage.removeItem('aerifvx_store_session')
+          setSession(null)
+          throw new Error('管理员身份验证失败，请重新登录。')
+        }
+        throw new Error(result.data.error || `管理员请求失败（${result.response.status}）`)
+      }
+      return result.data
     } catch (error) {
-      if (error?.name === 'AbortError') throw new Error('安全中心请求超时（18秒），请检查网络后重试。')
+      if (error?.name === 'AbortError') throw new Error('管理员请求超时（18秒），请检查网络后重试。')
       throw error
     } finally {
       window.clearTimeout(timeoutId)
