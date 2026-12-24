@@ -89,6 +89,10 @@ assert.ok(storeCss.includes('.merchant-public-product:before,\n.merchant-public-
 assert.ok(adminPage.includes("action: 'list_order_history'") && adminPage.includes("action: 'archive_order'") && adminPage.includes("action: 'merchant_archive_order'"), 'developer and merchant order history archive actions missing')
 assert.ok(adminPage.includes('className="admin-order-accordion"') && adminPage.includes('删除历史记录'), 'order review and history accordion UI missing')
 assert.ok(adminFunction.includes('body.action === "list_order_history"') && adminFunction.includes('body.action === "archive_order"') && adminFunction.includes('archived_at'), 'developer order archive API missing')
+assert.ok(adminFunction.includes('body.action === "archive_all_pending_orders"') && adminFunction.includes('.eq("payment_review_status", "not_submitted")'), 'developer bulk archive must exclude orders already submitted for payment review')
+assert.ok(merchantPortalFunction.includes('action === "merchant_archive_all_pending_orders"') && merchantPortalFunction.includes('.eq("payment_review_status", "not_submitted")'), 'merchant bulk archive must exclude orders already submitted for payment review')
+assert.ok(adminPage.includes("order.payment_review_status === 'not_submitted'") && adminPage.includes('尚未提交付款审核的订单'), 'bulk archive UI must accurately describe and count only unsubmitted orders')
+
 assert.ok(merchantPortalFunction.includes('action === "merchant_archive_order"') && merchantPortalFunction.includes('eq("merchant_id", merchant.id)'), 'merchant archive must be scoped to the signed-in merchant')
 assert.ok(adminFunction.includes('archived_at') && merchantPortalFunction.includes('archived_at'), 'order archive metadata must be enforced by both server functions')
 assert.ok(storeCss.includes('@keyframes storeCardLeafRainVisible') && storeCss.includes('@keyframes storeCardCashFallVisible') && storeCss.includes('@keyframes storeCardAuroraVisible'), 'developer card leaf, cash and aurora effects must have visible card-height trajectories')
