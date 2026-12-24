@@ -351,8 +351,8 @@ Deno.serve(async (req: Request) => {
         p_expires_at: expiresAt
       });
       if (error) throw error;
-      const { error: reviewUpdateError } = await supabase.from("store_orders").update({ payment_review_status: "approved", payment_reviewed_at: new Date().toISOString() }).eq("id", orderId).eq("payment_review_status", "pending");
-      if (reviewUpdateError) throw reviewUpdateError;
+      // The database trigger marks payment review approved in the same transaction
+      // that changes payment_status to paid; do not split the state transition here.
       return json({ result: data });
     }
 
