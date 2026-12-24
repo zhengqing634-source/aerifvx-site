@@ -111,6 +111,7 @@ Deno.serve(async (req: Request) => {
         .eq("payment_review_status", "not_submitted")
         .select("id")
         .maybeSingle();
+      if (updateError?.code === "23505") return json({ error: "该支付订单号已被其他订单使用，请核对后提交。" }, 409);
       if (updateError) throw updateError;
       if (!updated) return json({ error: "订单状态已变化，请刷新后重试。" }, 409);
       return json({ success: true, payment_review_status: "pending" });
