@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import '../styles/store.css'
 
 const URL='https://pgcveuohlpvygipzbqio.supabase.co'
@@ -10,13 +11,15 @@ export default function MerchantAdminLogin(){
  const [password,setPassword]=useState('')
  const [busy,setBusy]=useState(false)
  const [notice,setNotice]=useState('')
+ const [captchaToken,setCaptchaToken]=useState('')
  async function login(){
   const value=identity.trim().toLowerCase()
   if(!value||!password)return setNotice('请输入注册店铺时使用的邮箱 / 商家账号和密码。')
+  if(!captchaToken)return setNotice('请先完成人机验证。')
   const email=value.includes('@')?value:value+'@'+DOMAIN
-  setBusy(true);setNotice('')
+  setBusy(true);setNotice('');setCaptchaToken('')
   try{
-   const auth=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})})
+   const auth=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,captcha_token:captchaToken})})
    const session=await auth.json()
    if(!auth.ok||!session.access_token)throw Error(/invalid login credentials/i.test(session.msg||session.message||session.error_description||'')?'账号或密码不正确，请使用注册店铺时的登录凭证。':session.msg||session.message||session.error_description||'登录失败，请检查账号密码。')
    const response=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'profile'})})
@@ -37,7 +40,8 @@ export default function MerchantAdminLogin(){
    <input id="merchant-admin-identity" className="store-input" value={identity} onChange={e=>setIdentity(e.target.value)} autoComplete="username" placeholder="邮箱地址或商家账号"/>
    <label className="store-label" htmlFor="merchant-admin-password">登录密码</label>
    <input id="merchant-admin-password" className="store-input" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" onKeyDown={e=>{if(e.key==='Enter'&&!busy)login()}} placeholder="输入注册店铺时设置的密码"/>
-   <button className="btn btn--primary" style={{width:'100%',marginTop:18}} disabled={busy||!identity.trim()||!password} onClick={login}>{busy?'正在验证账号…':'登录商家管理中心 →'}</button>
+   <TurnstileCaptcha siteKey="0x4AAAAAAG_m5c6VyGK-VzWb" onToken={setCaptchaToken}/>
+   <button className="btn btn--primary" style={{width:'100%',marginTop:18}} disabled={busy||!identity.trim()||!password||!captchaToken} onClick={login}>{busy?'正在验证账号…':'登录商家管理中心 →'}</button>
    {notice&&<p className="store-message" role="status">{notice}</p>}
    <p className="store-note">登录后仅能查看和管理当前账号所属店铺。商家审核状态、商品、收款码及订单信息以服务器数据为准。</p>
    <a className="store-merchant-entry" href="#/game-store-merchant">返回商家入驻中心 ↗</a>
