@@ -1,6 +1,15 @@
-/* Full-screen diagonal theme reveal: constant-speed expansion from top-left to bottom-right. */
-.arx-theme-wipe{position:fixed;z-index:2147483000;inset:0;width:100vw;height:100dvh;pointer-events:none;transform:scale(0);transform-origin:0 0;will-change:transform;animation:arxThemeDiagonalWipe 760ms linear forwards}
-.arx-theme-wipe--light{background:#f2f5f9}
-.arx-theme-wipe--dark{background:#07090d}
-@keyframes arxThemeDiagonalWipe{0%{transform:scale(0)}100%{transform:scale(1.45)}}
-@media(prefers-reduced-motion:reduce){.arx-theme-wipe{animation-duration:180ms}}
+/* Premium diagonal circular reveal using native View Transitions.
+   The page itself never scales; only the new theme snapshot is clipped open. */
+::view-transition-group(root){animation-duration:820ms;animation-timing-function:cubic-bezier(.2,.72,.18,1)}
+::view-transition-old(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:none;clip-path:circle(0 at 0 0);animation:arxThemeReveal 820ms cubic-bezier(.2,.72,.18,1) both}
+@keyframes arxThemeReveal{
+  from{clip-path:circle(0 at 0 0)}
+  to{clip-path:circle(150vmax at 0 0)}
+}
+/* Browsers without View Transitions get a calm color fade, never a blank overlay. */
+body{transition:background-color 420ms ease,color 420ms ease}
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-group(root),::view-transition-new(root){animation-duration:1ms!important}
+  body{transition:none}
+}
