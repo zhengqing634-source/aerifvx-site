@@ -46,7 +46,7 @@ export default function MerchantAdminLogin(){
  }
  return <main className="merchant-public store-ambient-page"><div className="merchant-public-inner" style={{maxWidth:620}}>
   <header className="merchant-public-head"><span>AERIFVX / MERCHANT ADMIN</span><h1>商家管理审核登录</h1><p>使用注册店铺时的邮箱或商家账号与密码登录。此入口仅供已注册商家使用，不提供注册功能。</p></header>
-  <section className="store-account" style={{marginTop:28}}>
+  <section className="store-account merchant-login-panel" style={{marginTop:28}}>
    <label className="store-label" htmlFor="merchant-admin-identity">注册邮箱 / 商家账号</label>
    <input id="merchant-admin-identity" className="store-input" value={identity} onChange={e=>setIdentity(e.target.value)} autoComplete="username" placeholder="邮箱地址或商家账号"/>
    <label className="store-label" htmlFor="merchant-admin-password">登录密码</label>
