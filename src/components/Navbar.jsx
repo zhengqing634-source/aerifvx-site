@@ -121,7 +121,7 @@ export default function Navbar() {
         </div>
       </header>
 
-      <div id="aerifvx-mobile-navigation" ref={menuRef} className={`mobile-panel${open ? ' open' : ''}`} aria-hidden={!open} inert={!open} role="dialog" aria-modal="true" aria-label="移动端主导航">
+      <div id="aerifvx-mobile-navigation" ref={menuRef} className={`mobile-panel${open ? ' open' : ''}`} aria-hidden={!open} inert={!open ? '' : undefined} role="dialog" aria-modal="true" aria-label="移动端主导航">
         <nav className="mobile-links" aria-label="移动端导航">
           {NAV_ITEMS.map((item, i) => (
             <NavLink
