@@ -82,7 +82,7 @@ export default function TurnstileCaptcha({onToken}){
  return <div className="merchant-turnstile-wrap" aria-live="polite">
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',marginBottom:8}}>
    <strong style={{fontSize:13}}>{mode==='turnstile'?'首选安全验证':'备用安全验证'}</strong>
-   <button type="button" onClick={()=>switchMode(mode==='turnstile'?'fallback':'turnstile')} disabled={verifying||loading} style={{padding:'7px 10px',borderRadius:9,fontSize:12}}>{mode==='turnstile'?'原验证不可用？使用备用验证':'返回原有验证方式'}</button>
+   <button type="button" className="captcha-mode-switch" aria-pressed={mode==='fallback'} onClick={()=>switchMode(mode==='turnstile'?'fallback':'turnstile')} disabled={verifying||loading}>{mode==='turnstile'?'切换到备用验证方式':'切换回原有验证方式'}</button>
   </div>
   {mode==='turnstile'?<div ref={mountRef} style={{minHeight:66,display:'flex',alignItems:'center'}}/>:<>
    <div className="merchant-turnstile" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',minHeight:76}}>
