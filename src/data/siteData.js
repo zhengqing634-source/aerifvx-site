@@ -190,24 +190,23 @@ export const cryptoProjects = [
     slug: 'minc',
     name: 'MINC',
     logoText: 'MINC',
-    tagline: 'AeRifvX 加密生态第二项目 · 计划发布',
-    status: '计划发布',
-    releaseDate: '2026-11-27',
+    tagline: 'AeRifvX 加密生态第二项目 · 状态待核实',
+    status: '状态待核实',
+    releaseDate: '待核实',
     network: '待公布',
     contractAddress: null,
     intro:
-      'MINC 是 AeRifvX 加密生态规划中的第二枚加密生态币，计划于 2026 年 11 月 27 日发布。MINC 将围绕生态协作与价值流通场景展开设计，项目参数与生态规划将在发布时同步公开。',
+      'MINC 是 AeRifvX 加密生态规划中的第二枚加密生态币。原计划发布日期为 2026 年 11 月 27 日，该日期已过；目前官网尚无可核实的正式发布公告、合约地址及网络信息，项目当前状态以 AeRifvX 后续正式公告为准。',
     initialMarketCap: {
       valueLabel: '待公布',
-      note: '项目计划发布，相关数据将于发布时公开'
+      note: '项目发布状态及相关数据待官方确认'
     },
     currentMarketCap: {
       valueLabel: '待公布',
-      note: '项目计划发布，相关数据将于发布时公开'
+      note: '项目发布状态及相关数据待官方确认'
     },
     milestones: [
-      { date: '2026-11-27', title: 'MINC 计划发布', desc: 'AeRifvX 计划于 2026 年 11 月 27 日发布 MINC 加密生态币。', highlight: true },
-      { date: '发布后', title: '生态规划同步公开', desc: '项目参数、生态规划与治理框架将在发布后逐步公开。' }
+      { date: '待核实', title: '项目进展待官方确认', desc: '原计划发布日期已过；正式发布状态、合约地址与区块链网络信息以 AeRifvX 后续正式公告为准。', highlight: true }
     ],
     visionTitle: 'MINC 规划与生态定位',
     visionCards: [
