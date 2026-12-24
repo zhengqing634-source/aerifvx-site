@@ -108,8 +108,11 @@ export default function Navbar() {
           </div>
 
           <button
+            ref={burgerRef}
+            type="button"
             className={`nav-burger${open ? ' open' : ''}`}
             aria-label={open ? '关闭菜单' : '打开菜单'}
+            aria-controls="aerifvx-mobile-navigation"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
@@ -118,7 +121,7 @@ export default function Navbar() {
         </div>
       </header>
 
-      <div className={`mobile-panel${open ? ' open' : ''}`} aria-hidden={!open}>
+      <div id="aerifvx-mobile-navigation" ref={menuRef} className={`mobile-panel${open ? ' open' : ''}`} aria-hidden={!open} inert={!open} role="dialog" aria-modal="true" aria-label="移动端主导航">
         <nav className="mobile-links" aria-label="移动端导航">
           {NAV_ITEMS.map((item, i) => (
             <NavLink
