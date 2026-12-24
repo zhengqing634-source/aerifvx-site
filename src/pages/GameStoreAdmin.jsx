@@ -44,6 +44,8 @@ export default function GameStoreAdmin() {
   const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
   const [securityOverview, setSecurityOverview] = useState(null)
   const [securityLoading, setSecurityLoading] = useState(false)
+  const securityTrend = Array.isArray(securityOverview?.trend_24h) ? securityOverview.trend_24h : []
+  const securityTrendMax = Math.max(1, ...securityTrend.map(bucket => Number(bucket.threat_count || 0) + Number(bucket.endpoint_count || 0)))
 
 
   function sortMerchantRows(rows) {
@@ -700,6 +702,38 @@ export default function GameStoreAdmin() {
                     <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
                   </div>
                 </div>
+                <section className="admin-order-accordion" aria-label="近24小时安全事件趋势">
+                  <div className="admin-order-row-heading">
+                    <strong>近 24 小时安全事件趋势</strong>
+                    <span>按小时统计 · 自动刷新</span>
+                  </div>
+                  <p className="store-note" style={{margin:'.5rem 0'}}>柱状图展示每小时异常封锁与接口限流记录；记录代表触发阈值，不等同于已确认攻击。</p>
+                  <div style={{display:'flex',gap:'1rem',flexWrap:'wrap',marginBottom:'.55rem',fontSize:'.75rem'}}>
+                    <span style={{display:'inline-flex',alignItems:'center',gap:'.35rem'}}><i aria-hidden="true" style={{width:9,height:9,borderRadius:3,background:'#75a9f5',display:'inline-block'}} />异常封锁</span>
+                    <span style={{display:'inline-flex',alignItems:'center',gap:'.35rem'}}><i aria-hidden="true" style={{width:9,height:9,borderRadius:3,background:'#54c6ad',display:'inline-block'}} />接口限流</span>
+                  </div>
+                  {securityTrend.length ? (
+                    <div style={{display:'flex',alignItems:'stretch',gap:'.35rem',height:104,overflowX:'auto',padding:'.25rem 0'}}>
+                      {securityTrend.map((bucket,index) => {
+                        const threat = Number(bucket.threat_count || 0)
+                        const endpoint = Number(bucket.endpoint_count || 0)
+                        const threatHeight = threat ? Math.max(2, threat / securityTrendMax * 72) : 0
+                        const endpointHeight = endpoint ? Math.max(2, endpoint / securityTrendMax * 72) : 0
+                        const date = new Date(bucket.hour)
+                        const hour = date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
+                        return (
+                          <div key={bucket.hour} title={`${date.toLocaleString()} · 异常封锁 ${threat} · 接口限流 ${endpoint}`} style={{flex:'1 0 9px',minWidth:9,display:'flex',flexDirection:'column',justifyContent:'flex-end',alignItems:'center',gap:'.25rem'}}>
+                            <div style={{height:76,width:'100%',display:'flex',flexDirection:'column',justifyContent:'flex-end',alignItems:'stretch',gap:2}}>
+                              {endpointHeight > 0 && <span style={{height:`${endpointHeight}px`,borderRadius:3,background:'#54c6ad',display:'block'}} />}
+                              {threatHeight > 0 && <span style={{height:`${threatHeight}px`,borderRadius:3,background:'#75a9f5',display:'block'}} />}
+                            </div>
+                            <small style={{fontSize:'.62rem',color:'var(--text-muted)',whiteSpace:'nowrap'}}>{index % 6 === 0 ? hour : ''}</small>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : <p className="muted">暂无趋势数据，刷新后会显示最近 24 小时的逐小时统计。</p>}
+                </section>
                 {securityOverview?.blocks?.length ? securityOverview.blocks.map(block => (
                   <article key={block.fingerprint_hash} className="admin-order-accordion">
                     <div className="admin-order-row-heading">
