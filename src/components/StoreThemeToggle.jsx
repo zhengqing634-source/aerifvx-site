@@ -22,7 +22,7 @@ export default function StoreThemeToggle(){
   // View Transitions captures the current page and reveals the new theme without scaling the page.
   if(typeof document.startViewTransition==='function'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
    const transition=document.startViewTransition(applyTheme)
-   transition.finished.finally(()=>setIsChanging(false))
+   transition.finished.then(()=>setIsChanging(false),()=>setIsChanging(false))
   }else{
    applyTheme()
    window.setTimeout(()=>setIsChanging(false),180)
