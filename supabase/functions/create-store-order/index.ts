@@ -2,13 +2,27 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://zhengqing634-source.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Cache-Control": "no-store",
+  "Pragma": "no-cache",
   "Content-Type": "application/json",
 };
 
 const PRODUCTS: Record<string, { amount: number; game: string }> = {
+
+function isAllowedOrigin(req: Request) {
+  const origin = req.headers.get("Origin");
+  // Non-browser clients may omit Origin; identity and action authorization remain mandatory.
+  return !origin || origin === "https://zhengqing634-source.github.io";
+}
+
   // Legacy product IDs remain valid for orders created before this catalog update.
   day: { amount: 500, game: "原神" },
   week: { amount: 2500, game: "三角洲" },
@@ -41,6 +55,7 @@ async function sha256(value: string) {
 }
 
 Deno.serve(async (req: Request) => {
+  if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "仅支持 POST 请求" }, 405);
 
