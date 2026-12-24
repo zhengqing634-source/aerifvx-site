@@ -28,7 +28,7 @@ Deno.serve(async(req)=>{
   }
   async function finishLogin(data:any){
    if(!data?.user?.id||!data?.session?.access_token)throw new Error("登录验证失败。请检查邮箱和密码。");
-   const {data:row,error}=await admin.schema("private").from("store_buyer_accounts").select("id,status,login_mode,email,username").eq("user_id",data.user.id).maybeSingle();
+   const {data:row,error}=await admin.rpc("get_store_buyer_account",{p_user_id:data.user.id});
    if(error||!row)throw new Error("买家账号资料不存在，请先完成注册。");
    if(row.status!=="approved")throw new Error(row.status==="pending"?"账号正在自动审核，请稍候。":"账号当前不可用，请联系平台支持。");
    await bind(data.user.id);
@@ -40,7 +40,7 @@ Deno.serve(async(req)=>{
    const {data,error}=await auth.auth.signUp({email,password,options:{captchaToken:captcha,data:{account_type:"buyer",login_mode:"email_otp"}}});
    if(error)throw error;
    if(!data.user?.id)return json({error:"注册请求未完成，请重试。"},400);
-   const {error:insertError}=await admin.schema("private").from("store_buyer_accounts").upsert({user_id:data.user.id,login_mode:"email_otp",email,status:"pending",updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"email_otp",p_email:email,p_username:"",p_status:"pending",p_review_note:"等待邮箱验证码验证，验证通过后自动审核。"});
    if(insertError)throw insertError;
    return json({ok:true,needs_otp:true,message:"验证码已发送至邮箱。验证成功后账号将自动通过审核。"});
   }
@@ -50,8 +50,8 @@ Deno.serve(async(req)=>{
    const {data,error}=await auth.auth.verifyOtp({email,token,type:"signup"});
    if(error)throw error;
    if(!data.user?.id||!data.session?.access_token)throw new Error("邮箱验证未完成，请重新获取验证码。");
-   const {error:updateError}=await admin.schema("private").from("store_buyer_accounts").update({status:"approved",reviewed_at:new Date().toISOString(),review_note:"邮箱验证码验证通过，系统自动审核通过。",updated_at:new Date().toISOString()}).eq("user_id",data.user.id);
-   if(updateError)throw updateError;
+   const {data:approved,error:updateError}=await admin.rpc("approve_store_buyer_account",{p_user_id:data.user.id});
+   if(updateError||!approved)throw updateError||new Error("账号自动审核失败");
    await bind(data.user.id);
    return json({ok:true,session:data.session,account:{login_mode:"email_otp",email}});
   }
@@ -59,11 +59,11 @@ Deno.serve(async(req)=>{
    const username=String(b.username||"").trim().toLowerCase(),password=String(b.password||"");
    if(!/^[a-z0-9_]{4,24}$/.test(username)||password.length<8)return json({error:"账号需为4–24位小写字母、数字或下划线，密码至少8位。"},400);
    const email=username+"@buyer.aerifvx.invalid";
-   const {data:existing}=await admin.schema("private").from("store_buyer_accounts").select("id").eq("username",username).maybeSingle();
+   const {data:existing}=await admin.rpc("find_store_buyer_username",{p_username:username});
    if(existing)return json({error:"该账号名称已被使用。"},409);
    const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{account_type:"buyer",login_mode:"username_password",username}});
    if(error)throw error;
-   const {error:insertError}=await admin.schema("private").from("store_buyer_accounts").insert({user_id:data.user.id,login_mode:"username_password",username,status:"approved",reviewed_at:new Date().toISOString(),review_note:"人机验证通过，系统自动审核通过。"});
+   const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"username_password",p_email:"",p_username:username,p_status:"approved",p_review_note:"人机验证通过，系统自动审核通过。"});
    if(insertError){await admin.auth.admin.deleteUser(data.user.id);throw insertError;}
    const {data:loginData,error:loginError}=await auth.auth.signInWithPassword({email,password});
    if(loginError)throw loginError;
@@ -75,7 +75,7 @@ Deno.serve(async(req)=>{
    if(!identity||!password)return json({error:"请输入账号和密码。"},400);
    let email=identity;
    if(!identity.includes("@")){
-    const {data:row,error}=await admin.schema("private").from("store_buyer_accounts").select("email,login_mode").eq("username",identity).maybeSingle();
+    const {data:row,error}=await admin.rpc("find_store_buyer_username",{p_username:identity});
     if(error||!row||row.login_mode!=="username_password")return json({error:"账号或密码错误。"},401);
     email=identity+"@buyer.aerifvx.invalid";
    }
