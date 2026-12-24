@@ -2449,3 +2449,19 @@ body.light .merchant-portal-page>.merchant-portal-hero>.container::before{opacit
 @media(prefers-reduced-motion:reduce){
  .merchant-admin-login-page:before,.merchant-admin-login-page:after{animation:none!important;will-change:auto}
 }
+
+
+/* Maintenance billing belongs to the authenticated merchant control panel only. */
+.merchant-maintenance-card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;margin:24px 0 30px;padding:clamp(20px,3.5vw,30px);border:1px solid rgba(115,177,211,.22);border-radius:20px;background:linear-gradient(135deg,rgba(20,55,78,.075),rgba(116,105,184,.075)),var(--sv-card,rgba(255,255,255,.72));box-shadow:0 14px 42px rgba(25,65,100,.07);overflow:hidden}
+.merchant-maintenance-card:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 0% 0%,rgba(66,190,211,.12),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(153,124,226,.12),transparent 48%)}
+.merchant-maintenance-copy,.merchant-maintenance-actions{position:relative;z-index:1}
+.merchant-maintenance-copy h3{margin:8px 0;font-size:clamp(20px,3vw,26px)}
+.merchant-maintenance-copy>p{margin:8px 0;color:var(--sv-muted,#68798a);line-height:1.7}
+.merchant-maintenance-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:14px}
+.merchant-maintenance-meta strong{font-size:22px;letter-spacing:-.03em}
+.merchant-maintenance-meta span{font-size:12px;color:var(--sv-muted,#68798a)}
+.merchant-maintenance-pending{color:#b7791f!important;font-size:13px}
+.merchant-maintenance-rejected{color:#c44d62!important;font-size:13px}
+.merchant-maintenance-actions{display:flex;flex-direction:column;gap:10px;min-width:180px}
+.merchant-maintenance-actions .btn{white-space:nowrap}
+@media(max-width:680px){.merchant-maintenance-card{align-items:stretch;flex-direction:column;gap:16px}.merchant-maintenance-actions{width:100%;min-width:0}.merchant-maintenance-actions .btn{width:100%}}
