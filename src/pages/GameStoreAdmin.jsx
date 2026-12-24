@@ -789,7 +789,7 @@ export default function GameStoreAdmin() {
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
             <TurnstileCaptcha key={captchaAttempt} onToken={setCaptchaToken} />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || !username.trim() || !captchaToken} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
               <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME || !captchaToken} onClick={register}>首次注册管理员</button>
             </div>
             {busy && <LoadingIndicator label="正在验证身份并获取管理数据…" variant="bar" />}
