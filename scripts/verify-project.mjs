@@ -13,6 +13,7 @@ const merchantPortal = read('../src/pages/MerchantPortal.jsx')
 const downloads = read('../src/pages/StoreDownloads.jsx')
 const app = read('../src/App.jsx')
 const searchPage = read('../src/pages/Search.jsx')
+const privacyPage = read('../src/pages/Privacy.jsx')
 const navbar = read('../src/components/Navbar.jsx')
 const siteData = read('../src/data/siteData.js')
 const adminFunction = read('../supabase/functions/store-admin/index.ts')
@@ -34,6 +35,9 @@ for (const id of ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_
   assert.ok(adminFunction.includes('"' + id + '"'), 'server review validation missing variable-expiry product: ' + id)
 }
 assert.ok(app.includes("path=\"/search\"") && app.includes("import('./pages/Search')"), 'site search route must be registered')
+assert.ok(app.includes("path=\"/privacy\"") && app.includes("import('./pages/Privacy')"), 'privacy center route must be registered')
+assert.ok(privacyPage.includes('保存期限') && privacyPage.includes('Supabase') && privacyPage.includes('钱包私钥'), 'privacy center must explain data retention, backend service and sensitive-information safety')
+assert.ok(siteData.includes("{ label: '隐私与安全中心', to: '/privacy' }") && searchPage.includes("to: '/privacy'"), 'privacy center must be discoverable from footer and site search')
 assert.ok(navbar.includes("to: '/search'") && siteData.includes("{ label: '站内搜索', to: '/search' }"), 'site search must be discoverable from navigation and footer')
 assert.ok(searchPage.includes('aria-label="站内搜索"') && searchPage.includes('navigator') === false, 'site search should be accessible and remain local-only')
 for (const route of ['/game-store', '/game-store-downloads', '/game-store-merchant', '/merchant-admin', '/merchant/:slug', '/merchant/:slug/downloads', '/game-store-admin']) {
