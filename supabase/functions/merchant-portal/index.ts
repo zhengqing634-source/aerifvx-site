@@ -22,6 +22,61 @@ function isAllowedOrigin(req: Request) {
   return !origin || origin === "https://zhengqing634-source.github.io";
 }
 
+async function readJsonBody(req: Request) {
+  const declaredLength = Number(req.headers.get("content-length") || "0");
+  if (declaredLength > 65536) throw Object.assign(new Error("请求内容过大"), { status: 413 });
+  if (!req.body) throw Object.assign(new Error("请求内容为空"), { status: 400 });
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 65536) {
+        await reader.cancel();
+        throw Object.assign(new Error("请求内容过大"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid JSON object");
+    return parsed;
+  } catch {
+    throw Object.assign(new Error("请求 JSON 格式无效"), { status: 400 });
+  }
+}
+
+async function enforceMerchantRateLimit(supabase: any, req: Request, serviceKey: string, action: string) {
+  const forwardedChain = (req.headers.get("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+  if (!clientIp || clientIp.length > 128) {
+    return json({ error: "暂时无法验证请求来源，请稍后重试" }, 503);
+  }
+  const ipFingerprint = await sha256("store-api-ip:" + clientIp + ":" + serviceKey);
+  const keyFingerprint = await sha256("store-api-key:merchant-portal:" + action + ":" + clientIp + ":" + serviceKey);
+  const { data, error } = await supabase.rpc("consume_activation_rate_limit", {
+    p_ip_fingerprint: ipFingerprint,
+    p_key_fingerprint: keyFingerprint
+  });
+  if (error) throw error;
+  if (data?.allowed) return null;
+  const retryAfter = Number(data?.retry_after_seconds || 60);
+  return new Response(JSON.stringify({ error: "操作过于频繁，请稍后重试", code: "RATE_LIMITED", retry_after_seconds: retryAfter }), {
+    status: 429,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": String(retryAfter) }
+  });
+}
+
 const USERNAME_DOMAIN = "merchant.aerifvx.com";
 
 const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
@@ -187,8 +242,24 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json({ error: "服务器配置不完整" }, 500);
     const supabase = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const body = await req.json();
+    if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+      return json({ error: "仅支持 application/json 请求" }, 415);
+    }
+    const body = await readJsonBody(req);
     const action = String(body.action || "");
+    const rateLimitedActions = new Set([
+      "register_username",
+      "complete_email_registration",
+      "submit_maintenance_payment",
+      "queue_source_build",
+      "analyze_custom_product_source",
+      "publish_custom_product_with_file",
+      "register_merchant_file"
+    ]);
+    if (rateLimitedActions.has(action)) {
+      const limited = await enforceMerchantRateLimit(supabase, req, serviceKey, action);
+      if (limited) return limited;
+    }
 
     if (action === "public_storefront") {
       const slug = String(body.slug || "").toLowerCase();
@@ -768,6 +839,8 @@ Deno.serve(async (req: Request) => {
 
     return json({ error: "不支持的操作。" }, 400);
   } catch (error) {
+    const status = Number((error as any)?.status || 500);
+    if (status === 400 || status === 413) return json({ error: (error as Error).message }, status);
     console.error("merchant-portal error", error);
     return json({ error: "商家服务暂时不可用，请稍后重试。" }, 500);
   }
