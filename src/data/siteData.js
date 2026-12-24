@@ -478,7 +478,7 @@ export const announcements = [
   },
   {
     id: 'minc-launch-notice',
-    title: '关于计划发布 MINC 加密生态币的通知',
+    title: '关于 MINC 项目原计划日期及当前状态的说明',
     category: '项目动态',
     date: '2026-11-27',
     summary: 'MINC 原计划发布日期为 2026 年 11 月 27 日；当前正式发布状态尚待 AeRifvX 官方确认。',
