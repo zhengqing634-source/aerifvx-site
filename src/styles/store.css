@@ -2705,3 +2705,25 @@ html.arx-store-page-active body{overflow-anchor:none!important}
 .store-v2{overflow-anchor:none;scroll-margin-top:0}
 .store-v2-hero,.store-v2-topbar{scroll-margin-top:0;overflow-anchor:none}
 .store-v2-ribbon-canvas{pointer-events:none}
+
+
+/* High-contrast captcha mode switch: readable in both themes and touch-friendly. */
+.merchant-turnstile-wrap{background:rgba(10,20,34,.88);border-color:rgba(156,195,229,.3);border-radius:16px;color:#f3f7fc}
+.merchant-turnstile-wrap>div:first-child strong{color:#f5f8ff;font-size:14px;letter-spacing:.015em}
+.captcha-mode-switch{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 15px;border:1px solid rgba(142,196,238,.72);border-radius:999px;background:linear-gradient(135deg,#245b83,#334b79);color:#fff!important;font:600 14px/1.25 inherit;letter-spacing:.01em;text-align:center;text-shadow:0 1px 1px rgba(0,0,0,.25);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.captcha-mode-switch:hover{background:linear-gradient(135deg,#3279a8,#465f98);border-color:#b9e1ff}
+.captcha-mode-switch:focus-visible{outline:3px solid #8fd2ff;outline-offset:3px}
+.captcha-mode-switch:disabled{opacity:.55;cursor:wait}
+.merchant-turnstile-status{color:#d5e2ef;font-size:13px;font-weight:500}
+.merchant-turnstile-status.is-verified{color:#83e3b5}
+.merchant-turnstile-wrap input{min-height:44px;padding:10px 12px;border:1px solid rgba(173,201,229,.42);border-radius:10px;background:#101e30;color:#fff;font-size:15px}
+.merchant-turnstile-wrap input::placeholder{color:#aebed0;opacity:1}
+body.light .merchant-turnstile-wrap{background:#f5f9fd;border-color:#b9cddd;color:#172b40}
+body.light .merchant-turnstile-wrap>div:first-child strong{color:#17334c}
+body.light .captcha-mode-switch{background:linear-gradient(135deg,#155d91,#315a91);border-color:#174f7c;color:#fff!important}
+body.light .captcha-mode-switch:hover{background:linear-gradient(135deg,#1d76ad,#426eae)}
+body.light .merchant-turnstile-status{color:#38556e}
+body.light .merchant-turnstile-status.is-verified{color:#08784c}
+body.light .merchant-turnstile-wrap input{background:#fff;color:#15283b;border-color:#9eb6ca}
+body.light .merchant-turnstile-wrap input::placeholder{color:#637b90}
+@media(max-width:480px){.captcha-mode-switch{min-height:42px;padding:10px 13px;font-size:14px}.merchant-turnstile-wrap>div:first-child{align-items:flex-start!important}.merchant-turnstile-wrap>div:first-child strong{max-width:100%}}
