@@ -43,7 +43,7 @@ export default function MerchantAdminLogin(){
    setNotice('登录成功，正在进入本店管理审核中心…')
    window.location.hash='#/game-store-merchant'
   }catch(e){setNotice(e.message||'登录失败，请稍后重试。')}
-  finally{setBusy(false)}
+  finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}
  }
  return <main className="merchant-public store-ambient-page merchant-admin-login-page"><div className="merchant-admin-login-topbar"><a href="#/game-store-merchant" className="merchant-admin-login-brand">AeRifvX <small>MERCHANT ADMIN</small></a><StoreThemeToggle/></div><div className="merchant-public-inner" style={{maxWidth:620}}>
   <header className="merchant-public-head"><span>AERIFVX / MERCHANT ADMIN</span><h1>商家管理审核登录</h1><p>使用注册店铺时的邮箱或商家账号与密码登录。此入口仅供已注册商家使用，不提供注册功能。</p></header>
