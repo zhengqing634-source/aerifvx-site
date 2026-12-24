@@ -495,10 +495,8 @@ Deno.serve(async (req: Request) => {
       if (!orderIds.length) return json({ licenses: [] });
       const { data: rows, error } = await supabase.from("store_licenses").select("id,order_id,customer_email,game,product_id,status,starts_at,expires_at,created_at,revoked_at,revocation_reason").in("order_id", orderIds).order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
-      const ids = (rows || []).map((row: any) => row.id);
-      let keyById = new Map<string, string>();
-      if (ids.length) { const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: ids }); if (keyError) throw keyError; keyById = new Map((keyRows || []).map((row: any) => [row.license_id, row.license_key])); }
-      return json({ licenses: (rows || []).map((row: any) => ({ ...row, license_key: keyById.get(row.id) || null })) });
+      // Merchant license listings contain metadata only; never disclose keys in bulk.
+      return json({ licenses: rows || [] });
     }
 
     if (action === "merchant_restore_license") {
