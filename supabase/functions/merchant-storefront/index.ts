@@ -88,6 +88,12 @@ Deno.serve(async(req:Request)=>{
   if(action==="create_order"){
    const slug=String(b.slug||"").toLowerCase(),productId=String(b.product_id||""),email=String(b.email||"").trim().toLowerCase(),method=String(b.payment_method||"");
    if(!/^[a-z0-9][a-z0-9-]{2,63}$/.test(slug))return json({error:"店铺地址无效"},400);
+   const bearer=req.headers.get("authorization")||"",accessToken=bearer.startsWith("Bearer ")?bearer.slice(7):"";
+   if(!accessToken)return json({error:"购买前必须先登录用户账号并完成人机验证。",code:"BUYER_AUTH_REQUIRED"},401);
+   const {data:authData,error:authError}=await db.auth.getUser(accessToken);
+   if(authError||!authData.user)return json({error:"用户登录状态已失效，请重新登录。",code:"BUYER_AUTH_REQUIRED"},401);
+   const {data:buyer,error:buyerError}=await db.schema("private").from("store_buyer_accounts").select("status").eq("user_id",authData.user.id).maybeSingle();
+   if(buyerError||!buyer||buyer.status!=="approved")return json({error:"用户账号尚未完成自动审核，请先完成注册和邮箱验证。",code:"BUYER_ACCOUNT_NOT_APPROVED"},403);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return json({error:"请填写有效联系邮箱"},400);
    if(!["wechat","alipay"].includes(method))return json({error:"付款方式无效"},400);
    const {data:m,error:me}=await db.from("store_merchants").select("id,slug,store_name,status,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at").eq("slug",slug).maybeSingle();
@@ -118,7 +124,7 @@ Deno.serve(async(req:Request)=>{
    }
    const token=randomToken(),hash=await sha256(token);
    const {data:o,error:oe2}=await db.from("store_orders").insert({
-    customer_email:email,product_id:productId,selected_game:p.game,amount_cents:salePrice,
+    customer_email:email,user_id:authData.user.id,product_id:productId,selected_game:p.game,amount_cents:salePrice,
     guest_token_hash:hash,payment_status:"pending",payment_review_status:"not_submitted",payment_method:method,
     merchant_id:m.id,merchant_store_slug:m.slug,merchant_store_name:m.store_name
    }).select("id,customer_email,product_id,selected_game,amount_cents,payment_status,payment_review_status,payment_method,created_at").single();
