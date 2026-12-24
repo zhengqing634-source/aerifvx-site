@@ -2264,3 +2264,11 @@ a:not(.brand):not(.btn):focus-visible{outline:2px solid var(--ice-400);outline-o
   .mobile-link { padding-top: 0.62rem; padding-bottom: 0.62rem; }
   .mobile-foot { gap: 0.75rem; padding-top: 1.25rem; }
 }
+
+
+.site-legal-notice{width:100%;max-width:1240px;margin:18px auto 10px;padding:12px 16px;text-align:center;font-size:12px;line-height:1.7;letter-spacing:.015em;color:#60758a;border-top:1px solid rgba(100,135,165,.2);box-sizing:border-box}
+.site-legal-notice span{padding:0 .35em;color:#8ca4b8}
+body:not(.light) .site-legal-notice{color:#b7c9da;border-color:rgba(150,190,220,.18)}
+body.light .site-legal-notice{color:#526b82;border-color:rgba(65,110,150,.18)}
+[role="dialog"]::after{content:"网站服务由 AeRifvX 提供 · 备案号：蜀ICP备2025132904号";display:block;clear:both;margin:16px 0 0;padding:12px 4px 0;border-top:1px solid rgba(125,165,198,.22);font-size:11px;line-height:1.65;text-align:center;letter-spacing:.01em;color:#a9bdcf}
+body.light [role="dialog"]::after{color:#536f87;border-color:rgba(65,110,150,.2)}
