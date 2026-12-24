@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
       "restore_license", "revoke_license", "create_activation_project", "set_activation_project",
       "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment",
       "register_developer_source", "analyze_developer_source", "register_developer_file",
-      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block"
+      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "set_security_emergency_mode"
     ]);
     if (auditedAdminActions.has(String(body.action || ""))) {
       await writeSecurityAudit(supabase, "admin", user.id, String(body.action), body);
@@ -289,6 +289,16 @@ Deno.serve(async (req: Request) => {
       });
       if (error) throw error;
       return json({ security: data });
+    }
+
+    if (body.action === "set_security_emergency_mode") {
+      if (typeof body.enabled !== "boolean") return json({ error: "紧急保护模式参数无效。" }, 400);
+      const { data, error } = await supabase.rpc("set_store_security_emergency_mode", {
+        p_enabled: body.enabled,
+        p_admin_user_id: user.id
+      });
+      if (error) throw error;
+      return json({ result: data });
     }
 
     if (body.action === "release_security_ip_block") {
