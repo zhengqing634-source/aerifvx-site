@@ -248,6 +248,34 @@ async function sha256Hex(value: string) {
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
+async function enforceAdminIpFirewall(supabase: any, req: Request, serviceKey: string) {
+  const forwardedChain = (req.headers.get("x-forwarded-for") || "")
+    .split(",").map(value => value.trim()).filter(Boolean);
+  const clientIp = req.headers.get("cf-connecting-ip") || forwardedChain[forwardedChain.length - 1] || "";
+  if (!clientIp || clientIp.length > 128) {
+    return new Response(JSON.stringify({ error: "暂时无法验证请求来源，请稍后重试。" }), {
+      status: 503, headers: { ...corsHeaders, "Retry-After": "30" }
+    });
+  }
+  const ipFingerprint = await sha256Hex("activation-ip:" + clientIp + ":" + serviceKey);
+  const requestFingerprint = await sha256Hex("store-admin-request:" + crypto.randomUUID() + ":" + serviceKey);
+  const { data, error } = await supabase.rpc("consume_activation_rate_limit", {
+    p_ip_fingerprint: ipFingerprint,
+    p_key_fingerprint: requestFingerprint
+  });
+  if (error) {
+    console.error("admin IP firewall check failed");
+    return new Response(JSON.stringify({ error: "安全防护暂时不可用，请稍后重试。" }), {
+      status: 503, headers: { ...corsHeaders, "Retry-After": "30" }
+    });
+  }
+  if (data?.allowed) return null;
+  const retryAfter = Math.max(1, Number(data?.retry_after_seconds) || 60);
+  return new Response(JSON.stringify({ error: "管理员接口请求过于频繁，安全防护已暂时拦截。", retry_after_seconds: retryAfter }), {
+    status: 429, headers: { ...corsHeaders, "Retry-After": String(retryAfter) }
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -258,13 +286,16 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) return json({ error: "服务器配置不完整" }, 500);
 
+    const supabase = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const firewallResponse = await enforceAdminIpFirewall(supabase, req, serviceKey);
+    if (firewallResponse) return firewallResponse;
+
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "需要管理员登录" }, 401);
 
-    const supabase = createClient(url, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
     const user = userData?.user;
     if (userError || !user || user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
