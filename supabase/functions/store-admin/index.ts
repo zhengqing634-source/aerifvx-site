@@ -251,7 +251,7 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await supabase.from("store_orders")
         .update({ archived_at: archivedAt, archived_by: user.id })
         .eq("payment_status", "pending")
-        .neq("payment_review_status", "rejected")
+        .eq("payment_review_status", "not_submitted")
         .is("archived_at", null)
         .select("id");
       if (error) throw error;
