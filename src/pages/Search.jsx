@@ -82,7 +82,7 @@ export default function Search() {
               <label htmlFor="site-search-input" className="fine" style={{ display: 'block', marginBottom: '0.75rem' }}>输入关键词</label>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'stretch', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 260px', position: 'relative' }}>
-                  <Icon name="search" size={19} />
+                  <Icon name="search" size={19} style={{ position: 'absolute', left: '1rem', top: '1.1rem', pointerEvents: 'none' }} />
                   <input
                     id="site-search-input"
                     type="search"
