@@ -3,6 +3,7 @@ import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
+import TurnstileCaptcha from '../components/TurnstileCaptcha'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -12,6 +13,8 @@ const ADMIN_EMAIL = 'zhengqing634@gmail.com'
 export default function GameStoreAdmin() {
   const [username, setUsername] = useState(ADMIN_USERNAME)
   const [password, setPassword] = useState('')
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaAttempt, setCaptchaAttempt] = useState(0)
   const [merchantSession, setMerchantSession] = useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
   const [merchantProfile, setMerchantProfile] = useState(null)
   const [merchantOrders, setMerchantOrders] = useState([])
@@ -354,58 +357,59 @@ export default function GameStoreAdmin() {
   }
 
   async function register() {
+    if (!captchaToken) { setNotice('请先完成人机验证。'); return }
     setBusy(true)
     setNotice('')
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantAuth = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password }) })
-        const merchantData = await merchantAuth.json()
-        if (!merchantAuth.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确。请使用商家平台已注册的账号密码。')
-        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
-        setMerchantSession(merchantData)
+        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_token: captchaToken }) })
+        const merchantData = await merchantResponse.json()
+        if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确。请使用商家平台已注册的账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData.session))
+        setMerchantSession(merchantData.session)
         setPassword('')
-        await loadMerchantAccount(merchantData)
+        await loadMerchantAccount(merchantData.session)
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
       const response = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: ADMIN_EMAIL, password })
+        body: JSON.stringify({ email: ADMIN_EMAIL, password, gotrue_meta_security: { captcha_token: captchaToken } })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
       setPassword('')
       setNotice(data.access_token ? '管理员账户注册成功。' : '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
     } catch (error) { setNotice(error.message || '注册失败。') }
-    finally { setBusy(false) }
+    finally { setCaptchaToken(''); setCaptchaAttempt(v => v + 1); setBusy(false) }
   }
 
   async function login() {
+    if (!captchaToken) { setNotice('请先完成人机验证。'); return }
     setBusy(true)
     setNotice('')
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少8位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: 'POST',
-          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: username.trim().toLowerCase().includes('@') ? username.trim().toLowerCase() : username.trim().toLowerCase() + '@merchant.aerifvx.com', password })
+        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, {
+          method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_token: captchaToken })
         })
         const merchantData = await merchantResponse.json()
-        if (!merchantResponse.ok || !merchantData.access_token) throw new Error('商家账号或密码不正确，请使用已注册的商家账号密码。')
-        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData))
-        setMerchantSession(merchantData)
+        if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确，请使用已注册的商家账号密码。')
+        localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData.session))
+        setMerchantSession(merchantData.session)
         setPassword('')
-        await loadMerchantAccount(merchantData)
+        await loadMerchantAccount(merchantData.session)
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
       const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: ADMIN_EMAIL, password })
+        body: JSON.stringify({ email: ADMIN_EMAIL, password, gotrue_meta_security: { captcha_token: captchaToken } })
       })
       const data = await response.json()
       if (!response.ok || !data.access_token) throw new Error((data.msg || data.message || data.error_description || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || '登录失败，请检查账号密码。'))
@@ -417,7 +421,7 @@ export default function GameStoreAdmin() {
     } catch (error) {
       setNotice(error.message || '登录失败。')
     } finally {
-      setBusy(false)
+      setCaptchaToken(''); setCaptchaAttempt(v => v + 1); setBusy(false)
     }
   }
 
@@ -780,9 +784,10 @@ export default function GameStoreAdmin() {
             <input id="admin-username" className="store-input" type="text" value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" />
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
+            <TurnstileCaptcha key={captchaAttempt} siteKey="0x4AAAAAAG_m5c6VyGK-VzWb" onToken={setCaptchaToken} />
             <div className="auth-actions">
-              <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
-              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
+              <button className="btn btn--primary" disabled={busy || !password || !username.trim() || !captchaToken} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
+              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME || !captchaToken} onClick={register}>首次注册管理员</button>
             </div>
             {busy && <LoadingIndicator label="正在验证身份并获取管理数据…" variant="bar" />}
             <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
