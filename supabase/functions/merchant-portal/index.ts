@@ -88,23 +88,11 @@ async function bindAccountDevice(supabase: any, req: Request, serviceKey: string
     : { allowed: false, error: "此设备已达到最多绑定 2 个普通用户/商家账号的限制。" };
 }
 
-async function verifyTurnstile(req: Request, token: string) {
-  const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
-  if (!secret) throw new Error("服务器人机验证尚未配置，请联系管理员。");
-  if (!token || token.length > 2048) return false;
-  const form = new FormData();
-  form.set("secret", secret);
-  form.set("response", token);
-  const forwarded = req.headers.get("cf-connecting-ip");
-  if (forwarded && forwarded.length <= 128) form.set("remoteip", forwarded);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body: form,
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error("人机验证服务暂时不可用，请稍后重试。");
-  const result = await response.json();
-  return result?.success === true;
+async function consumeCaptchaProof(supabase: any, proof: string) {
+  if (!proof || proof.length > 256) return false;
+  const { data, error } = await supabase.rpc("consume_aerifvx_captcha_proof", { p_proof_hash: await sha256(proof) });
+  if (error) throw error;
+  return data === true;
 }
 
 async function enforceMerchantRateLimit(supabase: any, req: Request, serviceKey: string, action: string) {
@@ -408,7 +396,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "register_username") {
-      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      const captchaValid = await consumeCaptchaProof(supabase, String(body.captcha_proof || ""));
       if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const password = String(body.password || "");
@@ -449,7 +437,7 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "request_username_password_reset") {
-      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      const captchaValid = await verifyTurnstile(req, String(body.captcha_proof || ""));
       if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const deviceId = String(body.device_id || "");
@@ -478,7 +466,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "complete_username_password_reset") {
-      const captchaValid = await verifyTurnstile(req, String(body.captcha_token || ""));
+      const captchaValid = await verifyTurnstile(req, String(body.captcha_proof || ""));
       if (!captchaValid) return json({ error: "人机验证未通过或已过期，请重新验证。" }, 400);
       const username = String(body.username || "").trim().toLowerCase();
       const code = String(body.code || "").trim().toUpperCase();
