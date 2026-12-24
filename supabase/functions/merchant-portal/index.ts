@@ -70,10 +70,11 @@ async function enforceMerchantRateLimit(supabase: any, req: Request, serviceKey:
   });
   if (error) throw error;
   if (data?.allowed) return null;
-  if (Number(data?.key_count || 0) > 10) {
+  const keyThreshold = Number(data?.key_threshold || 10);
+  if (Number(data?.key_count || 0) > keyThreshold) {
     const { error: eventError } = await supabase.rpc("record_store_endpoint_rate_limit_event", {
       p_fingerprint_hash: keyFingerprint, p_endpoint_category: 'merchant_portal',
-      p_request_count: Number(data.key_count), p_threshold: 10
+      p_request_count: Number(data.key_count), p_threshold: keyThreshold
     });
     if (eventError) console.error("endpoint rate-limit event logging failed");
   }
