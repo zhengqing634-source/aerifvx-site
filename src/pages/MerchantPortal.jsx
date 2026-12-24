@@ -4,6 +4,7 @@ import PageHead from '../components/PageHead'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
+import QuickPaymentModal from '../components/QuickPaymentModal'
 import '../styles/store.css'
 const DEVICE_KEY='aerifvx_account_device_v1'
 function getAccountDeviceInfo(){
@@ -17,10 +18,11 @@ function getAccountDeviceInfo(){
  return {device_id:deviceId,device_model:model}
 }
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG',SK='aerifvx_merchant_session',DOMAIN='merchant.aerifvx.com'
+const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantPortal(){
  useSEO({title:'商家入驻中心',description:'AeRifvX商家注册、登录、商品配置、收款码与店铺管理中心。'})
  const [captchaToken,setCaptchaToken]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0),[failedAttempts,setFailedAttempts]=useState(0),[lockedUntil,setLockedUntil]=useState(0),[mode,setMode]=useState('register'),[method,setMethod]=useState('email'),[email,setEmail]=useState(''),[otp,setOtp]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[storeName,setStoreName]=useState(''),[contact,setContact]=useState(''),[description,setDescription]=useState(''),[otpSent,setOtpSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
- const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10),[recoveryNewPassword,setRecoveryNewPassword]=useState(''),[resetCodeModal,setResetCodeModal]=useState(null)
+ const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10),[maintenance,setMaintenance]=useState(null),[maintenancePaymentOpen,setMaintenancePaymentOpen]=useState(false),[maintenancePaymentMethod,setMaintenancePaymentMethod]=useState('wechat'),[maintenancePaymentReference,setMaintenancePaymentReference]=useState(''),[maintenancePaymentBusy,setMaintenancePaymentBusy]=useState(false),[maintenancePaymentMessage,setMaintenancePaymentMessage]=useState(''),[recoveryNewPassword,setRecoveryNewPassword]=useState(''),[resetCodeModal,setResetCodeModal]=useState(null)
  async function auth(path,payload){const body={...payload};if(body.captcha_token){body.gotrue_meta_security={...(body.gotrue_meta_security||{}),captcha_token:body.captcha_token};delete body.captcha_token}const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
  async function portal(payload,s=session){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(s?.access_token?{Authorization:'Bearer '+s.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'商家服务暂时不可用');return d}
  async function profile(s){
@@ -31,6 +33,7 @@ export default function MerchantPortal(){
   setStoreName(merchantData.store_name||'')
   setContact(merchantData.contact||'')
   setDescription(merchantData.description||'')
+  try{const maintenanceData=await portal({action:'maintenance_status'},s);setMaintenance(maintenanceData.maintenance||null)}catch(e){setMaintenance(null)}
   const next={...s,merchant_slug:merchantData.slug}
   localStorage.setItem(SK,JSON.stringify(next))
   setSession(next)
@@ -58,6 +61,18 @@ export default function MerchantPortal(){
   if(fileResult.status==='fulfilled')setProductFiles(fileResult.value.files||[])
   else{setProductFiles([]);setNotice('商家账号已验证；文件管理模块暂不可用：'+(fileResult.reason?.message||'请稍后刷新。'))}
   return merchantData
+ }
+ async function submitMaintenancePayment(){
+  if(!/^[A-Za-z0-9-]{4,100}$/.test(maintenancePaymentReference.trim())){setMaintenancePaymentMessage('请输入支付工具账单中的真实交易订单号（4–100位字母、数字或连字符）。');return}
+  setMaintenancePaymentBusy(true);setMaintenancePaymentMessage('')
+  try{
+   const d=await portal({action:'submit_maintenance_payment',payment_method:maintenancePaymentMethod,payment_reference:maintenancePaymentReference.trim()})
+   setMaintenancePaymentReference('')
+   setMaintenancePaymentMessage(d.message||'维护费申请已提交，等待开发商核验到账。')
+   const latest=await portal({action:'maintenance_status'})
+   setMaintenance(latest.maintenance||null)
+  }catch(e){setMaintenancePaymentMessage(e.message||'维护费申请提交失败')}
+  finally{setMaintenancePaymentBusy(false)}
  }
  async function archiveAllPendingOrders(){
   const count=orders.filter(o=>o.payment_status==='pending'&&o.payment_review_status!=='rejected').length
@@ -166,6 +181,16 @@ export default function MerchantPortal(){
  {mode==='login'&&method==='username'&&lockedUntil>Date.now()&&<p className="store-note" role="alert">账号已锁定10分钟，请稍后再试。错误次数达到5次后会自动锁定。</p>}{mode==='login'&&method==='username'&&failedAttempts>0&&lockedUntil===0&&<p className="store-note" role="status">密码错误 {failedAttempts}/5 次，还可尝试 {Math.max(0,5-failedAttempts)} 次。</p>}<p className="store-note">邮箱验证码、账号密码登录、注册及找回密码均需完成人机验证。密码由 Supabase Auth 安全哈希保存，不写入 GitHub。注册后均须管理员审核。</p></div></>:!merchant?<div className="store-account merchant-dashboard merchant-profile-loading" role="status" aria-live="polite"><div className="merchant-dashboard-head"><div><span className="index-no">— MERCHANT ACCOUNT</span><h2 className="display-s">正在连接商家管理中心</h2></div><button className="btn btn--ghost" type="button" onClick={logout}>退出登录</button></div><p className="store-note">{notice||"正在验证登录状态并读取店铺资料，请稍候…"}</p><div className="auth-actions"><button className="btn btn--primary" type="button" disabled={busy} onClick={refreshMerchantStatus}>{busy?"正在重试…":"重新连接 / 重试"}</button></div></div>:<div className="store-account merchant-dashboard">
  <div className="merchant-dashboard-head"><div><span className="index-no">— MERCHANT ACCOUNT</span><h2 className="display-s">{merchant?.store_name||'商家工作台'}</h2></div><div className="merchant-dashboard-actions"><button className="btn btn--ghost" type="button" disabled={busy} onClick={refreshMerchantStatus}>{busy?<LoadingIndicator label="刷新中" variant="inline" />:'刷新审核状态'}</button><button className="btn btn--primary store-go-download" type="button" onClick={()=>document.getElementById('merchant-project-downloads')?.scrollIntoView({behavior:'smooth',block:'start'})}>前往下载 ↓</button><button className="btn btn--ghost" onClick={logout}>退出登录</button></div></div>
  <div className={'merchant-status status-'+(merchant?.status||'pending')}><strong>{merchant?.status==='approved'?'入驻审核已通过':merchant?.status==='rejected'?'入驻申请未通过':merchant?.status==='suspended'?'店铺已暂停':'入驻审核中'}</strong><p>{merchant?.status==='approved'?'商家身份已开通，可以管理本店商品、收款码和订单。':merchant?.review_note||'店铺对外营业须通过开发商审核；审核期间仍可登录工作台、维护商品价格和收款码。'}</p>{merchant?.status==='pending'&&<LoadingIndicator label="等待开发商审核入驻申请" variant="inline" />}<p className="store-note">{merchant?.server_enabled&&merchant?.server_expires_at&&new Date(merchant.server_expires_at).getTime()>Date.now()?'赠送服务器维护时长：运行中 · 到期时间：'+new Date(merchant.server_expires_at).toLocaleString():'服务器维护欠费或已到期：服务将被开发商暂停。维护费用 ¥'+((merchant?.server_fee_cents||250)/100).toFixed(2)+' / 24小时。'}</p></div>
+ <section className="merchant-maintenance-card" aria-labelledby="merchant-maintenance-title">
+  <div className="merchant-maintenance-copy"><span className="index-no">— SERVER MAINTENANCE</span><h3 id="merchant-maintenance-title">服务器维护费用</h3>
+   <p>{maintenance?.active?'服务器维护服务正常运行。':'当前服务器维护服务欠费或已到期，请在商家管理后台完成续费申请。'}</p>
+   <div className="merchant-maintenance-meta"><strong>¥{((maintenance?.fee_cents??merchant?.server_fee_cents??250)/100).toFixed(2)} / 24小时</strong>{maintenance?.server_expires_at&&<span>服务到期：{new Date(maintenance.server_expires_at).toLocaleString()}</span>}</div>
+   {maintenance?.latest_payment?.status==='pending'&&<p className="merchant-maintenance-pending">维护费申请审核中 · 提交时间：{new Date(maintenance.latest_payment.created_at).toLocaleString()}</p>}
+   {maintenance?.latest_payment?.status==='rejected'&&<p className="merchant-maintenance-rejected">最近一次维护费申请未通过：{maintenance.latest_payment.review_note||'请核对付款信息后重新提交。'}</p>}
+  </div>
+  <div className="merchant-maintenance-actions"><button className="btn btn--primary" type="button" disabled={merchant?.status!=='approved'||maintenance?.latest_payment?.status==='pending'} onClick={()=>{setMaintenancePaymentMessage('');setMaintenancePaymentOpen(true)}}>{maintenance?.active?'续缴维护费':'立即缴纳维护费'} ↗</button><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{try{const d=await portal({action:'maintenance_status'});setMaintenance(d.maintenance||null);setNotice('维护费状态已刷新')}catch(e){setNotice(e.message)}}}>刷新费用状态</button></div>
+ </section>
+ {maintenancePaymentOpen&&<QuickPaymentModal qr={DEV} method={maintenancePaymentMethod} onMethodChange={setMaintenancePaymentMethod} amount={'¥'+((maintenance?.fee_cents??merchant?.server_fee_cents??250)/100).toFixed(2)} title="商家服务器维护费" description="请使用开发商收款码付款，并填写支付工具中的真实交易订单号。提交后由开发商管理员核验到账；审核通过后按原规则恢复服务器维护服务。" reference={maintenancePaymentReference} onReferenceChange={setMaintenancePaymentReference} onSubmit={submitMaintenancePayment} submitting={maintenancePaymentBusy} message={maintenancePaymentMessage} submitLabel="提交维护费审核" onClose={()=>setMaintenancePaymentOpen(false)}/>}
  <h3>店铺资料</h3><label className="store-label">店铺名称</label><input className="store-input" value={storeName} onChange={e=>setStoreName(e.target.value)} maxLength={60}/><label className="store-label">联系方式</label><input className="store-input" value={contact} onChange={e=>setContact(e.target.value)} maxLength={120}/><label className="store-label">店铺简介</label><textarea className="store-input merchant-description" value={description} onChange={e=>setDescription(e.target.value)} maxLength={500}/><div className="auth-actions"><button className="btn btn--primary" disabled={busy||storeName.trim().length<2} onClick={save}>保存资料</button><span className="muted">{merchant?.username?'账号：'+merchant.username:'邮箱：'+(merchant?.email||'')}</span></div>
  <div className="merchant-manage-block"><div className="merchant-dashboard-head"><div><span className="index-no">— YOUR STORE</span><h3>独立店铺平台</h3></div><a className="store-merchant-entry" href={'#/merchant/'+merchant.slug} target="_blank" rel="noreferrer">访问我的店铺 ↗</a></div>
  <p className="store-note">专属访问地址：<a href={'#/merchant/'+merchant.slug} target="_blank" rel="noreferrer">{window.location.origin+window.location.pathname+'#/merchant/'+merchant.slug}</a>。该地址只展示你的店铺商品，不包含开发商商城或其他商家商品。</p>
