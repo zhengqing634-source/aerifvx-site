@@ -652,7 +652,7 @@ export default function GameStoreAdmin() {
             <button className="btn btn--ghost admin-archive-button" type="button" disabled={busy || !merchantOrders.some(order => order.payment_status === 'pending' && order.payment_review_status === 'not_submitted')} onClick={() => archiveAllPendingOrders(true)}>归档本店未提交审核订单</button>
           </div>
           {merchantOrders.length ? merchantOrders.map(order => <article className="admin-order-accordion" key={order.id}>
-            <div className="admin-order-row-heading"><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?'审核中':order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></div>
+            <div className="admin-order-row-heading"><strong>{order.selected_game} · {order.product_id} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_review_status==='pending'?<LoadingIndicator label="审核中" variant="inline" />:order.payment_review_status==='approved'?'已通过':order.payment_review_status==='rejected'?'已拒绝':order.payment_status==='cancelled'?'已取消':'等待付款'} · 点击展开</span></div>
             <div className="admin-order-expanded">
               <small>订单：{order.id}</small><small>客户：{order.customer_email}</small>
               <small>支付订单号：{order.payment_reference || '尚未提交'}</small>
@@ -844,7 +844,7 @@ export default function GameStoreAdmin() {
             </div>
             {orders.length ? orders.map(order => (
               <article className="admin-order-accordion" key={order.id}>
-            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></div>
+            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? <LoadingIndicator label="审核中" variant="inline" /> : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></div>
                 <div className="admin-order-expanded">
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
