@@ -39,6 +39,7 @@ jobs:
       - name: Validate release version
         env:
           OTA_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module <<'NODE'
           const value = process.env.OTA_VERSION || ''
@@ -57,8 +58,6 @@ jobs:
             echo "Release tag already exists"
             exit 1
           fi
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
