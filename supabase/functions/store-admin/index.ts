@@ -576,17 +576,18 @@ Deno.serve(async (req: Request) => {
       if (!source) return json({ error: "尚未上传该商品的源码 ZIP。" }, 404);
       if (source.source_analysis_status === "completed") return json({ source, reused: true });
       if (source.source_analysis_status === "scanning") return json({ error: "源码正在扫描，请勿重复提交。" }, 409);
+      const claimTimestamp = new Date().toISOString();
       const { data: claimed, error: claimError } = await supabase.from("store_developer_source_files")
-        .update({ source_analysis_status: "scanning", updated_at: new Date().toISOString() })
-        .eq("id", source.id).in("source_analysis_status", ["pending", "failed"])
-        .select("id,storage_path").maybeSingle();
+        .update({ source_analysis_status: "scanning", updated_at: claimTimestamp })
+        .eq("id", source.id).eq("updated_at", source.updated_at).in("source_analysis_status", ["pending", "failed"])
+        .select("id,storage_path,file_size,uploaded_by,updated_at").maybeSingle();
       if (claimError) throw claimError;
-      if (!claimed) return json({ error: "源码扫描任务已被其他请求领取，请稍后刷新。" }, 409);
+      if (!claimed) return json({ error: "源码已更新或扫描任务已被其他请求领取，请刷新后重试。" }, 409);
       try {
-        if (!claimed.storage_path.startsWith(source.uploaded_by + "/developer-source/")) throw new Error("源码存储路径校验失败。");
+        if (!claimed.storage_path.startsWith(claimed.uploaded_by + "/developer-source/")) throw new Error("源码存储路径校验失败。");
         const { data: blob, error: downloadError } = await supabase.storage.from("store-project-files").download(claimed.storage_path);
         if (downloadError || !blob) throw new Error("无法读取私有源码文件，请重新上传。");
-        if (blob.size !== Number(source.file_size)) throw new Error("源码实际大小与登记信息不一致，已停止扫描。");
+        if (blob.size !== Number(claimed.file_size)) throw new Error("源码实际大小与登记信息不一致，已停止扫描。");
         if (blob.size > MAX_ARCHIVE_BYTES) throw new Error("源码 ZIP 超过50MB安全扫描限制。");
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const files = await readZipTextFiles(bytes);
@@ -603,12 +604,17 @@ Deno.serve(async (req: Request) => {
           source_build_status: "awaiting_isolated_build", source_adapter_status: adapter,
           source_analysis_note: note, source_analysis_evidence: [...project.evidence, ...auth.evidence],
           scanned_at: new Date().toISOString(), updated_at: new Date().toISOString()
-        }).eq("id", source.id).select("id,product_id,file_name,file_size,source_analysis_status,authorization_mode,source_project_type,source_build_status,source_adapter_status,source_analysis_note,source_analysis_evidence,scanned_at").single();
+        }).eq("id", claimed.id).eq("storage_path", claimed.storage_path).eq("file_size", claimed.file_size)
+          .eq("uploaded_by", claimed.uploaded_by).eq("updated_at", claimed.updated_at).eq("source_analysis_status", "scanning")
+          .select("id,product_id,file_name,file_size,source_analysis_status,authorization_mode,source_project_type,source_build_status,source_adapter_status,source_analysis_note,source_analysis_evidence,scanned_at").maybeSingle();
         if (updateError) throw updateError;
+        if (!updated) return json({ error: "源码在扫描期间已被替换，旧扫描结果已丢弃，请重新扫描。" }, 409);
         return json({ source: updated });
       } catch (scanError) {
         const message = scanError instanceof Error ? scanError.message : "源码扫描失败。";
-        await supabase.from("store_developer_source_files").update({ source_analysis_status: "failed", source_analysis_note: message, updated_at: new Date().toISOString() }).eq("id", source.id);
+        await supabase.from("store_developer_source_files").update({ source_analysis_status: "failed", source_analysis_note: message, updated_at: new Date().toISOString() })
+          .eq("id", claimed.id).eq("storage_path", claimed.storage_path).eq("file_size", claimed.file_size)
+          .eq("uploaded_by", claimed.uploaded_by).eq("updated_at", claimed.updated_at).eq("source_analysis_status", "scanning");
         return json({ error: message, source_analysis_status: "failed" }, 422);
       }
     }
