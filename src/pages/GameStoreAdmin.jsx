@@ -676,7 +676,7 @@ export default function GameStoreAdmin() {
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
                   <div>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
-                    <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
+                    <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
                   </div>
                   <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
                 </div>
@@ -693,6 +693,19 @@ export default function GameStoreAdmin() {
                     </div>
                   </article>
                 )) : <p className="muted">当前没有有效封锁记录。</p>}
+                <h3 style={{margin:'1rem 0 0'}}>接口分级限流事件</h3>
+                {securityOverview?.endpoint_events?.length ? securityOverview.endpoint_events.map(event => (
+                  <article key={event.id} className="admin-order-accordion">
+                    <div className="admin-order-row-heading">
+                      <strong>{({activation_license:'授权验证',activation_project:'项目激活',store_order:'订单接口',merchant_portal:'商家管理',merchant_storefront:'商家店铺'})[event.endpoint_category] || event.endpoint_category} · 已触发限流</strong>
+                      <span>{new Date(event.occurred_at).toLocaleString()}</span>
+                    </div>
+                    <div className="admin-order-expanded">
+                      <small>匿名指纹：{event.fingerprint_hash.slice(0,12)}…{event.fingerprint_hash.slice(-8)}</small>
+                      <small>当前分钟请求数：{event.request_count} · 限制阈值：{event.threshold}</small>
+                    </div>
+                  </article>
+                )) : <p className="muted">暂无接口分级限流事件。</p>}
                 <h3 style={{margin:'1rem 0 0'}}>最近异常事件</h3>
                 {securityOverview?.events?.length ? securityOverview.events.map(event => (
                   <article key={event.id} className="admin-order-accordion">
