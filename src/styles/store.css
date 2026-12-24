@@ -2465,3 +2465,93 @@ body.light .merchant-portal-page>.merchant-portal-hero>.container::before{opacit
 .merchant-maintenance-actions{display:flex;flex-direction:column;gap:10px;min-width:180px}
 .merchant-maintenance-actions .btn{white-space:nowrap}
 @media(max-width:680px){.merchant-maintenance-card{align-items:stretch;flex-direction:column;gap:16px}.merchant-maintenance-actions{width:100%;min-width:0}.merchant-maintenance-actions .btn{width:100%}}
+
+
+/* Unified soft-contour card language for merchant dashboard and buyer checkout. */
+.merchant-portal-page .merchant-dashboard,
+.merchant-portal-page .merchant-status,
+.merchant-portal-page .merchant-maintenance-card,
+.merchant-portal-page .merchant-dashboard>section,
+.store-v2 .store-v2-checkout,
+.store-v2 .store-v2-checkout-aside,
+.store-v2 .store-v2-order-card,
+.store-v2 .store-v2-license,
+.store-v2 .store-v2-selected-line{
+ border-radius:clamp(18px,3vw,28px);
+ transition:border-color .28s ease,box-shadow .32s ease,background-color .28s ease,transform .32s cubic-bezier(.2,.75,.25,1);
+}
+.merchant-portal-page .merchant-dashboard{
+ border:1px solid color-mix(in srgb,var(--sv-line,rgba(120,160,190,.2)) 82%,transparent);
+ box-shadow:0 22px 66px rgba(34,74,110,.075),inset 0 1px 0 rgba(255,255,255,.42);
+ overflow:hidden;
+}
+.merchant-portal-page .merchant-status{
+ border:1px solid rgba(115,180,208,.18);
+ padding:clamp(16px,2.6vw,24px);
+ background:linear-gradient(145deg,rgba(104,190,211,.10),rgba(150,134,218,.075) 58%,rgba(255,255,255,.34));
+}
+.merchant-portal-page .merchant-maintenance-card{
+ border-radius:24px;
+ border-color:rgba(118,172,205,.22);
+ background:linear-gradient(135deg,rgba(222,244,249,.62),rgba(244,239,255,.68) 55%,rgba(255,255,255,.58));
+ box-shadow:0 14px 42px rgba(48,93,130,.075),inset 0 1px 0 rgba(255,255,255,.72);
+}
+.merchant-portal-page .merchant-dashboard input,
+.merchant-portal-page .merchant-dashboard textarea,
+.merchant-portal-page .merchant-dashboard select{
+ border-radius:14px!important;
+ transition:border-color .24s ease,box-shadow .24s ease,background .24s ease;
+}
+.merchant-portal-page .merchant-dashboard input:focus,
+.merchant-portal-page .merchant-dashboard textarea:focus,
+.merchant-portal-page .merchant-dashboard select:focus{
+ outline:none;border-color:rgba(92,170,211,.62)!important;box-shadow:0 0 0 4px rgba(88,172,212,.11);
+}
+.merchant-portal-page .merchant-dashboard .btn,
+.merchant-portal-page .merchant-maintenance-card .btn{
+ border-radius:999px!important;transition:transform .25s cubic-bezier(.2,.75,.25,1),box-shadow .25s ease,background .25s ease;
+}
+.merchant-portal-page .merchant-dashboard .btn:not(:disabled):hover,
+.merchant-portal-page .merchant-maintenance-card .btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(53,111,153,.12)}
+.store-v2 .store-v2-checkout{
+ overflow:hidden;border:1px solid rgba(130,177,211,.22);
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(238,246,252,.78) 52%,rgba(244,240,255,.78));
+ box-shadow:0 22px 58px rgba(35,81,117,.08),inset 0 1px 0 rgba(255,255,255,.78);
+}
+.store-v2 .store-v2-checkout-main{padding:clamp(18px,3.2vw,34px)}
+.store-v2 .store-v2-checkout-aside{
+ border-radius:0 26px 26px 0;
+ background:linear-gradient(155deg,rgba(215,236,247,.62),rgba(239,233,255,.66));
+}
+.store-v2 .store-v2-order-card{
+ padding:clamp(18px,3.2vw,32px);
+ border:1px solid rgba(130,177,211,.2);
+ background:linear-gradient(145deg,rgba(255,255,255,.8),rgba(242,247,253,.82));
+ box-shadow:0 18px 50px rgba(35,81,117,.075);
+}
+.store-v2 .store-v2-order-meta>div,
+.store-v2 .store-v2-summary-grid>div{
+ border-radius:16px;padding:14px;
+ background:linear-gradient(145deg,rgba(223,240,248,.45),rgba(240,237,252,.42));
+}
+.store-v2 .store-v2-input{border-radius:14px!important;min-height:48px;transition:box-shadow .24s ease,border-color .24s ease}
+.store-v2 .store-v2-input:focus{outline:none;border-color:rgba(76,157,203,.65);box-shadow:0 0 0 4px rgba(76,157,203,.12)}
+.store-v2 .store-v2-methods button,
+.store-v2 .store-v2-order-actions button{border-radius:999px;transition:transform .24s ease,box-shadow .24s ease}
+.store-v2 .store-v2-methods button:hover,
+.store-v2 .store-v2-order-actions button:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(50,100,140,.1)}
+.buyer-account-page{min-height:100svh}
+.buyer-account-wrap{width:min(100%,760px);margin:clamp(30px,7vw,76px) auto;padding:0 18px 60px}
+.buyer-account-heading{margin-bottom:22px}
+.buyer-account-heading h1{font-size:clamp(32px,6vw,48px);margin:12px 0}
+.buyer-account-heading p{color:var(--sv-muted);line-height:1.8}
+.buyer-account-card{padding:clamp(20px,4vw,36px);border:1px solid rgba(145,190,220,.25);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(238,246,252,.82) 55%,rgba(244,239,255,.82));box-shadow:0 24px 70px rgba(30,76,116,.1),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(18px)}
+.buyer-account-tabs{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.buyer-account-tabs button{padding:11px 18px;border:1px solid rgba(120,165,198,.24);border-radius:999px;background:rgba(255,255,255,.56);color:var(--sv-text);transition:all .22s ease}
+.buyer-account-tabs button.active{background:linear-gradient(105deg,#c9e9ff,#b9cafa 52%,#ddc9f4);border-color:transparent;color:#142b40;box-shadow:0 8px 22px rgba(97,152,201,.14)}
+.buyer-account-method{margin-top:-6px}
+.buyer-account-card .store-input{width:100%;min-height:50px;border-radius:14px!important}
+.buyer-account-submit{width:100%;min-height:52px;margin-top:18px;border-radius:999px!important}
+.buyer-account-card .store-note{margin-top:18px;line-height:1.75}
+@media(max-width:640px){.store-v2 .store-v2-checkout-aside{border-radius:0 0 22px 22px}.merchant-portal-page .merchant-dashboard{border-radius:22px}}
+@media(prefers-reduced-motion:reduce){.merchant-portal-page .merchant-dashboard,.merchant-portal-page .merchant-dashboard .btn,.store-v2 .store-v2-checkout,.store-v2 .store-v2-order-card,.buyer-account-tabs button{transition:none!important}}
