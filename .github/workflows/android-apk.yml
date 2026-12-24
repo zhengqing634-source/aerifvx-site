@@ -1,18 +1,8 @@
 name: Build AeRifvX Android APK
 
 on:
+  # APK remains frozen; only an explicit manual dispatch can build a new package.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'assets/aerifvx-approved-icon.webp'
-      - 'scripts/generate-android-icons.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.json'
-      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
