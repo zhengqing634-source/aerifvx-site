@@ -2,12 +2,26 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://zhengqing634-source.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+  "Vary": "Origin",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Cache-Control": "no-store",
+  "Pragma": "no-cache",
   "Content-Type": "application/json",
 };
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: cors });
+
+function isAllowedOrigin(req: Request) {
+  const origin = req.headers.get("Origin");
+  // Non-browser clients may omit Origin; identity and action authorization remain mandatory.
+  return !origin || origin === "https://zhengqing634-source.github.io";
+}
+
 const USERNAME_DOMAIN = "merchant.aerifvx.com";
 
 const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
@@ -165,6 +179,7 @@ function classifyAuthorization(files: { name: string; text: string }[]) {
 
 
 Deno.serve(async (req: Request) => {
+  if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "仅支持 POST 请求" }, 405);
   try {
