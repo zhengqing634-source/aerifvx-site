@@ -44,6 +44,7 @@ assert.ok(sitemap.includes('/ppt-studio-ai/'), 'sitemap must include the standal
 assert.ok(pptStudioHtml.includes('rel="canonical"') && pptStudioHtml.includes('og:url'), 'standalone PPT Studio must declare canonical and social URLs')
 assert.ok(navbar.includes("to: '/search'") && siteData.includes("{ label: '站内搜索', to: '/search' }"), 'site search must be discoverable from navigation and footer')
 assert.ok(searchPage.includes('aria-label="站内搜索"') && searchPage.includes('navigator') === false, 'site search should be accessible and remain local-only')
+assert.ok(searchPage.includes(String.raw`split(/\s+/)`), 'site search must split multi-keyword queries on whitespace')
 for (const route of ['/game-store', '/game-store-downloads', '/game-store-merchant', '/merchant-admin', '/merchant/:slug', '/merchant/:slug/downloads', '/game-store-admin']) {
   assert.ok(app.includes('path="' + route + '"'), 'missing route: ' + route)
 }
