@@ -1,6 +1,7 @@
 import React,{useState} from 'react'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import LoadingIndicator from '../components/LoadingIndicator'
+import StoreThemeToggle from '../components/StoreThemeToggle'
 import '../styles/store.css'
 
 const URL='https://pgcveuohlpvygipzbqio.supabase.co'
@@ -44,7 +45,7 @@ export default function MerchantAdminLogin(){
   }catch(e){setNotice(e.message||'登录失败，请稍后重试。')}
   finally{setBusy(false)}
  }
- return <main className="merchant-public store-ambient-page merchant-admin-login-page"><div className="merchant-public-inner" style={{maxWidth:620}}>
+ return <main className="merchant-public store-ambient-page merchant-admin-login-page"><div className="merchant-admin-login-topbar"><a href="#/game-store-merchant" className="merchant-admin-login-brand">AeRifvX <small>MERCHANT ADMIN</small></a><StoreThemeToggle/></div><div className="merchant-public-inner" style={{maxWidth:620}}>
   <header className="merchant-public-head"><span>AERIFVX / MERCHANT ADMIN</span><h1>商家管理审核登录</h1><p>使用注册店铺时的邮箱或商家账号与密码登录。此入口仅供已注册商家使用，不提供注册功能。</p></header>
   <section className="store-account merchant-login-panel" style={{marginTop:28}}>
    <label className="store-label" htmlFor="merchant-admin-identity">注册邮箱 / 商家账号</label>
