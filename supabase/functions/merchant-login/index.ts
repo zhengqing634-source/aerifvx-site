@@ -17,14 +17,6 @@ async function sha256(value:string) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function verifyTurnstile(req:Request,token:string,secret:string) {
- if(!token||token.length>2048)return false;
- const form=new FormData();form.set("secret",secret);form.set("response",token);
- const ip=req.headers.get("cf-connecting-ip");if(ip&&ip.length<128)form.set("remoteip",ip);
- const response=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",body:form,signal:AbortSignal.timeout(8000)});
- if(!response.ok)throw new Error("人机验证服务暂时不可用，请稍后重试。");
- return (await response.json())?.success===true;
-}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -33,13 +25,16 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json();
   const rawIdentity=String(body.identity||"").trim().toLowerCase();
   const password=String(body.password||"");
-  const captchaToken=String(body.captcha_token||"");
+  const captchaProof=String(body.captcha_proof||"");
   if(rawIdentity.length<3||rawIdentity.length>254||password.length<1||password.length>128)return reply({error:"请输入有效账号和密码。"},400);
   const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!supabaseUrl||!anonKey||!serviceKey)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
-  if(!captchaToken||captchaToken.length>2048)return reply({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
+  if(!captchaProof||captchaProof.length>256)return reply({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
+  const {data:captchaConsumed,error:captchaError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await sha256(captchaProof)});
+  if(captchaError)throw captchaError;
+  if(captchaConsumed!==true)return reply({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
   const email=rawIdentity.includes("@")?rawIdentity:rawIdentity+"@merchant.aerifvx.com";
   const identityHash=await sha256("merchant-login-lock:"+email+":"+serviceKey);
   const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -47,7 +42,7 @@ Deno.serve(async(req:Request)=>{
   if(lockError)throw lockError;
   if(lock?.allowed===false)return reply({error:"密码错误次数过多，账号已锁定10分钟，请稍后再试。",code:"ACCOUNT_LOCKED",retry_after_seconds:Number(lock.retry_after_seconds||600),failed_attempts:Number(lock.failed_attempts||5)},429);
   const authClient=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await authClient.auth.signInWithPassword({email,password,options:{captchaToken}});
+  const {data,error}=await authClient.auth.signInWithPassword({email,password});
   if(error){
    if(/invalid login credentials|invalid_credentials/i.test(error.message)){
     const {data:failure,error:failureError}=await admin.rpc("record_store_merchant_login_result",{p_identity_hash:identityHash,p_success:false});
