@@ -5,3 +5,6 @@
 .arx-loading--fluent-bar .arx-loading-track i{left:-32%;width:32%;background:linear-gradient(90deg,transparent,#4a9bd0 35%,#8bc8e9 65%,transparent);animation:arxFluentLine 1.65s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes arxFluentLine{0%{transform:translateX(0)}100%{transform:translateX(415%)}}
 @media(prefers-reduced-motion:reduce){.arx-loading--fluent-bar .arx-loading-track i{animation-duration:3s}}
+
+.arx-loading--fluent-bar .arx-loading-track{position:relative;display:block;overflow:hidden}
+.arx-loading--fluent-bar .arx-loading-track i{position:absolute;inset:0 auto 0 -32%;display:block;height:100%;border-radius:inherit}
