@@ -587,6 +587,12 @@ export default function GameStoreAdmin() {
     } else if (merchantSession?.access_token) loadMerchantAccount(merchantSession).catch(error => setNotice(error.message || '商家账户读取失败'))
   }, [])
 
+  useEffect(() => {
+    if (!session?.access_token) return undefined
+    const timer = window.setInterval(() => loadSecurityOverview(session), 60000)
+    return () => window.clearInterval(timer)
+  }, [session?.access_token])
+
   if (merchantSession?.access_token) {
     const trialRunning = !!maintenance?.server_enabled && !!maintenance?.server_expires_at && new Date(maintenance.server_expires_at).getTime() > Date.now()
     const active = !!maintenance?.active
@@ -727,7 +733,7 @@ export default function GameStoreAdmin() {
                 <section className="admin-order-accordion" aria-label="近24小时安全事件趋势">
                   <div className="admin-order-row-heading">
                     <strong>近 24 小时安全事件趋势</strong>
-                    <span>按小时统计 · 自动刷新</span>
+                    <span>按小时统计 · 每 60 秒自动刷新</span>
                   </div>
                   <p className="store-note" style={{margin:'.5rem 0'}}>柱状图展示每小时异常封锁与接口限流记录；记录代表触发阈值，不等同于已确认攻击。</p>
                   <div style={{display:'flex',gap:'1rem',flexWrap:'wrap',marginBottom:'.55rem',fontSize:'.75rem'}}>
