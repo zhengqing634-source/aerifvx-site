@@ -2658,3 +2658,43 @@ body:not(.light) .merchant-portal-page .merchant-maintenance-pending .arx-loadin
 body:not(.light) .merchant-portal-page .merchant-status{color:#edf6ff!important}
 body:not(.light) .merchant-portal-page .merchant-status>strong{color:#f2f8ff!important}
 body:not(.light) .merchant-portal-page .merchant-status>p{color:#c3d4e4!important}
+
+
+/* Dark checkout: enforce readable foregrounds and remove washed-out translucent text. */
+body:not(.light) .store-v2 .store-v2-checkout{
+ background:linear-gradient(132deg,#111d2b 0%,#152235 56%,#1c2038 100%)!important;
+ border-color:rgba(151,198,231,.26)!important;
+ color:#f3f8ff!important;
+}
+body:not(.light) .store-v2 .store-v2-checkout-main{color:#f3f8ff!important}
+body:not(.light) .store-v2 .store-v2-selected-line small,
+body:not(.light) .store-v2 .store-v2-summary-grid small{color:#b8cada!important}
+body:not(.light) .store-v2 .store-v2-selected-line strong,
+body:not(.light) .store-v2 .store-v2-summary-grid strong{color:#f0f7ff!important}
+body:not(.light) .store-v2 .store-v2-selected-line>b{color:#d9efff!important}
+body:not(.light) .store-v2 .store-v2-label{color:#e8f2fc!important}
+body:not(.light) .store-v2 .store-v2-label small{color:#b6c9dc!important}
+body:not(.light) .store-v2 .store-v2-input{
+ color:#f5f9ff!important;background:#091522!important;border-color:rgba(166,203,231,.34)!important;
+}
+body:not(.light) .store-v2 .store-v2-input::placeholder{color:#9fb2c5!important;opacity:1}
+body:not(.light) .store-v2 .store-v2-methods button{color:#d4e2ef!important}
+body:not(.light) .store-v2 .store-v2-methods button.active{color:#f5fbff!important;background:rgba(91,158,207,.2)!important}
+body:not(.light) .store-v2 .store-v2-secure-note{color:#b6c7d8!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside{
+ color:#f3f8ff!important;border-left-color:rgba(160,197,226,.22)!important;
+ background:linear-gradient(180deg,rgba(28,49,70,.92),rgba(22,31,52,.98))!important;
+}
+body:not(.light) .store-v2 .store-v2-checkout-aside .store-v2-kicker{color:#a9d8f8!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside h3{color:#f4f9ff!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside p{color:#d0deeb!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside li{color:#d7e4ef!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside li b{color:#9ed5ff!important}
+body:not(.light) .store-v2 .store-v2-checkout-aside>a{color:#a9ddff!important}
+.store-v2-account-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 20px}
+.store-v2-account-btn{min-height:43px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:13px;font-size:12px;font-weight:750;text-decoration:none!important;transition:transform .2s,box-shadow .2s,border-color .2s}
+.store-v2-account-btn:hover{transform:translateY(-2px)}
+.store-v2-account-btn.primary{color:#09243a!important;background:linear-gradient(110deg,#9bd6ff,#b8c9ff 58%,#d2baff);box-shadow:0 8px 24px rgba(103,166,218,.22)}
+.store-v2-account-btn.secondary{color:#e8f4ff!important;background:rgba(141,190,224,.1);border:1px solid rgba(155,201,232,.3)}
+body.light .store-v2-account-btn.secondary{color:#24506e!important;background:rgba(255,255,255,.82);border-color:rgba(58,119,159,.25)}
+@media(max-width:760px){.store-v2-account-actions{grid-template-columns:1fr}}
