@@ -129,6 +129,21 @@ export default function GameStoreAdmin() {
     }
   }
 
+  async function setSecurityEmergencyMode(enabled) {
+    const action = enabled ? '开启' : '关闭'
+    if (!window.confirm(`确定${action}紧急保护模式吗？${enabled ? '开启后，各受保护接口的每分钟来源阈值将从 60 降至 40，单接口/凭证阈值从 10 降至 6。正常用户可能更容易触发限流。' : '关闭后恢复正常限流阈值。'}`)) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'set_security_emergency_mode', enabled })
+      await loadSecurityOverview()
+      setNotice(`已${action}紧急保护模式。`)
+    } catch (error) {
+      setNotice(error.message || `${action}紧急保护模式失败。`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function loadProjectFiles(activeSession = session) {
     const data = await callAdmin({ action: 'list_product_files' }, activeSession)
     setFileProducts(data.products || [])
@@ -675,10 +690,15 @@ export default function GameStoreAdmin() {
               <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
                   <div>
+                    <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : '读取中'}</strong>
+                    <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{securityOverview?.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
                     <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 近 24 小时接口限流事件：{securityOverview?.endpoint_events_24h ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
                   </div>
-                  <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
+                  <div className="auth-actions" style={{gap:'.5rem',flexWrap:'wrap'}}>
+                    <button className="btn btn--ghost" type="button" disabled={busy || securityLoading || !securityOverview} onClick={() => setSecurityEmergencyMode(!securityOverview?.emergency_mode)}>{securityOverview?.emergency_mode ? '关闭紧急保护' : '开启紧急保护'}</button>
+                    <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
+                  </div>
                 </div>
                 {securityOverview?.blocks?.length ? securityOverview.blocks.map(block => (
                   <article key={block.fingerprint_hash} className="admin-order-accordion">
@@ -720,6 +740,7 @@ export default function GameStoreAdmin() {
                     </div>
                   </article>
                 )) : <p className="muted">暂无异常封锁事件。正常访问不会显示为攻击事件。</p>}
+                <p className="store-note">紧急模式默认关闭。开启后每分钟来源阈值为 40、单接口/凭证阈值为 6；关闭立即恢复 60 和 10。此模式仍不替代网络边缘层 DDoS 防护。</p>
                 <p className="store-note">注意：这里记录的是触发自动封锁的事件，不代表每条记录都已人工确认属于恶意攻击。管理员解除封锁后，自动限流仍然生效。</p>
               </div>
             </details>
