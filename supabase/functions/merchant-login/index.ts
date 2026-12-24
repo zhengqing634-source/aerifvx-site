@@ -38,9 +38,8 @@ Deno.serve(async(req:Request)=>{
   const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const turnstileSecret=Deno.env.get("TURNSTILE_SECRET_KEY")!;
-  if(!supabaseUrl||!anonKey||!serviceKey||!turnstileSecret)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
-  if(!await verifyTurnstile(req,captchaToken,turnstileSecret))return reply({error:"人机验证未通过或已过期，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  if(!supabaseUrl||!anonKey||!serviceKey)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
+  if(!captchaToken||captchaToken.length>2048)return reply({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
   const email=rawIdentity.includes("@")?rawIdentity:rawIdentity+"@merchant.aerifvx.com";
   const identityHash=await sha256("merchant-login-lock:"+email+":"+serviceKey);
   const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -48,7 +47,7 @@ Deno.serve(async(req:Request)=>{
   if(lockError)throw lockError;
   if(lock?.allowed===false)return reply({error:"密码错误次数过多，账号已锁定10分钟，请稍后再试。",code:"ACCOUNT_LOCKED",retry_after_seconds:Number(lock.retry_after_seconds||600),failed_attempts:Number(lock.failed_attempts||5)},429);
   const authClient=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await authClient.auth.signInWithPassword({email,password});
+  const {data,error}=await authClient.auth.signInWithPassword({email,password,options:{captchaToken}});
   if(error){
    if(/invalid login credentials|invalid_credentials/i.test(error.message)){
     const {data:failure,error:failureError}=await admin.rpc("record_store_merchant_login_result",{p_identity_hash:identityHash,p_success:false});
