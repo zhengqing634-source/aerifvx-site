@@ -147,6 +147,16 @@ aerifvx-site/
 
 仓库每次推送到 main 后会自动运行独立打包工作流，执行项目测试、依赖安全审计和生产构建，并生成可下载的完整工程包。
 
+## Android 云端更新（OTA）
+
+- Android 客户端使用开源 `@capgo/capacitor-updater`（与当前 Capacitor 7 匹配），仅更新已安装应用中的 HTML、CSS、JavaScript Web 资源，不替代原生 APK 更新。
+- 客户端启动时先向原生更新器确认当前 Web 包已成功启动，再检查公开版本清单；更新包通过 HTTPS 下载并校验 SHA-256，下载完成后排队到应用下次进入后台或重新启动时切换，避免打断登录、支付、订单审核和发卡操作。
+- 更新清单位于 `public/updates/android/stable.json`。初始状态为关闭；正式发布必须由管理员手动运行 `.github/workflows/publish-android-ota.yml`，填写版本与更新说明并勾选发布确认。
+- 工作流会先运行 `npm test`、构建网站、生成不可变 GitHub Release ZIP、计算 SHA-256，最后才更新稳定通道清单。普通代码 push 不会触发 OTA 发布。
+- OTA 包只允许从 AeRifvX 官方仓库的指定 Release 地址下载。下载失败或新包未能按时完成启动确认时，原生更新器保留/回退到可用版本。
+- 原生 Android 功能、权限、插件、签名证书或底层代码变更仍需发布并安装新的 APK；OTA 不会替代 Android 安装机制。
+- 目前采用 HTTPS + SHA-256 完整性校验；独立签名密钥的端到端签名尚未配置。正式大规模发布前应完成签名密钥管理与真机回滚测试。
+
 ## 商城、商家与授权后端
 
 - 开发商商城与商家独立店铺分别运行；商家店铺公开浏览不要求买家登录。
