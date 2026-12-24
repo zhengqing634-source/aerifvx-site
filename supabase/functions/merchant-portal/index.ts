@@ -724,11 +724,18 @@ Deno.serve(async (req: Request) => {
       const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("owner_type", "merchant").eq("merchant_id", merchant.id).eq("status", "active").maybeSingle();
       if (fe) throw fe;
       if (!file) return json({ error: "文件不存在或已删除。" }, 404);
-      const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
-      if (removeError) throw removeError;
-      const { error } = await supabase.from("store_product_files").update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id }).eq("id", file.id).eq("status", "active");
+      const { data: deleted, error } = await supabase.from("store_product_files")
+        .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
+        .eq("id", file.id).eq("merchant_id", merchant.id).eq("status", "active")
+        .select("id").maybeSingle();
       if (error) throw error;
-      return json({ success: true });
+      if (!deleted) return json({ error: "文件已被其他操作删除，请刷新列表。" }, 409);
+      const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
+      if (removeError) {
+        console.error("merchant file cleanup pending", file.id, removeError);
+        return json({ success: true, cleanup_pending: true, message: "文件已从商品列表移除，存储清理将在后台维护时重试。" });
+      }
+      return json({ success: true, cleanup_pending: false });
     }
 
     if (action === "update_profile") {
