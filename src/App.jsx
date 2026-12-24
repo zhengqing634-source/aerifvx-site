@@ -56,6 +56,7 @@ const News = lazyWithRetry(() => import('./pages/News'))
 const NewsDetail = lazyWithRetry(() => import('./pages/NewsDetail'))
 const Contact = lazyWithRetry(() => import('./pages/Contact'))
 const Search = lazyWithRetry(() => import('./pages/Search'))
+const Privacy = lazyWithRetry(() => import('./pages/Privacy'))
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 
 /** 路由切换：公开店铺始终可访问；后台页面在各自页面内执行登录校验。 */
@@ -91,6 +92,7 @@ function RouteShell() {
           <Route path="/news/:id" element={<NewsDetail />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/search" element={<Search />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/404" element={<NotFound />} />
           <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
