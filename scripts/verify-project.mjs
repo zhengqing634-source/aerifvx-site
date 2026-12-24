@@ -102,3 +102,17 @@ assert.ok(!storeCss.includes('animation:none!important;will-change:auto!importan
 assert.ok(storeCss.includes('animation-play-state:running!important'), 'developer card animations must remain running on mobile browsers')
 
 console.log('AeRifvX project verification passed: routes, catalog, expiry, order cancellation and requested store effects.')
+
+const otaClient = read('../src/services/androidOta.js')
+const otaManifest = JSON.parse(read('../public/updates/android/stable.json'))
+const capacitorConfig = JSON.parse(read('../capacitor.config.json'))
+const otaWorkflow = read('../.github/workflows/publish-android-ota.yml')
+assert.ok(otaClient.includes('CapacitorUpdater.notifyAppReady()') && otaClient.includes('CapacitorUpdater.download(') && otaClient.includes('CapacitorUpdater.next('), 'Android OTA must acknowledge startup, download and queue updates')
+assert.ok(otaClient.includes('Capacitor.getPlatform() !== \'android\'') && otaClient.includes('isTrustedBundleUrl'), 'OTA client must be Android-only and restrict bundle hosts/paths')
+assert.ok(otaClient.includes('manifest.checksum') && otaClient.includes('getNextBundle'), 'OTA client must verify bundle checksum and avoid duplicate queued downloads')
+assert.equal(capacitorConfig.plugins.CapacitorUpdater.autoUpdate, false, 'OTA activation must remain explicitly controlled by the AeRifvX client')
+assert.equal(otaManifest.enabled, false, 'OTA publishing must remain disabled until a manual release')
+assert.ok(otaWorkflow.includes('workflow_dispatch:') && otaWorkflow.includes('confirm_publish') && otaWorkflow.includes('npm test'), 'OTA release must require a manual confirmation and pass project tests')
+assert.ok(!otaWorkflow.includes('on:\\n  push:'), 'OTA publishing must not run automatically on source pushes')
+
+console.log('AeRifvX OTA verification passed: Android-only activation, checksum validation, manual publishing gate.')
