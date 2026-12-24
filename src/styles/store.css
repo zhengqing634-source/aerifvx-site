@@ -2610,3 +2610,11 @@ body.light .merchant-admin-login-page .merchant-admin-login-brand{color:#17324a}
 body:not(.light) .merchant-admin-login-page .merchant-public-head h1{color:#f1f7ff}
 body:not(.light) .merchant-admin-login-page .merchant-public-head p{color:#aebfd0}
 @media(max-width:620px){.merchant-admin-login-topbar{padding:16px 18px;margin-bottom:12px}.merchant-admin-login-brand{font-size:13px}}
+
+.merchant-maintenance-pending{margin:16px 0 0;padding:14px 16px;border:1px solid rgba(76,145,190,.2);border-radius:16px;background:linear-gradient(120deg,rgba(78,158,199,.08),rgba(139,122,205,.07));}
+.merchant-maintenance-pending-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;color:var(--sv-text,#28445b);font-size:.86rem}
+.merchant-maintenance-pending-heading span{font-size:.75rem;color:var(--sv-muted,#718397)}
+.merchant-maintenance-pending .arx-loading--fluent-bar{margin-top:4px}
+body.light .merchant-maintenance-pending{background:linear-gradient(120deg,rgba(63,151,196,.09),rgba(145,126,210,.08));border-color:rgba(58,126,168,.22)}
+body.light .merchant-maintenance-pending-heading{color:#173b56}
+body.light .merchant-maintenance-pending-heading span{color:#526d84}
