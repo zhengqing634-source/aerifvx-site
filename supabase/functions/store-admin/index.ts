@@ -278,7 +278,7 @@ Deno.serve(async (req: Request) => {
       "restore_license", "revoke_license", "create_activation_project", "set_activation_project",
       "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment",
       "register_developer_source", "analyze_developer_source", "register_developer_file",
-      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "set_security_emergency_mode", "set_security_event_review"
+      "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "blacklist_security_ip", "set_security_emergency_mode", "set_security_event_review"
     ]);
     if (auditedAdminActions.has(String(body.action || ""))) {
       await writeSecurityAudit(supabase, "admin", user.id, String(body.action), body);
@@ -315,6 +315,14 @@ Deno.serve(async (req: Request) => {
         p_enabled: body.enabled,
         p_admin_user_id: user.id
       });
+      if (error) throw error;
+      return json({ result: data });
+    }
+
+    if (body.action === "blacklist_security_ip") {
+      const fingerprint = String(body.fingerprint_hash || "").toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(fingerprint)) return json({ error: "来源指纹格式无效。" }, 400);
+      const { data, error } = await supabase.rpc("blacklist_store_security_ip", { p_fingerprint_hash: fingerprint });
       if (error) throw error;
       return json({ result: data });
     }
