@@ -12,7 +12,8 @@ const NAV_ITEMS = [
   { to: '/services', label: '技术服务', idx: '05' },
   { to: '/about', label: '企业介绍', idx: '06' },
   { to: '/team', label: '核心团队', idx: '07' },
-  { to: '/news', label: '公告中心', idx: '08' }
+  { to: '/news', label: '公告中心', idx: '08' },
+  { to: '/search', label: '站内搜索', idx: '09' }
 ]
 
 export default function Navbar() {
@@ -95,7 +96,7 @@ export default function Navbar() {
             </NavLink>
           ))}
           <NavLink to="/contact" style={{ '--i': NAV_ITEMS.length }} className="mobile-link">
-            <span className="idx">08</span>
+            <span className="idx">10</span>
             联系我们
           </NavLink>
         </nav>
