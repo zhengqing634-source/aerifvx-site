@@ -60,6 +60,34 @@ async function sha256(value: string) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+async function bindAccountDevice(supabase: any, req: Request, serviceKey: string, body: Record<string, unknown>, userId: string, accountType: "merchant" | "buyer") {
+  const deviceId = String(body.device_id || "");
+  if (!/^[a-f0-9-]{32,64}$/i.test(deviceId)) {
+    return { allowed: false, error: "无法识别当前设备，请刷新页面后重试。" };
+  }
+  const deviceModel = String(body.device_model || "").slice(0, 120);
+  const userAgent = (req.headers.get("user-agent") || "").slice(0, 512);
+  const forwarded = req.headers.get("cf-connecting-ip") || "";
+  const [deviceHash, userAgentHash, ipHash] = await Promise.all([
+    sha256("account-device:" + deviceId + ":" + serviceKey),
+    sha256("account-ua:" + userAgent + ":" + serviceKey),
+    sha256("account-ip:" + forwarded + ":" + serviceKey),
+  ]);
+  const { data, error } = await supabase.rpc("bind_store_account_device", {
+    p_device_hash: deviceHash,
+    p_user_id: userId,
+    p_account_type: accountType,
+    p_device_model: deviceModel,
+    p_user_agent_hash: userAgentHash,
+    p_ip_hash: ipHash,
+  });
+  if (error) throw error;
+  return data?.allowed === true
+    ? { allowed: true }
+    : { allowed: false, error: "此设备已达到最多绑定 2 个普通用户/商家账号的限制。" };
+}
+
 async function verifyTurnstile(req: Request, token: string) {
   const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
   if (!secret) throw new Error("服务器人机验证尚未配置，请联系管理员。");
@@ -398,6 +426,11 @@ Deno.serve(async (req: Request) => {
         if (/already|registered|exists/i.test(createError.message)) return json({ error: "该商家账号已被注册，请更换账号。" }, 409);
         throw createError;
       }
+      const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, created.user.id, "merchant");
+      if (!deviceBinding.allowed) {
+        await supabase.auth.admin.deleteUser(created.user.id);
+        return json({ error: deviceBinding.error }, 429);
+      }
       const { error: profileError } = await supabase.from("store_merchants").insert({
         user_id: created.user.id, login_mode: "username_password", username,
         store_name: storeName, contact, description, status: "pending", slug: username,
@@ -443,6 +476,8 @@ Deno.serve(async (req: Request) => {
       if (contact.length > 120 || description.length > 500) return json({ error: "联系方式或店铺简介过长。" }, 400);
       const { data: existing } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
       if (existing) return json({ error: "该账号已提交商家入驻申请。" }, 409);
+      const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
+      if (!deviceBinding.allowed) return json({ error: deviceBinding.error }, 429);
       const { data, error } = await supabase.from("store_merchants").insert({
         user_id: user.id, login_mode: "email_otp", email: user.email.toLowerCase(),
         store_name: storeName, contact, description, status: "pending",
