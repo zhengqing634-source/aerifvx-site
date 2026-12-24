@@ -30,7 +30,17 @@ Deno.serve(async(req)=>{
    return json({ok:true,needs_email_confirmation:!data.session,message:data.session?"管理员账号注册成功。":"注册申请已提交，请完成管理员邮箱验证。"});
   }
   const {data,error}=await auth.auth.signInWithPassword({email:"zhengqing634@gmail.com",password});
-  if(error)return json({error:"管理员账号尚未注册，或密码不正确。",code:"INVALID_CREDENTIALS"},401);
+  if(error){
+   const detail=String(error.message||"");
+   if(/captcha|bot protection|request disallowed/i.test(detail)){
+    console.error("developer-auth blocked by Supabase built-in CAPTCHA", {code:error.code||null});
+    return json({error:"Supabase 内置人机验证仍在拦截登录请求。当前尚不能判断密码是否正确，请关闭项目原有 CAPTCHA Protection 后重试。",code:"BUILT_IN_CAPTCHA_REQUIRED"},503);
+   }
+   if(/invalid login credentials|invalid_credentials/i.test(detail))
+    return json({error:"管理员账号尚未注册，或密码不正确。",code:"INVALID_CREDENTIALS"},401);
+   console.error("developer-auth sign-in failed", {code:error.code||null,status:error.status||null});
+   return json({error:"管理员认证服务暂时不可用，请稍后重试。",code:"AUTH_ERROR"},503);
+  }
   if(data.user?.email?.toLowerCase()!=="zhengqing634@gmail.com"||!data.user.email_confirmed_at)return json({error:"管理员身份验证失败。"},403);
   return json({session:data.session,user:data.user});
  }catch(error){console.error("developer-auth error",error);return json({error:error instanceof Error?error.message:"管理员认证暂时不可用"},500)}
