@@ -820,7 +820,7 @@ Deno.serve(async (req: Request) => {
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器已暂停，请续缴维护费。" }, 402);
       const productId = String(body.product_id || ""), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size), mime = String(body.mime_type || "application/octet-stream"), description = String(body.description || "").trim();
-      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/merchant/" + merchant.id + "/") || !/^[a-zA-Z0-9_./-]+$/.test(path)) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
+      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/merchant/" + merchant.id + "/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
       const [{ data: custom, error: ce }, { data: offer, error: oe }] = await Promise.all([
         supabase.from("store_merchant_custom_products").select("product_id").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle(),
         supabase.from("store_merchant_products").select("product_id").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle()
