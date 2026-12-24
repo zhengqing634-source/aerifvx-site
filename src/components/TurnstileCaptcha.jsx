@@ -1,72 +1,48 @@
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useCallback,useEffect,useState} from 'react'
 
-const SCRIPT_ID='aerifvx-cloudflare-turnstile'
+const URL='https://pgcveuohlpvygipzbqio.supabase.co'
+const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 
-export default function TurnstileCaptcha({siteKey,onToken}){
- const hostRef=useRef(null)
- const widgetRef=useRef(null)
- const callbackRef=useRef(onToken)
- const [status,setStatus]=useState('loading')
+export default function TurnstileCaptcha({onToken}){
+ const [challenge,setChallenge]=useState(null)
+ const [answer,setAnswer]=useState('')
+ const [loading,setLoading]=useState(false)
+ const [verifying,setVerifying]=useState(false)
+ const [message,setMessage]=useState('')
  const [attempt,setAttempt]=useState(0)
- callbackRef.current=onToken
-
- useEffect(()=>{
-  let cancelled=false
-  let poll=null
-  let script=null
-  let rendered=false
-  const fail=()=>{if(!cancelled){setStatus('error');callbackRef.current?.('')}}
-  const render=()=>{
-   if(cancelled||rendered||!hostRef.current||!window.turnstile)return
-   try{
-    widgetRef.current=window.turnstile.render(hostRef.current,{
-     sitekey:siteKey,
-     theme:'auto',
-     size:'normal',
-     appearance:'always',
-     callback:(token)=>{if(!cancelled){setStatus('verified');callbackRef.current?.(token)}},
-     'expired-callback':()=>{if(!cancelled){setStatus('expired');callbackRef.current?.('')}},
-     'error-callback':()=>{if(!cancelled){setStatus('error');callbackRef.current?.('')}}
-    })
-    rendered=true
-    setStatus('ready')
-   }catch(error){fail()}
-  }
-  const start=()=>{
-   if(window.turnstile){render();return}
-   script=document.getElementById(SCRIPT_ID)
-   if(!script){
-    script=document.createElement('script')
-    script.id=SCRIPT_ID
-    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    script.async=true
-    script.defer=true
-    document.head.appendChild(script)
-   }
-   script.addEventListener('load',render)
-   script.addEventListener('error',fail)
-   // Handle a script tag inserted by another component or a previous render.
-   poll=window.setInterval(()=>{
-    if(window.turnstile){window.clearInterval(poll);render()}
-   },150)
-   window.setTimeout(()=>{if(!cancelled&&!window.turnstile)fail()},12000)
-  }
-  setStatus('loading')
-  start()
-  return()=>{
-   cancelled=true
-   if(poll)window.clearInterval(poll)
-   if(script){script.removeEventListener('load',render);script.removeEventListener('error',fail)}
-   if(widgetRef.current&&window.turnstile){try{window.turnstile.remove(widgetRef.current)}catch{}}
-   widgetRef.current=null
-  }
- },[siteKey,attempt])
-
+ const notify=useCallback(value=>onToken?.(value),[onToken])
+ const issue=useCallback(async()=>{
+  setLoading(true);setMessage('');setAnswer('');notify('')
+  try{
+   const response=await fetch(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'issue'})})
+   const data=await response.json().catch(()=>({}))
+   if(!response.ok||!data.challenge_id||!data.image)throw new Error(data.error||'验证码暂时无法加载，请重试。')
+   setChallenge(data)
+  }catch(error){setChallenge(null);setMessage(error.message||'验证码服务暂时不可用。')}
+  finally{setLoading(false)}
+ },[notify])
+ useEffect(()=>{issue();return()=>notify('')},[issue,attempt,notify])
+ async function verify(){
+  if(!challenge?.challenge_id||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/i.test(answer.trim())){setMessage('请输入图片中的6位字符。');return}
+  setVerifying(true);setMessage('')
+  try{
+   const response=await fetch(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'verify',challenge_id:challenge.challenge_id,answer:answer.trim().toUpperCase()})})
+   const data=await response.json().catch(()=>({}))
+   if(!response.ok||!data.proof)throw new Error(data.error||'验证失败，请重新识别。')
+   notify(data.proof);setMessage('人机验证已通过');setChallenge(null);setAnswer('')
+  }catch(error){notify('');setMessage(error.message||'验证失败，请重新获取。');setChallenge(null);setAttempt(v=>v+1)}
+  finally{setVerifying(false)}
+ }
  return <div className="merchant-turnstile-wrap" aria-live="polite">
-  <div className="merchant-turnstile" ref={hostRef} aria-label="Cloudflare 人机验证"/>
-  {status==='loading'&&<p className="merchant-turnstile-status">正在加载人机验证…</p>}
-  {status==='error'&&<div className="merchant-turnstile-error"><span>人机验证暂时无法加载，请检查网络后重试。</span><button type="button" onClick={()=>setAttempt(v=>v+1)}>重新加载验证</button></div>}
-  {status==='expired'&&<p className="merchant-turnstile-status">验证已过期，请重新完成验证。</p>}
-  {status==='verified'&&<p className="merchant-turnstile-status is-verified">人机验证已通过</p>}
+  <div className="merchant-turnstile" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',minHeight:76}}>
+   {challenge?.image&&<img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(challenge.image)} alt="AeRifvX 人机验证码" width="220" height="72" style={{display:'block',maxWidth:'100%',borderRadius:12}}/>}
+   <button type="button" onClick={()=>setAttempt(v=>v+1)} disabled={loading||verifying} aria-label="刷新验证码" style={{padding:'9px 12px',borderRadius:10}}>换一张</button>
+  </div>
+  <div style={{display:'flex',gap:8,marginTop:9,alignItems:'center'}}>
+   <input value={answer} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g,'').slice(0,6))} maxLength={6} inputMode="text" autoComplete="off" aria-label="输入图形验证码" placeholder="输入图片中的6位字符" disabled={!challenge||loading||verifying} style={{minWidth:0,flex:1}}/>
+   <button type="button" onClick={verify} disabled={!challenge||answer.length!==6||loading||verifying} style={{padding:'10px 14px',borderRadius:10,whiteSpace:'nowrap'}}>{verifying?'验证中…':'验证'}</button>
+  </div>
+  {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
+  {message&&<p className={'merchant-turnstile-status '+(message.includes('通过')?'is-verified':'')}>{message}</p>}
  </div>
 }
