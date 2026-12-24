@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
       const tokenHash = await sha256(guestToken);
       const { data: order, error } = await supabase
         .from("store_orders")
-        .select("id, customer_email, product_id, selected_game, merchant_id, payment_method, amount_cents, payment_status, created_at, paid_at, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason")
+        .select("id, customer_email, product_id, selected_game, merchant_id, payment_method, amount_cents, payment_status, created_at, paid_at, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, delivery_status")
         .eq("id", orderId)
         .eq("guest_token_hash", tokenHash)
         .maybeSingle();
@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (licenseError) throw licenseError;
       let license: any = licenseRecord || null;
-      if (license?.id && order.payment_status === "paid" && order.payment_review_status === "approved") {
+      if (license?.id && order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
         const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", {
           p_license_ids: [license.id]
         });
@@ -148,7 +148,7 @@ Deno.serve(async (req: Request) => {
         license = { ...license, license_key: keyRows?.[0]?.license_key || null };
       }
       let files: any[] = [];
-      if (order.payment_status === "paid" && order.payment_review_status === "approved") {
+      if (order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
         const { data: rows, error: filesError } = await supabase.from("store_product_files")
           .select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path")
           .eq("product_id", order.product_id).eq("status", "active")
