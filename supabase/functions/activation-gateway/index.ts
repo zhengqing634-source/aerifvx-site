@@ -117,20 +117,35 @@ Deno.serve(async (req: Request) => {
     const body = await readJsonBody(req);
     const action = String(body.action || "validate_project");
     const licenseKey = String(body.license_key || "").trim().toUpperCase();
-    if (!/^[A-F0-9]{20,80}$/.test(licenseKey)) return json({ error: "授权密钥格式无效" }, 400);
 
     const supabase = createClient(url, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    // Apply source-level throttling before credential-format validation so malformed
+    // keys and reconnaissance probes cannot bypass the IP bucket.
+    const earlyCategory = action === "validate_product_license" ? "activation_license" : "activation_project";
+    const earlyKeyMaterial = JSON.stringify({
+      action,
+      license_key: licenseKey.slice(0, 96),
+      product_id: String(body.product_id || "").slice(0, 100),
+      project_code: String(body.project_code || "").slice(0, 64),
+      project_key: String(req.headers.get("x-project-key") || "").slice(0, 256),
+    });
+    const earlyRateLimit = await enforceRateLimit(
+      supabase, req, serviceKey, earlyKeyMaterial, earlyCategory
+    );
+    if (earlyRateLimit) return earlyRateLimit;
+
+    if (!/^[A-F0-9]{20,80}$/.test(licenseKey)) {
+      return json({ error: "授权密钥格式无效" }, 400);
+    }
 
     // Central developer verification for products that do not ship their own license checker.
     // The random license key is the credential; the product ID binds it to one product.
     if (action === "validate_product_license") {
       const productId = String(body.product_id || "").trim();
       if (!productId || productId.length > 100) return json({ valid: false, code: "PRODUCT_REQUIRED", message: "缺少有效商品编号" }, 400);
-
-      const rateLimited = await enforceRateLimit(supabase, req, serviceKey, licenseKey + ":" + productId, "activation_license");
-      if (rateLimited) return rateLimited;
 
       const { data: matchedLicenses, error: licenseError } = await supabase.rpc("lookup_store_license", {
         p_license_key: licenseKey,
@@ -150,8 +165,6 @@ Deno.serve(async (req: Request) => {
     const projectKey = String(req.headers.get("x-project-key") || "");
     if (!/^[a-z0-9][a-z0-9_-]{2,63}$/.test(projectCode)) return json({ error: "项目编号无效" }, 400);
     if (projectKey.length < 24 || projectKey.length > 256) return json({ error: "缺少有效项目访问凭证" }, 401);
-    const rateLimited = await enforceRateLimit(supabase, req, serviceKey, projectCode + ":" + projectKey, "activation_project");
-    if (rateLimited) return rateLimited;
     const projectKeyHash = await sha256(projectKey);
     const { data: project, error: projectError } = await supabase
       .from("store_activation_projects")
