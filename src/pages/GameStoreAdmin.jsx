@@ -117,6 +117,21 @@ export default function GameStoreAdmin() {
     }
   }
 
+  async function updateSecurityEventReview(sourceType, sourceEventId, status) {
+    const label = status === 'resolved' ? '标记为已解决' : '标记为已确认'
+    if (!window.confirm(`确定将该安全事件${label}吗？`)) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'set_security_event_review', source_type: sourceType, source_event_id: String(sourceEventId), status })
+      await loadSecurityOverview()
+      setNotice(`安全事件已${label}。`)
+    } catch (error) {
+      setNotice(error.message || '更新安全事件处理状态失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function releaseSecurityBlock(block) {
     if (!window.confirm('确定解除该匿名来源指纹的临时封锁？如果该来源继续触发限流，系统可能再次自动封锁。')) return
     setBusy(true); setNotice('')
@@ -702,6 +717,13 @@ export default function GameStoreAdmin() {
                     <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
                   </div>
                 </div>
+                {securityOverview?.emergency_mode && securityOverview?.alert_level === 'normal' && (
+                  <section className="admin-order-accordion" style={{borderColor:'var(--hairline)'}} aria-live="polite">
+                    <strong>保护恢复建议</strong>
+                    <p className="store-note">最近 24 小时未检测到限流或有效封锁事件。若已确认业务恢复正常，可以关闭紧急保护，恢复常规阈值；系统不会自动关闭，以免在攻击间歇期过早放宽防护。</p>
+                    <button className="btn btn--primary" type="button" disabled={busy || securityLoading} onClick={() => setSecurityEmergencyMode(false)}>确认恢复正常保护</button>
+                  </section>
+                )}
                 <section className="admin-order-accordion" aria-label="近24小时安全事件趋势">
                   <div className="admin-order-row-heading">
                     <strong>近 24 小时安全事件趋势</strong>
@@ -757,6 +779,12 @@ export default function GameStoreAdmin() {
                     <div className="admin-order-expanded">
                       <small>匿名指纹：{event.fingerprint_hash.slice(0,12)}…{event.fingerprint_hash.slice(-8)}</small>
                       <small>当前分钟请求数：{event.request_count} · 限制阈值：{event.threshold}</small>
+                      <small>处理状态：{event.review_status === 'resolved' ? '已解决' : event.review_status === 'acknowledged' ? '已确认' : '待处理'}{event.review_updated_at ? ' · 更新于 ' + new Date(event.review_updated_at).toLocaleString() : ''}</small>
+                      {event.review_note && <small>处理备注：{event.review_note}</small>}
+                      <div className="auth-actions" style={{gap:'.4rem',flexWrap:'wrap',marginTop:'.35rem'}}>
+                        <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('endpoint',event.id,'acknowledged')}>确认处理</button>
+                        <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('endpoint',event.id,'resolved')}>标记已解决</button>
+                      </div>
                     </div>
                   </article>
                 )) : <p className="muted">暂无接口分级限流事件。</p>}
@@ -771,6 +799,12 @@ export default function GameStoreAdmin() {
                       <small>匿名指纹：{event.fingerprint_hash.slice(0,12)}…{event.fingerprint_hash.slice(-8)}</small>
                       <small>触发次数：{event.strike_count} · 当前窗口请求数：{event.request_count}</small>
                       <small>封锁期限：{new Date(event.blocked_until).toLocaleString()}</small>
+                      <small>处理状态：{event.review_status === 'resolved' ? '已解决' : event.review_status === 'acknowledged' ? '已确认' : '待处理'}{event.review_updated_at ? ' · 更新于 ' + new Date(event.review_updated_at).toLocaleString() : ''}</small>
+                      {event.review_note && <small>处理备注：{event.review_note}</small>}
+                      <div className="auth-actions" style={{gap:'.4rem',flexWrap:'wrap',marginTop:'.35rem'}}>
+                        <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('threat',event.id,'acknowledged')}>确认处理</button>
+                        <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => updateSecurityEventReview('threat',event.id,'resolved')}>标记已解决</button>
+                      </div>
                     </div>
                   </article>
                 )) : <p className="muted">暂无异常封锁事件。正常访问不会显示为攻击事件。</p>}
