@@ -55,6 +55,37 @@ export default function GameStore() {
   const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
   const visibleProducts = useMemo(() => PRODUCTS.filter(item => activeCategory === '全部' || item.category === activeCategory), [activeCategory])
 
+  // Keep the catalog anchored to the real document viewport. Mobile browsers may
+  // otherwise restore an old scroll offset or apply scroll anchoring after filters
+  // change the page height, leaving the hero header partially clipped.
+  useEffect(() => {
+    const root = document.documentElement
+    const body = document.body
+    const previous = {
+      behavior: root.style.scrollBehavior,
+      rootAnchor: root.style.overflowAnchor,
+      bodyAnchor: body.style.overflowAnchor
+    }
+    root.classList.add('arx-store-page-active')
+    root.style.scrollBehavior = 'auto'
+    root.style.overflowAnchor = 'none'
+    body.style.overflowAnchor = 'none'
+    const reset = () => {
+      window.scrollTo(0, 0)
+      requestAnimationFrame(() => window.scrollTo(0, 0))
+    }
+    reset()
+    window.addEventListener('pageshow', reset)
+    return () => {
+      window.removeEventListener('pageshow', reset)
+      root.classList.remove('arx-store-page-active')
+      root.style.scrollBehavior = previous.behavior
+      root.style.overflowAnchor = previous.rootAnchor
+      body.style.overflowAnchor = previous.bodyAnchor
+    }
+  }, [])
+
+
   async function createOrder() {
     const buyerSession = (() => { try { return JSON.parse(localStorage.getItem('aerifvx_buyer_session') || 'null') } catch { return null } })()
     if (!buyerSession?.access_token) { localStorage.setItem('aerifvx_buyer_return_to', '#/game-store'); window.location.hash = '#/buyer-account'; return }
