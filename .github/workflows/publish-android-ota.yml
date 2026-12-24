@@ -1,0 +1,125 @@
+name: Publish AeRifvX Android OTA bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "OTA bundle version (SemVer, e.g. 1.0.1)"
+        required: true
+        type: string
+      release_notes:
+        description: "Release notes shown in the published manifest"
+        required: true
+        type: string
+      confirm_publish:
+        description: "Confirm publishing this bundle to Android users"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aerifvx-android-ota-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: inputs.confirm_publish == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Validate release version
+        env:
+          OTA_VERSION: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          const value = process.env.OTA_VERSION || ''
+          if (!/^\d+\.\d+\.\d+$/.test(value)) {
+            throw new Error('Version must use numeric SemVer: MAJOR.MINOR.PATCH')
+          }
+          const fs = await import('node:fs')
+          const manifest = JSON.parse(fs.readFileSync('public/updates/android/stable.json', 'utf8'))
+          const parse = (v) => String(v || '0.0.0').split('.').map(Number)
+          const next = parse(value)
+          const current = parse(manifest.version)
+          const newer = next.some((n, i) => n > current[i] && next.slice(0, i).every((p, j) => p === current[j]))
+          if (!newer) throw new Error('OTA version must be greater than the currently published version')
+          NODE
+          if gh release view "ota-v${OTA_VERSION}" >/dev/null 2>&1; then
+            echo "Release tag already exists"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Refresh lockfile and install dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+
+      - name: Verify project and commerce safeguards
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Package OTA bundle and calculate SHA-256
+        id: bundle
+        run: |
+          cd dist
+          zip -qr "$RUNNER_TEMP/aerifvx-web-bundle.zip" .
+          cd "$GITHUB_WORKSPACE"
+          echo "checksum=$(sha256sum "$RUNNER_TEMP/aerifvx-web-bundle.zip" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "bundle_path=$RUNNER_TEMP/aerifvx-web-bundle.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Publish immutable GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OTA_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          gh release create "ota-v${OTA_VERSION}" "$RUNNER_TEMP/aerifvx-web-bundle.zip#aerifvx-web-bundle.zip" \
+            --title "AeRifvX Android OTA ${OTA_VERSION}" \
+            --notes "$RELEASE_NOTES"
+
+      - name: Publish stable manifest
+        env:
+          OTA_VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          OTA_CHECKSUM: ${{ steps.bundle.outputs.checksum }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const version = process.env.OTA_VERSION
+          const manifest = {
+            schemaVersion: 1,
+            platform: 'android',
+            enabled: true,
+            version,
+            url: `https://github.com/zhengqing634-source/aerifvx-site/releases/download/ota-v${version}/aerifvx-web-bundle.zip`,
+            checksum: process.env.OTA_CHECKSUM,
+            releaseNotes: process.env.RELEASE_NOTES,
+            publishedAt: new Date().toISOString(),
+            minimumNativeVersion: '1.0.0'
+          }
+          fs.writeFileSync('public/updates/android/stable.json', JSON.stringify(manifest, null, 2) + '\\n')
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/updates/android/stable.json
+          git commit -m "release(android-ota): publish v${OTA_VERSION}"
+          git push origin HEAD:main
