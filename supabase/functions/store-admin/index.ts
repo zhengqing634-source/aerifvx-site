@@ -549,12 +549,15 @@ Deno.serve(async (req: Request) => {
       const productId = String(body.product_id || ""), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size);
       const mime = String(body.mime_type || "application/zip");
-      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || !fileName.toLowerCase().endsWith(".zip") || !path.startsWith(user.id + "/developer-source/") || !/^[a-zA-Z0-9_./-]+$/.test(path)) return json({ error: "源码必须为 ZIP，且文件信息或存储路径无效（最大200MB）。" }, 400);
+      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || !fileName.toLowerCase().endsWith(".zip") || !path.startsWith(user.id + "/developer-source/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "源码必须为 ZIP，且文件信息或存储路径无效（最大200MB）。" }, 400);
       const { data: product, error: pe } = await supabase.from("store_product_catalog").select("product_id").eq("product_id", productId).eq("active", true).maybeSingle();
       if (pe) throw pe; if (!product) return json({ error: "开发商商品目录不存在。" }, 404);
       const parts = path.split("/"), folder = parts.slice(0, -1).join("/"), baseName = parts[parts.length - 1];
       const { data: objects, error: se } = await supabase.storage.from("store-project-files").list(folder, { search: baseName, limit: 5 });
-      if (se) throw se; if (!(objects || []).some(x => x.name === baseName)) return json({ error: "服务器未找到已上传源码，请重新上传。" }, 404);
+      if (se) throw se;
+      const storedObject = (objects || []).find((x: any) => x.name === baseName);
+      if (!storedObject) return json({ error: "服务器未找到已上传源码，请重新上传。" }, 404);
+      if (Number(storedObject.metadata?.size) !== size) return json({ error: "源码实际大小与登记信息不一致，请重新上传。" }, 409);
       const { data, error } = await supabase.from("store_developer_source_files").upsert({
         product_id: productId, uploaded_by: user.id, storage_path: path, file_name: fileName,
         file_size: size, mime_type: mime, source_analysis_status: "pending", authorization_mode: "pending",
@@ -583,6 +586,8 @@ Deno.serve(async (req: Request) => {
         if (!claimed.storage_path.startsWith(source.uploaded_by + "/developer-source/")) throw new Error("源码存储路径校验失败。");
         const { data: blob, error: downloadError } = await supabase.storage.from("store-project-files").download(claimed.storage_path);
         if (downloadError || !blob) throw new Error("无法读取私有源码文件，请重新上传。");
+        if (blob.size !== Number(source.file_size)) throw new Error("源码实际大小与登记信息不一致，已停止扫描。");
+        if (blob.size > MAX_ARCHIVE_BYTES) throw new Error("源码 ZIP 超过50MB安全扫描限制。");
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const files = await readZipTextFiles(bytes);
         const project = detectSourceProject(files);
@@ -621,12 +626,15 @@ Deno.serve(async (req: Request) => {
     if (body.action === "register_developer_file") {
       const productId = String(body.product_id || ""), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size), mime = String(body.mime_type || "application/octet-stream"), description = String(body.description || "").trim();
-      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/developer/") || !/^[a-zA-Z0-9_./-]+$/.test(path)) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
+      if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/developer/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
       const { data: product, error: pe } = await supabase.from("store_product_catalog").select("product_id").eq("product_id", productId).eq("active", true).maybeSingle();
       if (pe) throw pe; if (!product) return json({ error: "开发商商品目录不存在。" }, 404);
       const parts = path.split("/"), folder = parts.slice(0, -1).join("/"), baseName = parts[parts.length - 1];
       const { data: objects, error: se } = await supabase.storage.from("store-project-files").list(folder, { search: baseName, limit: 5 });
-      if (se) throw se; if (!(objects || []).some(x => x.name === baseName)) return json({ error: "服务器未找到已上传文件，请重新上传。" }, 404);
+      if (se) throw se;
+      const storedObject = (objects || []).find((x: any) => x.name === baseName);
+      if (!storedObject) return json({ error: "服务器未找到已上传文件，请重新上传。" }, 404);
+      if (Number(storedObject.metadata?.size) !== size) return json({ error: "文件实际大小与登记信息不一致，请重新上传。" }, 409);
       const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "developer", merchant_id: null, product_id: productId, uploaded_by: user.id, file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active" }).select("id,owner_type,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
       return json({ file: data }, 201);
