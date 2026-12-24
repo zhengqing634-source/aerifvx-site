@@ -22,6 +22,9 @@
     "@vitejs/plugin-react": "6.3.1",
     "vite": "8.4.5",
     "@capacitor/cli": "^7.4.3",
-    "sharp": "^0.34.5"
+    "sharp": "^0.35.6"
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }
