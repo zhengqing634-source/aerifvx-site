@@ -19,11 +19,11 @@ function MetricSwitch({ project }) {
       {pending ? (
         <div className="metric-pending">
           <span className="status-badge upcoming">
-            <i className="pulse-dot" aria-hidden="true" />{project.status || '计划发布'}
+            <i className="pulse-dot" aria-hidden="true" />{project.status || '状态待核实'}
           </span>
           <div className="big">数据待公布</div>
           <p className="muted" style={{ maxWidth: '52ch' }}>
-            {project.initialMarketCap.note}。项目正式发布前，我们不提前披露任何未公开数据。
+            {project.initialMarketCap.note}。项目发布状态及相关数据经官方确认并公开前，我们不提前披露未公开信息。
           </p>
         </div>
       ) : (
