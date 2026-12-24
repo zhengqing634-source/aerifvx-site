@@ -13,7 +13,7 @@ export default function CountUp({
   className = ''
 }) {
   const ref = useRef(null)
-  const [value, setValue] = useState(0)
+  const [value, setValue] = useState(to)
 
   useEffect(() => {
     const el = ref.current
@@ -38,6 +38,8 @@ export default function CountUp({
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          // 保留首屏/爬虫可读的目标值，仅在真正进入视口时启动滚动动画
+          setValue(0)
           raf = requestAnimationFrame(animate)
           io.disconnect()
         }
