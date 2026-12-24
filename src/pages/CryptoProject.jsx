@@ -100,13 +100,13 @@ export default function CryptoProject() {
                 <div className="info-row">
                   <dt>项目状态</dt>
                   <dd>
-                    <span className={`status-badge ${project.status === '计划发布' ? 'upcoming' : 'live'}`}>
+                    <span className={`status-badge ${project.status === '已发布' ? 'live' : 'upcoming'}`}>
                       <i className="pulse-dot" aria-hidden="true" />{project.status}
                     </span>
                   </dd>
                 </div>
                 <div className="info-row">
-                  <dt>{project.status === '计划发布' ? '计划发布日期' : '发布日期'}</dt>
+                  <dt>{project.status === '已发布' ? '发布日期' : '发布日期状态'}</dt>
                   <dd className="tnum">{project.releaseDate}</dd>
                 </div>
                 <div className="info-row">
@@ -138,7 +138,7 @@ export default function CryptoProject() {
                   </dd>
                 </div>
                 <div className="info-row">
-                  <dt>{project.status === '计划发布' ? '市值数据' : '当前统计市值'}</dt>
+                  <dt>{project.status === '已发布' ? '当前统计市值' : '市值数据'}</dt>
                   <dd>
                     <strong className="tnum">{project.currentMarketCap.valueLabel}</strong>
                     <div className="fine">{project.currentMarketCap.note}</div>
