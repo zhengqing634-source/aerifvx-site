@@ -349,6 +349,6 @@ export default function GameStore() {
       </section>
     </div>, document.body)}
     {showQuickPayment&&<QuickPaymentModal qr={QR} method={quickPaymentMethod} onMethodChange={setQuickPaymentMethod} amount={'¥'+product.price.toFixed(2)} title="快捷缴费" description={`当前选择：${product.game} · ${product.name}。请先创建订单并核对金额，再使用对应收款码付款；付款后需在订单窗口提交真实交易单号。此快捷入口仅展示收款码，不会自动创建订单或确认到账。`} onClose={()=>setShowQuickPayment(false)}/>}
-    <footer className="store-v2-footer"><span>AeRifvX / GAME STORE</span><p>静态收款码无法向网站发送自动到账回调。必须核实真实到账后才能审核通过并发放授权。</p><a href="#/">返回 AeRifvX 官网 ↑</a></footer>
+    <footer className="store-v2-footer"><span>AeRifvX / GAME STORE</span><span>网站服务由 AeRifvX 提供 · 备案号：蜀ICP备2025132904号</span><a href="#/">返回 AeRifvX 官网 ↑</a></footer>
   </main>
 }
