@@ -233,6 +233,29 @@ function classifyAuthorization(files: { name: string; text: string }[]) {
 }
 
 
+async function writeSecurityAudit(supabase: any, actorType: "admin" | "merchant", actorUserId: string, action: string, body: Record<string, unknown>) {
+  const targetFields = ["order_id", "license_id", "merchant_id", "payment_id", "project_id", "product_id", "file_id"];
+  let targetType: string | null = null;
+  let targetId: string | null = null;
+  for (const field of targetFields) {
+    const value = body[field];
+    if (typeof value === "string" && value.length > 0 && value.length <= 128) {
+      targetType = field.replace(/_id$/, "");
+      targetId = value;
+      break;
+    }
+  }
+  const { error } = await supabase.schema("private").from("store_security_audit_events").insert({
+    actor_type: actorType,
+    actor_user_id: actorUserId,
+    action,
+    target_type: targetType,
+    target_id: targetId,
+    details: { source: actorType === "admin" ? "store-admin" : "merchant-portal" }
+  });
+  if (error) throw error;
+}
+
 Deno.serve(async (req: Request) => {
   if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -351,6 +374,7 @@ Deno.serve(async (req: Request) => {
         if (profileError.code === "23505") return json({ error: "该商家账号已被注册，请更换账号。" }, 409);
         throw profileError;
       }
+      await writeSecurityAudit(supabase, "merchant", created.user.id, "register_username", {});
       return json({ success: true, status: "pending", login_email: internalEmail }, 201);
     }
 
@@ -363,6 +387,18 @@ Deno.serve(async (req: Request) => {
     const { data: accountBan, error: accountBanError } = await supabase.from("store_merchants").select("banned_at,ban_reason").eq("user_id", user.id).maybeSingle();
     if (accountBanError) throw accountBanError;
     if (accountBan?.banned_at && action !== "profile" && action !== "maintenance_status") return json({ error: "商家店铺账号已被开发商封禁：" + (accountBan.ban_reason || "请联系 AeRifvX 管理员处理。"), code: "MERCHANT_BANNED" }, 403);
+
+    const auditedMerchantActions = new Set([
+      "complete_email_registration", "submit_maintenance_payment", "queue_source_build",
+      "set_merchant_product", "remove_merchant_product", "save_payment_qr",
+      "merchant_archive_all_pending_orders", "merchant_restore_license", "merchant_revoke_license",
+      "merchant_archive_order", "analyze_custom_product_source", "publish_custom_product_with_file",
+      "set_custom_product", "remove_custom_product", "register_merchant_file",
+      "delete_merchant_file", "update_profile"
+    ]);
+    if (auditedMerchantActions.has(action)) {
+      await writeSecurityAudit(supabase, "merchant", user.id, action, body);
+    }
 
     if (action === "complete_email_registration") {
       if (!user.email || !user.email_confirmed_at) return json({ error: "请先完成邮箱验证码验证。" }, 400);
