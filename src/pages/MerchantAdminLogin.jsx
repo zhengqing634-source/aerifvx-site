@@ -19,7 +19,7 @@ export default function MerchantAdminLogin(){
   const email=value.includes('@')?value:value+'@'+DOMAIN
   setBusy(true);setNotice('');setCaptchaToken('')
   try{
-   const auth=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,captcha_token:captchaToken})})
+   const auth=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password,gotrue_meta_security:{captcha_token:captchaToken}})})
    const session=await auth.json()
    if(!auth.ok||!session.access_token)throw Error(/invalid login credentials/i.test(session.msg||session.message||session.error_description||'')?'账号或密码不正确，请使用注册店铺时的登录凭证。':session.msg||session.message||session.error_description||'登录失败，请检查账号密码。')
    const response=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'profile'})})
