@@ -15,7 +15,8 @@ Deno.serve(async(req)=>{
   const b=await body(req),action=String(b.action||""),url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,secret=Deno.env.get("TURNSTILE_SECRET_KEY")!;
   if(!url||!anon||!service||!secret)return json({error:"账号服务配置不完整"},503);
   const captcha=String(b.captcha_token||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
-  if(!await verifyCaptcha(captcha,secret,ip))return json({error:"人机验证未通过或已过期，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  if(!captcha||captcha.length>2048)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
+  if((action==="register_username"||action==="verify_email")&&!await verifyCaptcha(captcha,secret,ip))return json({error:"人机验证未通过或已过期，请重新验证。",code:"CAPTCHA_FAILED"},400);
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const deviceId=String(b.device_id||"");
