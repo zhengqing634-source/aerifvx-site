@@ -23,7 +23,7 @@ export default function MerchantPortal(){
  useSEO({title:'商家入驻中心',description:'AeRifvX商家注册、登录、商品配置、收款码与店铺管理中心。'})
  const [captchaToken,setCaptchaToken]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0),[failedAttempts,setFailedAttempts]=useState(0),[lockedUntil,setLockedUntil]=useState(0),[mode,setMode]=useState('register'),[method,setMethod]=useState('email'),[email,setEmail]=useState(''),[otp,setOtp]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[storeName,setStoreName]=useState(''),[contact,setContact]=useState(''),[description,setDescription]=useState(''),[otpSent,setOtpSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10),[maintenance,setMaintenance]=useState(null),[maintenancePaymentOpen,setMaintenancePaymentOpen]=useState(false),[maintenancePaymentMethod,setMaintenancePaymentMethod]=useState('wechat'),[maintenancePaymentReference,setMaintenancePaymentReference]=useState(''),[maintenancePaymentBusy,setMaintenancePaymentBusy]=useState(false),[maintenancePaymentMessage,setMaintenancePaymentMessage]=useState(''),[recoveryNewPassword,setRecoveryNewPassword]=useState(''),[resetCodeModal,setResetCodeModal]=useState(null)
- async function auth(path,payload){const body={...payload};if(body.captcha_token){body.gotrue_meta_security={...(body.gotrue_meta_security||{}),captcha_token:body.captcha_token};delete body.captcha_token}const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
+ async function auth(path,payload){const body={...payload};if(path==='otp'||path==='recover'){const r=await fetch(URL+'/functions/v1/merchant-auth',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:path,email:body.email,create_user:body.create_user,captcha_proof:body.captcha_proof})}),d=await r.json();if(!r.ok)throw Error(d.error||'身份验证失败');return d}const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
  async function portal(payload,s=session){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(s?.access_token?{Authorization:'Bearer '+s.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'商家服务暂时不可用');return d}
  async function profile(s){
   const d=await portal({action:'profile'},s)
@@ -83,15 +83,15 @@ export default function MerchantPortal(){
   catch(e){setNotice(e.message||'批量清理失败')}
   finally{setBusy(false)}
  }
- async function sendOtp(){if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return setNotice('请填写有效邮箱地址');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await auth('otp',{email:email.trim().toLowerCase(),create_user:mode==='register',captcha_token:captchaToken});setOtpSent(true);setNotice('验证码已发送，请检查邮箱（包括垃圾邮件）')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
+ async function sendOtp(){if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return setNotice('请填写有效邮箱地址');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await auth('otp',{email:email.trim().toLowerCase(),create_user:mode==='register',captcha_proof:captchaToken});setOtpSent(true);setNotice('验证码已发送，请检查邮箱（包括垃圾邮件）')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
  async function verifyOtp(){if(!/^\d{6}$/.test(otp.trim()))return setNotice('请输入6位验证码');setBusy(true);setNotice('');try{const s=await auth('verify',{email:email.trim().toLowerCase(),token:otp.trim(),type:'email'});if(!s.access_token)throw Error('验证未返回登录凭证');localStorage.setItem(SK,JSON.stringify(s));setSession(s);if(mode==='register'){await portal({action:'complete_email_registration',store_name:storeName,contact,description,...getAccountDeviceInfo()},s);const createdMerchant=await profile(s);setRegistrationPopup({slug:createdMerchant.slug,url:window.location.origin+window.location.pathname+'#/merchant/'+createdMerchant.slug,status:createdMerchant.status});setPopupCountdown(10);setNotice('邮箱验证成功，入驻申请已提交，等待管理员审核')}else{await profile(s);setNotice('登录成功')}}catch(e){setNotice(e.message)}finally{setBusy(false)}}
- async function usernameRegister(){if(!/^[a-z0-9_]{4,24}$/.test(username.trim().toLowerCase()))return setNotice('账号需为4–24位英文字母、数字或下划线');if(password.length<10)return setNotice('密码至少10位');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await portal({action:'register_username',username:username.trim().toLowerCase(),password,store_name:storeName,contact,description,captcha_token:captchaToken,...getAccountDeviceInfo()},null);setCaptchaToken('');setPassword('');setMode('login');setMethod('username');setNotice('账号注册及申请已提交。请重新完成人机验证后登录，查看商家审核状态。')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
+ async function usernameRegister(){if(!/^[a-z0-9_]{4,24}$/.test(username.trim().toLowerCase()))return setNotice('账号需为4–24位英文字母、数字或下划线');if(password.length<10)return setNotice('密码至少10位');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await portal({action:'register_username',username:username.trim().toLowerCase(),password,store_name:storeName,contact,description,captcha_proof:captchaToken,...getAccountDeviceInfo()},null);setCaptchaToken('');setPassword('');setMode('login');setMethod('username');setNotice('账号注册及申请已提交。请重新完成人机验证后登录，查看商家审核状态。')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
 
  async function sendEmailRecovery(){
   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return setNotice('请填写有效邮箱地址');
   if(!captchaToken)return setNotice('请先完成下方人机验证');
   setBusy(true);setNotice('');
-  try{await auth('recover',{email:email.trim().toLowerCase(),captcha_token:captchaToken});setOtpSent(true);setCaptchaToken('');setNotice('重置验证码已发送，请检查邮箱（包括垃圾邮件）')}
+  try{await auth('recover',{email:email.trim().toLowerCase(),captcha_proof:captchaToken});setOtpSent(true);setCaptchaToken('');setNotice('重置验证码已发送，请检查邮箱（包括垃圾邮件）')}
   catch(e){setNotice(e.message)}
   finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}
  }
@@ -114,7 +114,7 @@ export default function MerchantPortal(){
   if(!captchaToken)return setNotice('请先完成人机验证');
   setBusy(true);setNotice('');
   try{
-   const d=await portal({action:'request_username_password_reset',username:username.trim().toLowerCase(),captcha_token:captchaToken,...getAccountDeviceInfo()},null);
+   const d=await portal({action:'request_username_password_reset',username:username.trim().toLowerCase(),captcha_proof:captchaToken,...getAccountDeviceInfo()},null);
    setCaptchaToken('');
    if(d.code)setResetCodeModal({username:username.trim().toLowerCase(),code:d.code});
    else setNotice(d.message||'若账号存在且此设备为原注册设备，系统将生成临时授权码。');
@@ -127,7 +127,7 @@ export default function MerchantPortal(){
   if(!captchaToken)return setNotice('请先完成人机验证');
   setBusy(true);setNotice('');
   try{
-   await portal({action:'complete_username_password_reset',username:resetCodeModal.username,code:resetCodeModal.code,new_password:recoveryNewPassword,captcha_token:captchaToken,...getAccountDeviceInfo()},null);
+   await portal({action:'complete_username_password_reset',username:resetCodeModal.username,code:resetCodeModal.code,new_password:recoveryNewPassword,captcha_proof:captchaToken,...getAccountDeviceInfo()},null);
    setResetCodeModal(null);setRecoveryNewPassword('');setCaptchaToken('');setMode('login');setMethod('username');setNotice('密码已重置，请使用新密码登录');
   }catch(e){setNotice(e.message||'密码重置失败')}
   finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}
@@ -138,7 +138,7 @@ export default function MerchantPortal(){
   if(!captchaToken)return setNotice('请先完成下方人机验证')
   setBusy(true);setNotice('')
   try{
-   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_token:captchaToken})})
+   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_proof:captchaToken})})
    const result=await response.json()
    setCaptchaToken('');setCaptchaAttempt(v=>v+1)
    if(!response.ok||!result.session?.access_token){
