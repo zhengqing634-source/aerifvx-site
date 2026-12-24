@@ -42,6 +42,8 @@ export default function GameStoreAdmin() {
   const [developerSourceFile, setDeveloperSourceFile] = useState(null)
   const [developerRuntimeFiles, setDeveloperRuntimeFiles] = useState([])
   const [developerSourceFiles, setDeveloperSourceFiles] = useState([])
+  const [securityOverview, setSecurityOverview] = useState(null)
+  const [securityLoading, setSecurityLoading] = useState(false)
 
 
   function sortMerchantRows(rows) {
@@ -99,6 +101,33 @@ export default function GameStoreAdmin() {
     finally { setBusy(false) }
   }
 
+
+  async function loadSecurityOverview(activeSession = session) {
+    if (!activeSession?.access_token) return
+    setSecurityLoading(true)
+    try {
+      const data = await callAdmin({ action: 'get_security_overview', limit: 50 }, activeSession)
+      setSecurityOverview(data.security || null)
+    } catch (error) {
+      setNotice(error.message || '安全中心读取失败。')
+    } finally {
+      setSecurityLoading(false)
+    }
+  }
+
+  async function releaseSecurityBlock(block) {
+    if (!window.confirm('确定解除该匿名来源指纹的临时封锁？如果该来源继续触发限流，系统可能再次自动封锁。')) return
+    setBusy(true); setNotice('')
+    try {
+      await callAdmin({ action: 'release_security_ip_block', fingerprint_hash: block.fingerprint_hash })
+      await loadSecurityOverview()
+      setNotice('已解除该来源的临时封锁；后续异常请求仍会受到自动限流。')
+    } catch (error) {
+      setNotice(error.message || '解除封锁失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function loadProjectFiles(activeSession = session) {
     const data = await callAdmin({ action: 'list_product_files' }, activeSession)
@@ -520,8 +549,10 @@ export default function GameStoreAdmin() {
   }
 
   useEffect(() => {
-    if (session?.access_token) loadOrders(session)
-    else if (merchantSession?.access_token) loadMerchantAccount(merchantSession).catch(error => setNotice(error.message || '商家账户读取失败'))
+    if (session?.access_token) {
+      loadOrders(session)
+      loadSecurityOverview(session)
+    } else if (merchantSession?.access_token) loadMerchantAccount(merchantSession).catch(error => setNotice(error.message || '商家账户读取失败'))
   }, [])
 
   if (merchantSession?.access_token) {
@@ -638,6 +669,47 @@ export default function GameStoreAdmin() {
               <button className="btn btn--primary store-go-download" type="button" onClick={() => document.getElementById('developer-project-downloads')?.scrollIntoView({behavior:'smooth',block:'start'})}>前往下载 ↓</button>
               <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
             </div>
+
+            <details className="admin-section-accordion" open>
+              <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常请求 · 自动封锁 · 管理员操作</span></summary>
+              <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
+                <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
+                  <div>
+                    <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
+                    <p className="store-note" style={{margin:'.25rem 0'}}>当前有效封锁：{securityOverview?.active_blocks ?? '—'} · 仅显示匿名来源指纹，不展示原始 IP。</p>
+                  </div>
+                  <button className="btn btn--ghost" type="button" disabled={securityLoading || busy} onClick={() => loadSecurityOverview()}>{securityLoading ? '刷新中…' : '刷新安全数据'}</button>
+                </div>
+                {securityOverview?.blocks?.length ? securityOverview.blocks.map(block => (
+                  <article key={block.fingerprint_hash} className="admin-order-accordion">
+                    <div className="admin-order-row-heading">
+                      <strong>临时封锁 · {block.strike_count} 次触发</strong>
+                      <span>解除时间 {new Date(block.blocked_until).toLocaleString()}</span>
+                    </div>
+                    <div className="admin-order-expanded">
+                      <small>匿名指纹：{block.fingerprint_hash.slice(0,12)}…{block.fingerprint_hash.slice(-8)}</small>
+                      <small>原因：{block.reason_code === 'rate_limit_exceeded' ? '请求频率超过安全阈值' : block.reason_code}</small>
+                      <button className="btn btn--ghost" type="button" disabled={busy} onClick={() => releaseSecurityBlock(block)}>解除此来源封锁</button>
+                    </div>
+                  </article>
+                )) : <p className="muted">当前没有有效封锁记录。</p>}
+                <h3 style={{margin:'1rem 0 0'}}>最近异常事件</h3>
+                {securityOverview?.events?.length ? securityOverview.events.map(event => (
+                  <article key={event.id} className="admin-order-accordion">
+                    <div className="admin-order-row-heading">
+                      <strong>{event.event_type === 'ip_rate_limit_block' ? '异常请求频率封锁' : event.event_type}</strong>
+                      <span>{new Date(event.occurred_at).toLocaleString()}</span>
+                    </div>
+                    <div className="admin-order-expanded">
+                      <small>匿名指纹：{event.fingerprint_hash.slice(0,12)}…{event.fingerprint_hash.slice(-8)}</small>
+                      <small>触发次数：{event.strike_count} · 当前窗口请求数：{event.request_count}</small>
+                      <small>封锁期限：{new Date(event.blocked_until).toLocaleString()}</small>
+                    </div>
+                  </article>
+                )) : <p className="muted">暂无异常封锁事件。正常访问不会显示为攻击事件。</p>}
+                <p className="store-note">注意：这里记录的是触发自动封锁的事件，不代表每条记录都已人工确认属于恶意攻击。管理员解除封锁后，自动限流仍然生效。</p>
+              </div>
+            </details>
 
             <details className="admin-section-accordion">
             <summary><strong>订单详情（待核验 + 历史记录）</strong><span>全部订单统一展开 · 默认收起，点击展开</span></summary>
