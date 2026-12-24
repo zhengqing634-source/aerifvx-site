@@ -239,7 +239,7 @@ export default function Home() {
           <Reveal delay={0.2}>
             <div style={{ marginTop: '2.25rem', display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               {lit && <Btn to={`/crypto/${lit.slug}`} variant="ghost">查看 LIT 项目详情</Btn>}
-              {minc && <Btn to={`/crypto/${minc.slug}`} variant="ghost">查看 MINC（计划发布）</Btn>}
+              {minc && <Btn to={`/crypto/${minc.slug}`} variant="ghost">查看 MINC 项目状态</Btn>}
             </div>
           </Reveal>
         </div>
