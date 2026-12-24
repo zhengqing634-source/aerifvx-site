@@ -76,7 +76,24 @@ jobs:
             echo "ClamAV 自检失败：未按预期识别 EICAR 测试签名（exit=$RESULT）"
             exit 1
           fi
-          echo "ClamAV 特征库已更新，EICAR 检测自检通过。"
+          echo "ClamAV 特征库已更新，EICAR 文件检测自检通过。"
+          ZIP_FILE="$RUNNER_TEMP/eicar.zip"
+          python3 - "$ZIP_FILE" <<'PY'
+          import sys, zipfile
+          signature = b'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          with zipfile.ZipFile(sys.argv[1], 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+              archive.writestr('eicar.com', signature)
+          PY
+          set +e
+          clamscan --infected --no-summary "$ZIP_FILE"
+          ZIP_RESULT=$?
+          set -e
+          rm -f "$ZIP_FILE"
+          if [ "$ZIP_RESULT" -ne 1 ]; then
+            echo "ClamAV 自检失败：未按预期识别 ZIP 内的 EICAR 测试签名（exit=$ZIP_RESULT）"
+            exit 1
+          fi
+          echo "ClamAV ZIP 内部特征扫描自检通过。"
 
   claim-private-source:
     if: github.event_name == 'workflow_dispatch'
