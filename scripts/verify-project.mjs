@@ -46,6 +46,12 @@ assert.ok(navbar.includes("to: '/search'") && siteData.includes("{ label: '站�
 assert.ok(navbar.includes('aria-controls="aerifvx-mobile-navigation"') && navbar.includes('aria-expanded={open}') && navbar.includes("inert={!open ? '' : undefined}"), 'mobile navigation must expose state and disable hidden menu focus targets')
 assert.ok(navbar.includes("event.key === 'Escape'") && navbar.includes('document.addEventListener(\'keydown\', onKeyDown)') && navbar.includes('burgerRef.current?.focus()'), 'mobile navigation must support Escape, focus trapping and focus restoration')
 assert.ok(navbar.includes('previousOverflow') && navbar.includes('window.cancelAnimationFrame(focusFrame)'), 'mobile navigation must restore prior scroll state and clean up focus scheduling')
+const particleField = read('../src/components/ParticleField.jsx')
+assert.ok(particleField.includes('document.hidden') && particleField.includes('visibilitychange'), 'particle animation must pause when the document is in the background')
+assert.ok(particleField.includes('IntersectionObserver') && particleField.includes('inViewport'), 'particle animation must pause outside the viewport')
+assert.ok(particleField.includes('coarsePointer ? 30 : 40') && particleField.includes('coarsePointer ? 1.5 : 2'), 'particle rendering must use a lighter mobile frame rate and pixel ratio')
+assert.ok(particleField.includes('observer?.disconnect()') && particleField.includes('cancelAnimationFrame(raf)'), 'particle animation must clean up observers and animation frames')
+
 assert.ok(searchPage.includes('aria-label="站内搜索"') && searchPage.includes('navigator') === false, 'site search should be accessible and remain local-only')
 assert.ok(searchPage.includes(String.raw`split(/\s+/)`), 'site search must split multi-keyword queries on whitespace')
 for (const route of ['/game-store', '/game-store-downloads', '/game-store-merchant', '/merchant-admin', '/merchant/:slug', '/merchant/:slug/downloads', '/game-store-admin']) {
