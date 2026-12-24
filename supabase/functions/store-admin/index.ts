@@ -555,11 +555,17 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(fileId)) return json({ error: "文件编号无效。" }, 400);
       const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("status", "active").maybeSingle();
       if (fe) throw fe; if (!file) return json({ error: "文件不存在或已删除。" }, 404);
+      const { data: deleted, error } = await supabase.from("store_product_files")
+        .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
+        .eq("id", file.id).eq("status", "active").select("id").maybeSingle();
+      if (error) throw error;
+      if (!deleted) return json({ error: "文件已被其他操作删除。" }, 409);
       const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
-      if (removeError) throw removeError;
-      const { data, error } = await supabase.from("store_product_files").update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id }).eq("id", file.id).eq("status", "active").select("id").maybeSingle();
-      if (error) throw error; if (!data) return json({ error: "文件已被其他操作删除。" }, 409);
-      return json({ success: true, file_id: file.id });
+      if (removeError) {
+        console.error("admin file cleanup pending", file.id, removeError);
+        return json({ success: true, file_id: file.id, cleanup_pending: true, message: "文件已停用，存储清理将在后台维护时重试。" });
+      }
+      return json({ success: true, file_id: file.id, cleanup_pending: false });
     }
 
     if (body.action === "list_merchants") {
