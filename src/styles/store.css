@@ -2876,3 +2876,28 @@ html.arx-browser-lite .merchant-public-section,
 html.arx-browser-lite .merchant-public-checkout {
   animation:none!important;
 }
+
+
+/* Buyer account center and one-time recovery codes */
+.buyer-center-overview{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--sv-line);border-radius:16px;background:rgba(135,180,220,.07);margin-bottom:20px}
+.buyer-center-avatar{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#d9efff,#8ebfe3);color:#102235;font-size:22px;font-weight:900}
+.buyer-center-overview>div{min-width:0;flex:1}
+.buyer-center-overview small{color:var(--sv-muted,#91a5b8);font-size:9px;letter-spacing:.12em}
+.buyer-center-overview h2{margin:4px 0;color:var(--sv-text,#eef6ff);font-size:17px;overflow-wrap:anywhere}
+.buyer-center-overview p{margin:0;color:var(--sv-muted,#91a5b8);font-size:11px;overflow-wrap:anywhere}
+.buyer-center-section{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--sv-line)}
+.buyer-center-section h3,.buyer-recovery-form h3{margin:5px 0;color:var(--sv-text,#edf6ff);font-size:19px}
+.buyer-center-section p,.buyer-recovery-form>p{margin:0;color:var(--sv-muted,#9bafc1);font-size:12px;line-height:1.8}
+.buyer-center-section ul{margin:0;padding-left:20px;color:var(--sv-muted,#aab9c8);font-size:12px;line-height:2}
+.buyer-recovery-codes{display:grid;gap:12px;padding:14px;border:1px solid rgba(128,190,232,.35);border-radius:14px;background:rgba(80,145,195,.08)}
+.buyer-recovery-warning{color:#f4d18c;font-size:12px;line-height:1.7}
+.buyer-recovery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.buyer-recovery-grid code{display:block;padding:10px 7px;border:1px solid var(--sv-line);border-radius:9px;background:rgba(4,14,25,.3);color:var(--sv-text,#eef7ff);font-size:11px;text-align:center;letter-spacing:.04em;overflow-wrap:anywhere}
+.buyer-recovery-link{display:block;width:100%;margin:12px 0 2px;padding:10px 0;border:0;background:transparent;color:#8bc8f2;font-size:12px;text-align:left;cursor:pointer}
+.buyer-recovery-form{display:grid;gap:10px;padding-top:10px}
+.buyer-center-help{margin-top:6px}
+body.light .buyer-center-overview{background:rgba(66,132,184,.07)}
+body.light .buyer-center-overview h2,body.light .buyer-center-section h3,body.light .buyer-recovery-form h3{color:#172d42}
+body.light .buyer-recovery-grid code{background:#f3f8fc;color:#183047;border-color:#c4d5e2}
+body.light .buyer-recovery-warning{color:#80520b}
+@media(max-width:480px){.buyer-center-overview{align-items:flex-start;flex-wrap:wrap}.buyer-center-overview .store-v2-logout{margin-left:62px}.buyer-recovery-grid{grid-template-columns:1fr}}
