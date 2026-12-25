@@ -94,3 +94,29 @@ export default function MerchantStorefront(){
   <footer className="store-v2-footer"><span>AeRifvX / MERCHANT STORE</span><p>独立商家平台 · AeRifvX 提供基础授权、订单审核与安全交付服务</p><a href="#/merchant-admin">商家入口 ↗</a></footer>
  </main>
 }
+
+
+function MerchantProductDetailModal({product,storeName,onClose,onChoose}){
+ useEffect(()=>{
+  const previous=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  const onKey=e=>{if(e.key==='Escape')onClose?.()};
+  window.addEventListener('keydown',onKey);
+  return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onKey)};
+ },[onClose]);
+ return createPortal(<div className="store-v2-modal-backdrop merchant-product-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose?.()}}>
+  <section className="store-v2-payment-modal merchant-product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="merchant-product-detail-title" onMouseDown={e=>e.stopPropagation()}>
+   <button type="button" className="store-v2-modal-close" onClick={onClose} aria-label="关闭商品详情">×</button>
+   <span className="store-v2-kicker">AERIFVX / PRODUCT DETAILS</span>
+   <h2 id="merchant-product-detail-title">商品详情</h2>
+   <p>{storeName||'商家独立店铺'} · 商品信息与图片展示</p>
+   {product.image_url?<div className="merchant-product-detail-image"><img src={product.image_url} alt={product.product_name+' 商品图片'}/></div>:<div className="merchant-product-detail-no-image"><span>◇</span><b>商家暂未提供商品图片</b></div>}
+   <div className="merchant-product-detail-heading"><div><small>{product.game||'数字商品'} · {product.duration||'服务周期以说明为准'}</small><h3>{product.product_name}</h3></div><strong>¥{(product.price_cents/100).toFixed(2)}</strong></div>
+   <div className="merchant-product-detail-copy"><span>商品介绍</span><p>{product.description||'商家暂未填写详细介绍。'}</p></div>
+   <div className="merchant-product-detail-contact"><span>商家联系方式</span><strong>{product.contact||'请通过店铺客服渠道联系商家'}</strong></div>
+   {product.purchase_enabled===false&&<div className="store-v2-qr-unavailable merchant-product-detail-status"><strong>商品暂不可购买</strong><span>{product.purchase_note||'该商品正在准备中，请稍后再来。'}</span></div>}
+   <button type="button" className="merchant-product-detail-choose" disabled={product.purchase_enabled===false} onClick={onChoose}>{product.purchase_enabled===false?'暂不可购买':'选择此商品并配置订单　→'}</button>
+   <div className="store-v2-modal-actions"><button type="button" onClick={onClose}>关闭商品详情</button></div>
+  </section>
+ </div>,document.body)
+}
