@@ -884,14 +884,20 @@ Deno.serve(async (req: Request) => {
       const validPath = (value: string) => value.startsWith(ownerPrefix) && /^[a-zA-Z0-9_./-]+$/.test(value) && value.split("/").every((part: string) => part.length > 0 && part !== "." && part !== "..");
       if (!fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || !validPath(path)) return json({ error: "商品运行文件信息无效，文件最大200MB。" }, 400);
       if (!sourceName || sourceName.length > 180 || !/\.zip$/i.test(sourceName) || !Number.isSafeInteger(sourceSize) || sourceSize < 1 || sourceSize > MAX_ARCHIVE_BYTES || sourceMime.length > 120 || !validPath(sourcePath) || sourcePath === path) return json({ error: "必须上传 ZIP 格式完整源码工程，源码扫描上限为50MB。" }, 400);
-      const imagePrefix = user.id + "/merchant/" + merchant.id + "/";\n      if (!imageName || imageName.length > 180 || !Number.isSafeInteger(imageSize) || imageSize < 1 || imageSize > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(imageMime) || !imagePath.startsWith(imagePrefix) || !/^[a-zA-Z0-9_./-]+$/.test(imagePath) || imagePath.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "商品图片无效，仅支持 PNG/JPG/WEBP，最大5MB。" }, 400);\n      const existsInStorage = async (filePath: string, expectedSize: number) => {
+      const imagePrefix = user.id + "/merchant/" + merchant.id + "/";
+      if (!imageName || imageName.length > 180 || !Number.isSafeInteger(imageSize) || imageSize < 1 || imageSize > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(imageMime) || !imagePath.startsWith(imagePrefix) || !/^[a-zA-Z0-9_./-]+$/.test(imagePath) || imagePath.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "商品图片无效，仅支持 PNG/JPG/WEBP，最大5MB。" }, 400);\n      const existsInStorage = async (filePath: string, expectedSize: number) => {
         const parts = filePath.split("/"), folder = parts.slice(0, -1).join("/"), baseName = parts[parts.length - 1];
         const { data: objects, error } = await supabase.storage.from("store-project-files").list(folder, { search: baseName, limit: 5 });
         if (error) throw error;
         const stored = (objects || []).find((x: any) => x.name === baseName);
         return !!stored && Number(stored.metadata?.size) === expectedSize;
       };
-      const imageParts = imagePath.split("/"), imageFolder = imageParts.slice(0, -1).join("/"), imageBase = imageParts[imageParts.length - 1];\n      const { data: imageObjects, error: imageListError } = await supabase.storage.from("merchant-product-images").list(imageFolder, { search: imageBase, limit: 5 });\n      if (imageListError) throw imageListError;\n      const storedImage = (imageObjects || []).find((x: any) => x.name === imageBase);\n      if (!storedImage || Number(storedImage.metadata?.size) !== imageSize) return json({ error: "商品图片不存在或实际大小不一致，请重新上传。" }, 409);\n      if (!(await existsInStorage(path, size))) return json({ error: "商品运行文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
+      const imageParts = imagePath.split("/"), imageFolder = imageParts.slice(0, -1).join("/"), imageBase = imageParts[imageParts.length - 1];
+      const { data: imageObjects, error: imageListError } = await supabase.storage.from("merchant-product-images").list(imageFolder, { search: imageBase, limit: 5 });
+      if (imageListError) throw imageListError;
+      const storedImage = (imageObjects || []).find((x: any) => x.name === imageBase);
+      if (!storedImage || Number(storedImage.metadata?.size) !== imageSize) return json({ error: "商品图片不存在或实际大小不一致，请重新上传。" }, 409);
+      if (!(await existsInStorage(path, size))) return json({ error: "商品运行文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
       if (!(await existsInStorage(sourcePath, sourceSize))) return json({ error: "源码文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
       const productId = "m_" + crypto.randomUUID().replace(/-/g, "");
       const { data: product, error: productError } = await supabase.from("store_merchant_custom_products").insert({
