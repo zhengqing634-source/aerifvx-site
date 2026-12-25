@@ -2973,3 +2973,44 @@ body.light .store-v2-loading-content .arx-loading-track{background:rgba(57,112,1
   color:rgba(255,255,255,.78)!important;
   opacity:.72;
 }
+
+
+/* Merchant storefront: make the customer login action unmistakable in both themes. */
+.merchant-store-v2 .store-v2-tools a.store-v2-logout[href*="buyer-account?mode=login"]{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  padding:9px 14px!important;
+  border:1px solid rgba(178,224,255,.62)!important;
+  border-radius:999px!important;
+  background:linear-gradient(112deg,#155f91 0%,#247fb0 56%,#246b9a 100%)!important;
+  color:#fff!important;
+  font-size:12px!important;
+  font-weight:850!important;
+  line-height:1.25!important;
+  letter-spacing:.025em;
+  text-shadow:0 1px 2px rgba(0,0,0,.48);
+  box-shadow:0 5px 16px rgba(15,88,139,.28),inset 0 1px 0 rgba(255,255,255,.18);
+  opacity:1!important;
+  -webkit-text-fill-color:#fff!important;
+}
+.merchant-store-v2 .store-v2-tools a.store-v2-logout[href*="buyer-account?mode=login"]:hover{
+  color:#fff!important;
+  background:linear-gradient(112deg,#1b70a7 0%,#3193c6 56%,#287eae 100%)!important;
+  filter:brightness(1.06);
+}
+@media(max-width:620px){
+  .merchant-store-v2 .store-v2-tools a.store-v2-logout[href*="buyer-account?mode=login"]{
+    min-height:36px;
+    padding:8px 10px!important;
+    font-size:10px!important;
+    font-weight:900!important;
+  }
+}
+@media(max-width:380px){
+  .merchant-store-v2 .store-v2-tools a.store-v2-logout[href*="buyer-account?mode=login"]{
+    padding:7px 8px!important;
+    font-size:9px!important;
+  }
+}
