@@ -101,6 +101,10 @@ export async function buyerAuthenticatedFetch(input, init = {}) {
     if (!refreshed?.access_token) return { response: null, session: null }
     session = refreshed
     response = await send(session)
+    if (response.status === 401) {
+      clearBuyerSession()
+      return { response: null, session: null }
+    }
   }
   return { response, session }
 }
