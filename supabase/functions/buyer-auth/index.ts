@@ -129,7 +129,7 @@ Deno.serve(async(req)=>{
    const codeHash=await hash(account.user_id+":"+normalized+":"+service);
    const {data:consumed,error:consumeError}=await admin.rpc("consume_store_buyer_recovery_code",{p_user_id:account.user_id,p_code_hash:codeHash});
    if(consumeError)throw consumeError;
-   if(consumed!==true)return json({error:"账号或恢复码不正确，或该恢复码已使用。"},400);
+   if(consumed!==true)return json({error:"账号或恢复码不正确，或账号当前不可用。"},400);
    const {error:updateError}=await admin.auth.admin.updateUserById(account.user_id,{password:newPassword});
    if(updateError)throw new Error("恢复码已核销，但密码更新暂未完成。请联系平台支持处理。");
    return json({ok:true,message:"密码已重置。请使用新密码重新登录。"});
