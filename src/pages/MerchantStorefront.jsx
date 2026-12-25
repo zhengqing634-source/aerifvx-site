@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react'
+import {createPortal} from 'react-dom'
 import {useParams} from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
@@ -8,7 +9,7 @@ const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantStorefront(){
  const {slug}=useParams()
- const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat')
+ const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
@@ -52,7 +53,7 @@ export default function MerchantStorefront(){
   <section className="store-v2-catalog" id="merchant-products">
    <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'由商家独立上架与管理 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>
-   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setSelected(p.product_id);setMessage('');document.getElementById('merchant-checkout')?.scrollIntoView({behavior:'smooth',block:'center'})}}>
+   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setDetailProduct(p);setMessage('')}}>
     <span className="merchant-public-leaf-field" aria-hidden="true">{Array.from({length:18},(_,j)=><i key={j} style={{left:`${(j*37)%95}%`,animationDelay:`-${(j*7)%13}s`,animationDuration:`${7+(j%7)}s`,'--leaf-hue':`${(j*47)%360}deg`,'--leaf-size':`${6+(j%4)*2}px`}} />)}</span>
     <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small>{p.purchase_enabled===false?<em>PREPARING</em>:<em>AVAILABLE</em>}</span>
     <span className="store-v2-card-symbol" aria-hidden="true">{p.image_url?<img className="merchant-product-cover" src={p.image_url} alt={p.product_name} loading="lazy"/>:(p.game||'A').slice(0,1)}</span>
@@ -62,6 +63,7 @@ export default function MerchantStorefront(){
     <span className="store-v2-card-action">{selected===p.product_id?'当前已选中 ✓':p.purchase_enabled===false?'查看商品信息 →':'选择此商品 →'}</span>
    </button>)}</div>:<div className="store-v2-empty"><span>CATALOG / EMPTY</span><h3>该分类暂时没有商品</h3><p>请选择其他分类，或稍后再来查看。</p></div>}
   </section>
+  {detailProduct&&<MerchantProductDetailModal product={detailProduct} storeName={store?.store_name} onClose={()=>setDetailProduct(null)} onChoose={()=>{setSelected(detailProduct.product_id);setMessage('');setDetailProduct(null);window.setTimeout(()=>document.getElementById('merchant-checkout')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}}/>}
   {product&&<section className="store-v2-checkout merchant-store-checkout" id="merchant-checkout">
    <span className="merchant-public-money-field" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:`${(i*29)%96}%`,animationDelay:`-${(i*11)%15}s`,animationDuration:`${8+(i%6)}s`,'--bill-tilt':`${(i*19)%45-22}deg`}} />)}</span>
    <div className="store-v2-checkout-main">
