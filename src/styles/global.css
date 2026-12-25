@@ -40,8 +40,8 @@
   --hairline-light: rgba(16, 30, 52, 0.12);
 
   /* 字体 */
-  --font-display: 'Sora', 'Noto Sans SC', -apple-system, sans-serif;
-  --font-body: 'Manrope', 'Noto Sans SC', -apple-system, sans-serif;
+  --font-display: 'Sora', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  --font-body: 'Manrope', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
 
   /* 间距节奏（流式） */
   --sp-1: clamp(0.5rem, 0.9vw, 0.75rem);
