@@ -824,6 +824,57 @@ Deno.serve(async (req: Request) => {
       return json({ merchant: data });
     }
 
+    if (body.action === "list_store_catalog") {
+      const [{ data: catalog, error: catalogError }, { data: custom, error: customError }] = await Promise.all([
+        supabase.from("store_product_catalog").select("product_id,game,product_name,duration,expiry_type,developer_price_cents,active,updated_at").order("game"),
+        supabase.from("store_developer_custom_products").select("product_id,game,product_name,description,duration,price_cents,active,created_at,updated_at").order("created_at", { ascending: false })
+      ]);
+      if (catalogError) throw catalogError;
+      if (customError) throw customError;
+      return json({ catalog: catalog || [], developer_products: custom || [] });
+    }
+
+    if (body.action === "set_store_catalog_product") {
+      const productId = String(body.product_id || "");
+      if (!productId || productId.length > 100 || typeof body.active !== "boolean") return json({ error: "商品编号或上下架状态无效。" }, 400);
+      const { data, error } = await supabase.from("store_product_catalog")
+        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .eq("product_id", productId).select("product_id,active").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "开发商目录商品不存在。" }, 404);
+      return json({ product: data, storefront_synced: true });
+    }
+
+    if (body.action === "create_developer_custom_product") {
+      const game = String(body.game || "").trim();
+      const productName = String(body.product_name || "").trim();
+      const description = String(body.description || "").trim();
+      const duration = String(body.duration || "永久").trim() || "永久";
+      const price = Number(body.price_cents);
+      if (game.length < 2 || game.length > 80) return json({ error: "商品分类需为2至80个字符。" }, 400);
+      if (productName.length < 2 || productName.length > 100) return json({ error: "商品名称需为2至100个字符。" }, 400);
+      if (description.length > 2000 || duration.length > 40) return json({ error: "商品详情或规格超出长度限制。" }, 400);
+      if (!Number.isSafeInteger(price) || price <= 0) return json({ error: "售价必须大于0。" }, 400);
+      const productId = "d_" + crypto.randomUUID().replaceAll("-", "");
+      const { data, error } = await supabase.from("store_developer_custom_products").insert({
+        product_id: productId, game, product_name: productName, description, duration,
+        price_cents: price, active: true, updated_at: new Date().toISOString()
+      }).select("product_id,game,product_name,description,duration,price_cents,active,created_at,updated_at").single();
+      if (error) throw error;
+      return json({ product: data, published: true }, 201);
+    }
+
+    if (body.action === "set_developer_custom_product") {
+      const productId = String(body.product_id || "");
+      if (!/^d_[0-9a-f]{32}$/.test(productId) || typeof body.active !== "boolean") return json({ error: "开发商商品编号或上下架状态无效。" }, 400);
+      const { data, error } = await supabase.from("store_developer_custom_products")
+        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .eq("product_id", productId).select("product_id,active").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "开发商自有商品不存在。" }, 404);
+      return json({ product: data, storefront_synced: true });
+    }
+
     return json({ error: "不支持的操作" }, 400);
   } catch (error) {
     const status = Number((error as any)?.status || 500);
