@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "https://zhengqing634-source.github.io",
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -19,7 +19,7 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 function isAllowedOrigin(req: Request) {
   const origin = req.headers.get("Origin");
   // Non-browser clients may omit Origin; identity and action authorization remain mandatory.
-  return !origin || origin === "https://zhengqing634-source.github.io";
+  return !origin || allowedOrigins.includes(origin);
 }
 
 async function readJsonBody(req: Request) {
