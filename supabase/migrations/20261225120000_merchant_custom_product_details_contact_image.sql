@@ -10,11 +10,7 @@ set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "Merchant product images are publicly readable" on storage.objects;
-create policy "Merchant product images are publicly readable"
-on storage.objects for select
-to public
-using (bucket_id = 'merchant-product-images');
+-- Public bucket URLs serve individual images; do not grant public object listing.
 
 drop policy if exists "Merchants upload their own product images" on storage.objects;
 create policy "Merchants upload their own product images"
