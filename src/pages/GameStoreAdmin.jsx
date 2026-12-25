@@ -309,12 +309,13 @@ export default function GameStoreAdmin() {
   async function uploadDeveloperFiles() {
     const runtimeFiles = developerRuntimeFiles
     const sourceFile = developerSourceFile
-    if (!runtimeFiles.length || !sourceFile) { setNotice('请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
+    const isCustomProduct = fileProductId.startsWith('d_')
+    if (!runtimeFiles.length || (!isCustomProduct && !sourceFile)) { setNotice(isCustomProduct ? '请至少选择一个运行文件。' : '请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
     if (runtimeFiles.length > 20) { setNotice('单次最多批量上传20个运行文件。'); return }
-    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
+    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || (sourceFile && (sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024))) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
     const totalRuntimeBytes = runtimeFiles.reduce((sum, file) => sum + file.size, 0)
-    if (totalRuntimeBytes + sourceFile.size > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
-    if (!sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
+    if (totalRuntimeBytes + (sourceFile?.size || 0) > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
+    if (sourceFile && !sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
     if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
     setFileUploading(true); setNotice('')
     const uploadedPaths = []
@@ -338,18 +339,25 @@ export default function GameStoreAdmin() {
         const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
         runtimeResults.push(registered.file)
       }
-      const sourcePath = await uploadOne(sourceFile, 'developer-source')
-      await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
-      setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
-      const scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      let scan = null
+      if (sourceFile && !isCustomProduct) {
+        const sourcePath = await uploadOne(sourceFile, 'developer-source')
+        await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
+        setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
+        scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      }
       setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
       await loadProjectFiles()
-      const mode = scan.source?.authorization_mode
-      setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
-        ? '检测到开发商原有授权机制，已标记保留原逻辑。'
-        : mode === 'needs_review'
-        ? '发现疑似授权机制，需人工复核；未改写程序。'
-        : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
+      if (isCustomProduct) {
+        setNotice('开发商自有商品运行文件已上传并关联；付款审核通过后将开放下载。')
+      } else {
+        const mode = scan?.source?.authorization_mode
+        setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
+          ? '检测到开发商原有授权机制，已标记保留原逻辑。'
+          : mode === 'needs_review'
+          ? '发现疑似授权机制，需人工复核；未改写程序。'
+          : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
+      }
     } catch (error) {
       await loadProjectFiles().catch(() => {})
       setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
@@ -1156,7 +1164,7 @@ export default function GameStoreAdmin() {
               </select>
               <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
               <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
-              <label className="store-label">源码 ZIP（必填，最大200MB）</label>
+              <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）</label>
               <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
               <label className="store-label">运行文件说明（选填）</label>
               <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
