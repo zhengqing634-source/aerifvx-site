@@ -3043,3 +3043,58 @@ body.light .merchant-portal-page .merchant-login-panel button.btn--primary:focus
   outline:3px solid #2c83b8;
   outline-offset:3px;
 }
+
+
+/* 2026-12-25 critical accessibility fix:
+   The merchant "商家登录" control is a tab, not a .btn--primary CTA.
+   Explicitly style both tab controls and the actual submit actions in light mode. */
+body.light .merchant-portal-page .merchant-login-panel .merchant-tabs button,
+body.light .merchant-portal-page .merchant-login-panel .merchant-methods button{
+  color:#173b55!important;
+  -webkit-text-fill-color:#173b55!important;
+  background:#f7fbff!important;
+  border:1px solid #9bb8cc!important;
+  font-size:14px!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+  box-shadow:0 2px 7px rgba(26,66,94,.08);
+}
+body.light .merchant-portal-page .merchant-login-panel .merchant-tabs button.active,
+body.light .merchant-portal-page .merchant-login-panel .merchant-methods button.active{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  background:linear-gradient(112deg,#123f62 0%,#176b98 58%,#20577f 100%)!important;
+  border:1px solid #174e73!important;
+  font-weight:850!important;
+  text-shadow:0 1px 2px rgba(0,18,34,.48)!important;
+  box-shadow:0 5px 14px rgba(18,69,103,.2),inset 0 1px 0 rgba(255,255,255,.16);
+}
+body.light .merchant-portal-page .merchant-login-panel .merchant-tabs button:focus-visible,
+body.light .merchant-portal-page .merchant-login-panel .merchant-methods button:focus-visible{
+  outline:3px solid #247fb2!important;
+  outline-offset:3px;
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary,
+body.light .merchant-portal-page .merchant-login-panel .auth-actions button.btn--primary,
+body.light .merchant-portal-page .merchant-login-panel>button.btn--primary{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  background:linear-gradient(112deg,#103e60 0%,#155f8d 54%,#174d78 100%)!important;
+  border:1px solid #174f76!important;
+  font-size:14px!important;
+  font-weight:850!important;
+  letter-spacing:.01em;
+  text-shadow:0 1px 2px rgba(0,15,28,.52)!important;
+  box-shadow:0 7px 18px rgba(15,65,99,.24),inset 0 1px 0 rgba(255,255,255,.18);
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary:disabled{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  opacity:.88!important;
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary:not(:disabled):hover{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  filter:brightness(1.08);
+  box-shadow:0 10px 24px rgba(15,65,99,.3);
+}
