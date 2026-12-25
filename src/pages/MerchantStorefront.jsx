@@ -30,7 +30,7 @@ export default function MerchantStorefront(){
    const {response}=await buyerAuthenticatedFetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'create_order',slug,product_id:product.product_id,email:email.trim(),payment_method:method})})
    if(!response){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
    const d=await response.json()
-   if(!response.ok)throw Error(d.error||(response.status===401?'登录状态已失效，请重新登录。':'订单创建失败'))
+   if(!response.ok)throw Error(d.error||(response.status===401?'当前登录凭证暂时无法验证，账号登录状态已保留。请检查网络后重试。':'订单创建失败'))
    const next={id:d.order_id,guest_token:d.guest_token,email:email.trim(),product_id:product.product_id,selected_game:product.game,payment_method:method,amount_cents:d.amount_cents,payment_review_status:'not_submitted',payment_status:'pending',payment_qr:d.payment_qr,payment_qr_source:d.payment_qr_source,merchant_store_name:d.merchant.store_name,merchant_store_slug:slug}
    localStorage.setItem('aerifvx_merchant_order_'+slug,JSON.stringify(next));localStorage.setItem('aerifvx_guest_store_order',JSON.stringify(next));setOrder(next);setReference('');setMessage('订单已创建，请扫码付款并提交支付订单号。')
   }catch(e){setMessage(e.message)}finally{setBusy(false)}
