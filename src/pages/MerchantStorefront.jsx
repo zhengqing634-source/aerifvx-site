@@ -96,7 +96,7 @@ export default function MerchantStorefront(){
     </div>
     <div className="merchant-store-account-features"><div><b>01</b><span>邮箱验证码 / 账号密码注册</span></div><div><b>02</b><span>邮箱或用户账号 + 密码登录</span></div><div><b>03</b><span>人机验证与16位恢复码重置密码</span></div><div><b>04</b><span>跨开发商商城与商家店铺保持登录</span></div></div>
    </div>
-  </section>}>
+  </section>}
   {detailProduct&&<MerchantProductDetailModal product={detailProduct} storeName={store?.store_name} onClose={()=>setDetailProduct(null)} onChoose={()=>{setSelected(detailProduct.product_id);setMessage('');setDetailProduct(null);window.setTimeout(()=>document.getElementById('merchant-checkout')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}}/>}
   {product&&<section className="store-v2-checkout merchant-store-checkout" id="merchant-checkout">
    <span className="merchant-public-money-field" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} style={{left:`${(i*29)%96}%`,animationDelay:`-${(i*11)%15}s`,animationDuration:`${8+(i%6)}s`,'--bill-tilt':`${(i*19)%45-22}deg`}} />)}</span>
