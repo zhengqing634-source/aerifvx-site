@@ -113,6 +113,19 @@ function AppChrome() {
     window.addEventListener('aerifvx-merchant-session', sync)
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
   }, [])
+  useEffect(() => {
+    const ua = navigator.userAgent || ''
+    const brands = (navigator.userAgentData && navigator.userAgentData.brands) || []
+    const isQuark = /Quark|QKBrowser|夸克/i.test(ua) || brands.some(item => /Quark|QKBrowser|夸克/i.test(item.brand || ''))
+    const cores = Number(navigator.hardwareConcurrency || 0)
+    const memory = Number(navigator.deviceMemory || 0)
+    const lowPower = (cores > 0 && cores <= 4) || (memory > 0 && memory <= 4)
+    document.documentElement.classList.toggle('arx-browser-lite', isQuark || lowPower)
+    document.documentElement.classList.toggle('arx-browser-quark', isQuark)
+    return () => {
+      document.documentElement.classList.remove('arx-browser-lite', 'arx-browser-quark')
+    }
+  }, [])
   const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/merchant/')
   const isolatedMode = location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
   return <>
