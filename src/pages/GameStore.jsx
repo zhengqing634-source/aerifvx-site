@@ -30,11 +30,13 @@ const PRODUCTS = [
   { id: 'silvercity_version', game: '白银之城', name: '版本卡', price: 16, duration: '本版本结束', expiryType: 'version', category: '开放世界', accent: 'silver' }
 ]
 const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
-const CATEGORIES = ['全部', '射击竞技', '动作冒险', '开放世界']
+const CATEGORIES = ['全部', '射击竞技', '动作冒险', '开放世界', '开发商自有商品']
 
 export default function GameStore() {
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，注册登录后下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
+  const [catalogRows, setCatalogRows] = useState(null);
+  const [developerRows, setDeveloperRows] = useState([]);
   const [customSelected, setCustomSelected] = useState(false)
   const [activeCategory, setActiveCategory] = useState('全部')
   const [cardEffect, setCardEffect] = useState('leaves')
@@ -53,9 +55,56 @@ export default function GameStore() {
   const [currentOrder, setCurrentOrder] = useState(() => {
     try { return JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null') } catch { return null }
   })
-  const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
-  const visibleProducts = useMemo(() => PRODUCTS.filter(item => activeCategory === '全部' || item.category === activeCategory), [activeCategory])
+  const allProducts = useMemo(() => {
+    if (catalogRows === null) return PRODUCTS;
+    const legacy = catalogRows.map(row => {
+      const base = PRODUCTS.find(item => item.id === row.product_id);
+      return base
+        ? { ...base, game: row.game, name: row.product_name, price: row.developer_price_cents / 100, duration: row.duration, expiryType: row.expiry_type }
+        : { id: row.product_id, game: row.game, name: row.product_name, price: row.developer_price_cents / 100, duration: row.duration, expiryType: row.expiry_type, category: '开发商目录商品', accent: 'ice' };
+    });
+    const custom = developerRows.map(row => ({
+      id: row.product_id, game: row.game, name: row.product_name, price: row.price_cents / 100,
+      duration: row.duration, expiryType: 'fixed', category: '开发商自有商品', accent: 'mint',
+      description: row.description || ''
+    }));
+    return [...legacy, ...custom];
+  }, [catalogRows, developerRows]);
+  const product = useMemo(() => allProducts.find(p => p.id === productId) || allProducts[0] || PRODUCTS[0], [allProducts, productId]);
+  const visibleProducts = useMemo(() => allProducts.filter(item => activeCategory === '全部' || item.category === activeCategory), [allProducts, activeCategory]);
+  const categoryOptions = useMemo(() => ['全部', ...Array.from(new Set(allProducts.map(item => item.category).filter(Boolean)))], [allProducts]);
   const [buyerSession, setBuyerSession] = useState(() => readBuyerSession())
+
+  useEffect(() => {
+    let alive = true;
+    const loadStoreCatalog = async () => {
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+          method: 'POST', cache: 'no-store',
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'list_products' })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '商品目录读取失败');
+        if (!alive) return;
+        const rows = data.catalog || [];
+        setCatalogRows(rows);
+        setDeveloperRows(data.developer_products || []);
+        const availableIds = new Set([...rows.map(item => item.product_id), ...(data.developer_products || []).map(item => item.product_id)]);
+        setProductId(current => availableIds.has(current) ? current : (rows[0]?.product_id || data.developer_products?.[0]?.product_id || ''));
+      } catch (error) {
+        if (!alive) return;
+        setCatalogRows([]);
+        setDeveloperRows([]);
+        setMessage(error.message || '商品目录暂时无法读取，请刷新页面重试。');
+      }
+    };
+    loadStoreCatalog();
+    const refresh = () => { if (document.visibilityState === 'visible') loadStoreCatalog(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { alive = false; window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, []);
 
   useEffect(() => {
     const syncBuyerSession = () => setBuyerSession(readBuyerSession())
@@ -96,6 +145,7 @@ export default function GameStore() {
 
 
   async function createOrder() {
+    if (!product?.id) { setMessage('当前没有可购买的上架商品。'); return }
     if (!buyerSession?.access_token) {
       localStorage.setItem('aerifvx_buyer_return_to', '#/game-store')
       window.location.hash = '#/buyer-account?mode=login'
@@ -260,7 +310,7 @@ export default function GameStore() {
     setMessage('已退出用户账号。您仍可浏览商城，购买时可重新登录。')
   }
 
-  const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
+  const orderProduct = currentOrder ? (allProducts.find(item => item.id === currentOrder.product_id) || product) : product
   const orderAmount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   const selectedMethod = currentOrder?.payment_method || paymentMethod
   const orderStatus = currentOrder?.license?.status === 'revoked' ? '授权已撤销' :
@@ -335,14 +385,14 @@ export default function GameStore() {
 
     <section className="store-v2-catalog">
       <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.filter(item => item.id !== 'yihuan_version_5').length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
-      <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{CATEGORIES.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
+      <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{categoryOptions.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       <div className="store-v2-grid">
         {visibleProducts.map((item, index) => <button key={item.id} type="button" className={'store-v2-card accent-' + item.accent + (productId === item.id && !customSelected ? ' is-selected' : '')} aria-pressed={productId === item.id && !customSelected} onClick={() => { setCustomSelected(false); setProductId(item.id); setCardEffect(previous => { const effects = ['leaves', 'cash', 'meteor', 'aurora'].filter(effect => effect !== previous); return effects[Math.floor(Math.random() * effects.length)] }); document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'center'}) }}>
           {productId === item.id && !customSelected ? <span key={cardEffect} className={'store-v2-card-effects effect-' + cardEffect} aria-hidden="true">{Array.from({length:cardEffect === 'cash' ? 5 : cardEffect === 'meteor' ? 7 : 9},(_,i)=><i key={i} style={{left:`${(i*37+9)%96}%`,animationDelay:`-${(i*1.17)%5.5}s`,'--fx-drift':`${(i%2?1:-1)*(8+(i%5)*5)}px`,'--fx-rotation':`${(i*43)%100-45}deg`}} />)}</span> : <span className="store-v2-idle-leaves" aria-hidden="true">{Array.from({length:3},(_,i)=><i key={i} style={{left:`${18+i*29}%`,animationDelay:`-${i*2.4}s`,'--idle-drift':`${i%2?9:-8}px`}} />)}</span>}<span className="store-v2-card-top"><small>{String(index + 1).padStart(2, '0')} / {item.game}</small>{item.popular && <em>POPULAR</em>}</span>
           <span className="store-v2-card-symbol" aria-hidden="true">{item.game === '三角洲' ? '△' : item.game === '和平精英' ? '◈' : item.game === '绝区零' ? '✳' : item.game === '原神' ? '✧' : item.game === '异环' ? '◎' : '◇'}</span>
           <strong className="store-v2-card-title">{item.game}<small>{item.name}授权</small></strong>
           <span className="store-v2-price"><b>¥{item.price.toFixed(2)}</b><small>/{item.duration}</small></span>
-          <span className="store-v2-card-note">{item.id === 'yihuan_version_5' ? '服务器价格 / 有效期配置未同步，暂不可下单' : item.expiryType === 'fixed' ? '购买后自动开始计时' : '以官方赛季 / 版本结束日期为准'}</span>
+          <span className="store-v2-card-note">{item.id === 'yihuan_version_5' ? '服务器价格 / 有效期配置未同步，暂不可下单' : item.id.startsWith('d_') ? (item.description || '开发商独立发布的自有商品') : item.expiryType === 'fixed' ? '购买后自动开始计时' : '以官方赛季 / 版本结束日期为准'}</span>
           <span className="store-v2-card-action">{item.id === 'yihuan_version_5' ? '服务器配置同步中 · 暂不可下单' : productId === item.id && !customSelected ? '当前已选中 ✓' : '选择此方案 →'}</span>
         </button>)}
         <button type="button" className={'store-v2-card store-v2-custom' + (customSelected ? ' is-selected' : '')} aria-pressed={customSelected} onClick={() => { setCustomSelected(true); document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'center'}) }}>
