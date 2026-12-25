@@ -115,7 +115,8 @@ function AppChrome() {
   }, [])
   useEffect(() => {
     const ua = navigator.userAgent || ''
-    const isQuark = /Quark|QKBrowser|夸克/i.test(ua)
+    const brands = (navigator.userAgentData && navigator.userAgentData.brands) || []
+    const isQuark = /Quark|QKBrowser|夸克/i.test(ua) || brands.some(item => /Quark|QKBrowser|夸克/i.test(item.brand || ''))
     const cores = Number(navigator.hardwareConcurrency || 0)
     const memory = Number(navigator.deviceMemory || 0)
     const lowPower = (cores > 0 && cores <= 4) || (memory > 0 && memory <= 4)
