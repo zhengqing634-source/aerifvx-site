@@ -872,53 +872,62 @@ Deno.serve(async (req: Request) => {
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器已暂停，请续缴维护费。" }, 402);
       const game = String(body.game || "商家自有商品").trim() || "商家自有商品", name = String(body.product_name || "").trim();
-      const description = String(body.description || "").trim(), contact = String(body.contact || "").trim(), duration = String(body.duration || "数字商品").trim();
+      const description = String(body.description || "").trim(), contact = String(body.contact || "").trim(), duration = String(body.duration || "数字商品").trim() || "数字商品";
       const price = Number(body.price_cents), path = String(body.storage_path || "");
-      const fileName = String(body.file_name || "").trim(), size = Number(body.file_size);
+      const fileName = String(body.file_name || "").trim(), size = Number(body.file_size || 0);
       const mime = String(body.mime_type || "application/octet-stream");
-      const imagePath = String(body.image_path || ""), imageName = String(body.image_file_name || "").trim(), imageSize = Number(body.image_file_size), imageMime = String(body.image_mime_type || "");
+      const imagePath = String(body.image_path || ""), imageName = String(body.image_file_name || "").trim(), imageSize = Number(body.image_file_size || 0), imageMime = String(body.image_mime_type || "");
       const sourcePath = String(body.source_storage_path || ""), sourceName = String(body.source_file_name || "").trim();
-      const sourceSize = Number(body.source_file_size), sourceMime = String(body.source_mime_type || "application/octet-stream");
-      if (game.length > 80 || name.length < 2 || name.length > 80 || description.length < 10 || description.length > 2000 || contact.length < 3 || contact.length > 120 || duration.length > 40 || !Number.isSafeInteger(price) || price <= 0) return json({ error: "商品名称、商品详情、联系方式或价格无效。" }, 400);
+      const sourceSize = Number(body.source_file_size || 0), sourceMime = String(body.source_mime_type || "application/octet-stream");
+      if (game.length > 80 || name.length < 2 || name.length > 80 || description.length > 2000 || contact.length > 120 || duration.length > 40 || !Number.isSafeInteger(price) || price <= 0) return json({ error: "商品名称须为2–80字，售价必须大于0；其他资料可选填写。" }, 400);
       const ownerPrefix = user.id + "/merchant/" + merchant.id + "/";
       const validPath = (value: string) => value.startsWith(ownerPrefix) && /^[a-zA-Z0-9_./-]+$/.test(value) && value.split("/").every((part: string) => part.length > 0 && part !== "." && part !== "..");
-      if (!fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || !validPath(path)) return json({ error: "商品运行文件信息无效，文件最大200MB。" }, 400);
-      if (!sourceName || sourceName.length > 180 || !/\.zip$/i.test(sourceName) || !Number.isSafeInteger(sourceSize) || sourceSize < 1 || sourceSize > MAX_ARCHIVE_BYTES || sourceMime.length > 120 || !validPath(sourcePath) || sourcePath === path) return json({ error: "必须上传 ZIP 格式完整源码工程，源码扫描上限为50MB。" }, 400);
-      const imagePrefix = user.id + "/merchant/" + merchant.id + "/";
-      if (!imageName || imageName.length > 180 || !Number.isSafeInteger(imageSize) || imageSize < 1 || imageSize > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(imageMime) || !imagePath.startsWith(imagePrefix) || !/^[a-zA-Z0-9_./-]+$/.test(imagePath) || imagePath.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "商品图片无效，仅支持 PNG/JPG/WEBP，最大5MB。" }, 400);
-      const existsInStorage = async (filePath: string, expectedSize: number) => {
+      const hasRuntime = !!(path || fileName || size);
+      const hasSource = !!(sourcePath || sourceName || sourceSize);
+      const hasImage = !!(imagePath || imageName || imageSize || imageMime);
+      if (hasRuntime && (!fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || !validPath(path))) return json({ error: "商品运行文件信息无效，文件最大200MB。" }, 400);
+      if (hasSource && (!sourceName || sourceName.length > 180 || !/\.zip$/i.test(sourceName) || !Number.isSafeInteger(sourceSize) || sourceSize < 1 || sourceSize > MAX_ARCHIVE_BYTES || sourceMime.length > 120 || !validPath(sourcePath) || sourcePath === path)) return json({ error: "源码文件信息无效，必须为 ZIP 格式且最大50MB。" }, 400);
+      if (hasImage && (!imageName || imageName.length > 180 || !Number.isSafeInteger(imageSize) || imageSize < 1 || imageSize > 5 * 1024 * 1024 || !["image/png","image/jpeg","image/webp"].includes(imageMime) || !validPath(imagePath))) return json({ error: "商品图片无效，仅支持 PNG/JPG/WEBP，最大5MB。" }, 400);
+      const existsInStorage = async (bucket: string, filePath: string, expectedSize: number) => {
         const parts = filePath.split("/"), folder = parts.slice(0, -1).join("/"), baseName = parts[parts.length - 1];
-        const { data: objects, error } = await supabase.storage.from("store-project-files").list(folder, { search: baseName, limit: 5 });
+        const { data: objects, error } = await supabase.storage.from(bucket).list(folder, { search: baseName, limit: 5 });
         if (error) throw error;
         const stored = (objects || []).find((x: any) => x.name === baseName);
         return !!stored && Number(stored.metadata?.size) === expectedSize;
       };
-      const imageParts = imagePath.split("/"), imageFolder = imageParts.slice(0, -1).join("/"), imageBase = imageParts[imageParts.length - 1];
-      const { data: imageObjects, error: imageListError } = await supabase.storage.from("merchant-product-images").list(imageFolder, { search: imageBase, limit: 5 });
-      if (imageListError) throw imageListError;
-      const storedImage = (imageObjects || []).find((x: any) => x.name === imageBase);
-      if (!storedImage || Number(storedImage.metadata?.size) !== imageSize) return json({ error: "商品图片不存在或实际大小不一致，请重新上传。" }, 409);
-      if (!(await existsInStorage(path, size))) return json({ error: "商品运行文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
-      if (!(await existsInStorage(sourcePath, sourceSize))) return json({ error: "源码文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
+      if (hasImage && !(await existsInStorage("merchant-product-images", imagePath, imageSize))) return json({ error: "商品图片不存在或实际大小不一致，请重新上传。" }, 409);
+      if (hasRuntime && !(await existsInStorage("store-project-files", path, size))) return json({ error: "商品运行文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
+      if (hasSource && !(await existsInStorage("store-project-files", sourcePath, sourceSize))) return json({ error: "源码文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
       const productId = "m_" + crypto.randomUUID().replace(/-/g, "");
       const { data: product, error: productError } = await supabase.from("store_merchant_custom_products").insert({
-        product_id: productId, merchant_id: merchant.id, game, product_name: name, description, contact, image_path: imagePath, duration, price_cents: price, active: true,
-        source_storage_path: sourcePath, source_file_name: sourceName, source_file_size: sourceSize, source_mime_type: sourceMime, source_analysis_status: "pending", authorization_mode: "pending", source_analysis_note: "源码已接收，等待安全扫描与授权机制识别。"
-      }).select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active").single();
+        product_id: productId, merchant_id: merchant.id, game, product_name: name, description, contact, image_path: hasImage ? imagePath : null, duration, price_cents: price, active: true,
+        source_storage_path: hasSource ? sourcePath : null, source_file_name: hasSource ? sourceName : null, source_file_size: hasSource ? sourceSize : null, source_mime_type: hasSource ? sourceMime : null,
+        source_analysis_status: hasSource ? "pending" : "not_provided", authorization_mode: hasSource ? "pending" : "needs_review",
+        source_analysis_note: hasSource ? "源码已接收，等待安全扫描与授权机制识别。" : "商家未上传源码；商品已发布，但授权模式需人工确认，不会自动改写程序。",
+        source_build_status: "not_started", source_adapter_status: "not_assessed"
+      }).select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_adapter_status").single();
       if (productError) {
-        await supabase.storage.from("store-project-files").remove([path, sourcePath]);
+        const cleanupPaths = [path, sourcePath].filter(Boolean);
+        if (cleanupPaths.length) await supabase.storage.from("store-project-files").remove(cleanupPaths);
+        if (imagePath) await supabase.storage.from("merchant-product-images").remove([imagePath]);
         throw productError;
       }
-      const { data: file, error: fileError } = await supabase.from("store_product_files").insert({
-        owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id,
-        file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active"
-      }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
-      if (fileError) {
-        await supabase.from("store_merchant_custom_products").delete().eq("merchant_id", merchant.id).eq("product_id", productId);
-        await supabase.storage.from("store-project-files").remove([path, sourcePath]);
-        throw fileError;
+      let file = null;
+      if (hasRuntime) {
+        const { data: fileRow, error: fileError } = await supabase.from("store_product_files").insert({
+          owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id,
+          file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active"
+        }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
+        if (fileError) {
+          await supabase.from("store_merchant_custom_products").delete().eq("merchant_id", merchant.id).eq("product_id", productId);
+          const cleanupPaths = [path, sourcePath].filter(Boolean);
+          if (cleanupPaths.length) await supabase.storage.from("store-project-files").remove(cleanupPaths);
+          if (imagePath) await supabase.storage.from("merchant-product-images").remove([imagePath]);
+          throw fileError;
+        }
+        file = fileRow;
       }
-      return json({ product, file, published: true, review_required: false, source_required: true }, 201);
+      return json({ product, file, published: true, review_required: false, source_required: false, runtime_file_uploaded: hasRuntime, source_uploaded: hasSource }, 201);
     }
 
     if (action === "set_custom_product") {
