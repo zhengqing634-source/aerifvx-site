@@ -363,7 +363,8 @@ Deno.serve(async (req: Request) => {
         purchase_enabled: p.authorization_mode === "merchant" ||
           (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated"),
         purchase_note: p.authorization_mode === "merchant" ? "保留商家原有授权" :
-          (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated" ? "AeRifvX 中央授权已就绪" : "授权适配准备中，暂不可购买")
+          (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated" ? "AeRifvX 中央授权已就绪" :
+          (p.authorization_mode === "needs_review" ? "商品已自动上架；授权安全核验中，暂不可购买" : "商品已自动上架；授权适配准备中，暂不可购买"))
       }));
       const hasMerchantCatalog = activeOffers.length > 0 || customOffers.length > 0;
       const catalogMap = new Map((catalog || []).map((p: any) => [p.product_id, p]));
