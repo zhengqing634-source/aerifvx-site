@@ -22,8 +22,12 @@ Deno.serve(async(req)=>{
    if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
   }
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+  // 设备绑定只用于注册、登录和邮箱验证；密码恢复由 CAPTCHA + 一次性恢复码验证，
+  // 不应依赖当前浏览器的设备标识（用户可能在新设备上找回密码）。
+  const requiresDeviceBinding=["register_email","register_username","login","verify_email"].includes(action);
   const deviceId=String(b.device_id||"");
-  if(deviceId.length<16||deviceId.length>200)return json({error:"设备标识无效，请刷新页面重试。"},400);
+  if(requiresDeviceBinding&&(deviceId.length<16||deviceId.length>200))
+   return json({error:"设备标识无效，请刷新页面重试。"},400);
   const deviceHash=await hash(deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
   async function bind(userId:string){
    const {data,error}=await admin.rpc("bind_store_account_device",{p_device_hash:deviceHash,p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
