@@ -3014,3 +3014,32 @@ body.light .store-v2-loading-content .arx-loading-track{background:rgba(57,112,1
     font-size:9px!important;
   }
 }
+
+
+/* 2026-12-25: high-contrast merchant login and registration actions in light mode.
+   Keep the CTA text readable against the pale onboarding panel. */
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff;
+  font-size:14px;
+  font-weight:850;
+  letter-spacing:.015em;
+  text-shadow:0 1px 2px rgba(3,25,43,.48);
+  background:linear-gradient(112deg,#124d76 0%,#176b9b 54%,#205c8d 100%)!important;
+  border:1px solid rgba(25,83,121,.72)!important;
+  box-shadow:0 7px 18px rgba(20,79,119,.2),inset 0 1px 0 rgba(255,255,255,.2);
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary:not(:disabled):hover{
+  color:#fff!important;
+  filter:brightness(1.08);
+  box-shadow:0 10px 24px rgba(20,79,119,.28);
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary:disabled{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff;
+  opacity:.78;
+}
+body.light .merchant-portal-page .merchant-login-panel button.btn--primary:focus-visible{
+  outline:3px solid #2c83b8;
+  outline-offset:3px;
+}
