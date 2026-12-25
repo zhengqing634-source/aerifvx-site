@@ -48,7 +48,7 @@ async function waitForRotatedSession(previousRefreshToken) {
 }
 
 async function refreshBuyerSession(session) {
-  if (!session?.refresh_token) return null
+  if (!session?.refresh_token) return session || null
   if (refreshPromise && refreshingToken === session.refresh_token) return refreshPromise
   refreshingToken = session.refresh_token
   const tokenBeingRefreshed = session.refresh_token
@@ -62,14 +62,18 @@ async function refreshBuyerSession(session) {
     if (!response.ok || !data.access_token) {
       let current = readBuyerSession()
       const invalidGrant = response.status === 400 || response.status === 401
-      // 另一标签页可能正在轮换同一 refresh token；等待它把新会话写入共享存储。
+      // 同一浏览器的其他标签页可能已轮换 refresh token；优先复用新会话。
       if (invalidGrant && current?.access_token && current.refresh_token === session.refresh_token) {
         current = await waitForRotatedSession(session.refresh_token) || current
       }
       if (invalidGrant && current?.access_token && current.refresh_token && current.refresh_token !== session.refresh_token) return current
-      if (invalidGrant && current?.refresh_token === session.refresh_token) clearBuyerSession()
-      if (invalidGrant) return null
-      throw new Error(data.msg || data.message || data.error_description || '账号会话续期暂时失败，请检查网络后重试。')
+      // 不因一次续期失败清除本地会话。网络波动、后台休眠或并发轮换都不应触发自动退出。
+      const message = data.msg || data.message || data.error_description || (invalidGrant
+        ? '登录状态已保留，但服务器暂未接受会话续期。请检查网络后重试；系统不会自动退出账号。'
+        : '账号会话续期暂时失败，请检查网络后重试。')
+      const error = new Error(message)
+      error.code = invalidGrant ? 'BUYER_SESSION_REFRESH_REJECTED' : 'BUYER_SESSION_REFRESH_TEMPORARY'
+      throw error
     }
     const current = readBuyerSession()
     // 用户若在续期请求途中主动退出，不能让迟到的续期响应重新写回登录状态。
@@ -94,7 +98,7 @@ export async function getBuyerSession() {
   const session = readBuyerSession()
   if (!session) return null
   const expiresAt = Number(session.expires_at || 0)
-  if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 90 && session.refresh_token) {
+  if (expiresAt && expiresAt <= Math.floor(Date.now() / 1000) + 300 && session.refresh_token) {
     return await refreshBuyerSession(session)
   }
   return session
@@ -108,18 +112,17 @@ export async function buyerAuthenticatedFetch(input, init = {}) {
     headers: { ...(init.headers || {}), Authorization: 'Bearer ' + active.access_token }
   })
   let response = await send(session)
-  if (response.status === 401) {
-    if (!session.refresh_token) {
-      clearBuyerSession()
-      return { response: null, session: null }
-    }
-    const refreshed = await refreshBuyerSession(session)
-    if (!refreshed?.access_token) return { response: null, session: null }
-    session = refreshed
-    response = await send(session)
-    if (response.status === 401) {
-      clearBuyerSession()
-      return { response: null, session: null }
+  if (response.status === 401 && session.refresh_token) {
+    try {
+      const refreshed = await refreshBuyerSession(session)
+      if (refreshed?.access_token && refreshed.refresh_token !== session.refresh_token) {
+        session = refreshed
+        response = await send(session)
+      }
+    } catch (error) {
+      // Keep the saved account session. Callers receive the original response/error;
+      // they must not redirect to login merely because a refresh attempt failed.
+      return { response, session, refreshError: error }
     }
   }
   return { response, session }
