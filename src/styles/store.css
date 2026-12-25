@@ -2860,10 +2860,3 @@ html.arx-browser-lite .store-v2-card-effects.effect-aurora i {
   filter:none!important;
   box-shadow:none!important;
 }
-html.arx-browser-lite .store-v2-card,
-html.arx-browser-lite .store-v2-checkout,
-html.arx-browser-lite .store-v2-order-card,
-html.arx-browser-lite .merchant-public-product,
-html.arx-browser-lite .merchant-public-checkout {
-  contain:layout paint;
-}
