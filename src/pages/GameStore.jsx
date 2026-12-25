@@ -7,6 +7,7 @@ import '../styles/motion.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import LoadingIndicator from '../components/LoadingIndicator'
+import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -54,6 +55,14 @@ export default function GameStore() {
   })
   const product = useMemo(() => PRODUCTS.find(p => p.id === productId) || PRODUCTS[0], [productId])
   const visibleProducts = useMemo(() => PRODUCTS.filter(item => activeCategory === '全部' || item.category === activeCategory), [activeCategory])
+  const [buyerSession, setBuyerSession] = useState(() => readBuyerSession())
+
+  useEffect(() => {
+    const syncBuyerSession = () => setBuyerSession(readBuyerSession())
+    window.addEventListener(BUYER_SESSION_EVENT, syncBuyerSession)
+    window.addEventListener('storage', syncBuyerSession)
+    return () => { window.removeEventListener(BUYER_SESSION_EVENT, syncBuyerSession); window.removeEventListener('storage', syncBuyerSession) }
+  }, [])
 
   // Keep the catalog anchored to the real document viewport. Mobile browsers may
   // otherwise restore an old scroll offset or apply scroll anchoring after filters
@@ -87,20 +96,28 @@ export default function GameStore() {
 
 
   async function createOrder() {
-    const buyerSession = (() => { try { return JSON.parse(localStorage.getItem('aerifvx_buyer_session') || 'null') } catch { return null } })()
-    if (!buyerSession?.access_token) { localStorage.setItem('aerifvx_buyer_return_to', '#/game-store'); window.location.hash = '#/buyer-account'; return }
+    if (!buyerSession?.access_token) {
+      localStorage.setItem('aerifvx_buyer_return_to', '#/game-store')
+      window.location.hash = '#/buyer-account?mode=login'
+      return
+    }
     if (product.id === 'yihuan_version_5') { setMessage('该商品的服务器订单价格/有效期配置尚未同步，暂时无法下单。请联系管理员。'); return }
     if (!email.trim()) { setMessage('请填写联系邮箱，用于订单查询和授权信息联系。'); return }
     if (customSelected) { setMessage('定制服务需要专人沟通，请通过 AeRifvX 联系入口提交需求。'); return }
     setBusy(true); setMessage('')
     try {
-      const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+      const { response } = await buyerAuthenticatedFetch(SUPABASE_URL + '/functions/v1/create-store-order', {
         method: 'POST',
-        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + buyerSession.access_token, 'Content-Type': 'application/json' },
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_id: product.id, selected_game: product.game, email: email.trim(), payment_method: paymentMethod })
       })
+      if (!response) {
+        localStorage.setItem('aerifvx_buyer_return_to', '#/game-store')
+        window.location.hash = '#/buyer-account?mode=login'
+        return
+      }
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || '订单创建失败。')
+      if (!response.ok) throw new Error(data.error || (response.status === 401 ? '登录状态已失效，请重新登录。' : '订单创建失败。'))
       const order = {
         id: data.order_id, guest_token: data.guest_token, email: email.trim(),
         product_id: product.id, selected_game: product.game, payment_method: paymentMethod,
@@ -238,9 +255,9 @@ export default function GameStore() {
   }
 
   function quickLogout() {
-    localStorage.removeItem('aerifvx_buyer_session')
-    window.dispatchEvent(new Event('aerifvx-buyer-session'))
-    window.location.hash = '#/buyer-account'
+    clearBuyerSession()
+    setBuyerSession(null)
+    setMessage('已退出用户账号。您仍可浏览商城，购买时可重新登录。')
   }
 
   const orderProduct = currentOrder ? (PRODUCTS.find(item => item.id === currentOrder.product_id) || product) : product
@@ -295,7 +312,7 @@ export default function GameStore() {
 
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button> : <a className="store-v2-logout" href="#/buyer-account?mode=login">用户登录</a>}</div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
