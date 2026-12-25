@@ -1159,13 +1159,13 @@ export default function GameStoreAdmin() {
             <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
             <div className="developer-file-form">
               <label className="store-label">关联商品</label>
-              <select className="store-input" value={fileProductId} onChange={event => setFileProductId(event.target.value)}>
+              <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
                 {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
               </select>
               <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
               <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
               <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）</label>
-              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId || fileProductId.startsWith("d_")} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
               <label className="store-label">运行文件说明（选填）</label>
               <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
               <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
