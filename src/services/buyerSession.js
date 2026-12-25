@@ -4,6 +4,7 @@ export const BUYER_SESSION_KEY = 'aerifvx_buyer_session'
 export const BUYER_SESSION_EVENT = 'aerifvx-buyer-session'
 
 let refreshPromise = null
+let refreshingToken = null
 
 function emitSessionChange() {
   try { window.dispatchEvent(new Event(BUYER_SESSION_EVENT)) } catch {
@@ -37,7 +38,9 @@ export function clearBuyerSession() {
 
 async function refreshBuyerSession(session) {
   if (!session?.refresh_token) return null
-  if (refreshPromise) return refreshPromise
+  if (refreshPromise && refreshingToken === session.refresh_token) return refreshPromise
+  refreshingToken = session.refresh_token
+  const tokenBeingRefreshed = session.refresh_token
   refreshPromise = (async () => {
     const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
@@ -53,6 +56,8 @@ async function refreshBuyerSession(session) {
       throw new Error(data.msg || data.message || data.error_description || '账号会话续期暂时失败，请检查网络后重试。')
     }
     const current = readBuyerSession()
+    // 用户若在续期请求途中主动退出，不能让迟到的续期响应重新写回登录状态。
+    if (!current?.refresh_token || current.refresh_token !== tokenBeingRefreshed) return null
     const next = saveBuyerSession({
       ...current,
       ...data,
@@ -61,7 +66,10 @@ async function refreshBuyerSession(session) {
     })
     return next
   })()
-  try { return await refreshPromise } finally { refreshPromise = null }
+  const activePromise = refreshPromise
+  try { return await activePromise } finally {
+    if (refreshingToken === tokenBeingRefreshed && refreshPromise === activePromise) { refreshPromise = null; refreshingToken = null }
+  }
 }
 
 export async function getBuyerSession() {
