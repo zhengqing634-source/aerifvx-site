@@ -2743,3 +2743,34 @@ body.light .merchant-turnstile-wrap input::placeholder{color:#637b90}
  .merchant-product-image-preview{align-items:flex-start}
  .merchant-selected-cover{width:54px;height:54px;flex-basis:54px}
 }
+
+
+/* Merchant storefront product detail modal — visual language matches the centered payment QR card. */
+.merchant-product-detail-backdrop{z-index:2147483001}
+.merchant-product-detail-modal{display:flex;flex-direction:column;gap:12px}
+.merchant-product-detail-modal>p{margin:0}
+.merchant-product-detail-image{width:100%;max-height:min(42vh,380px);min-height:170px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(179,217,245,.22);border-radius:16px;background:rgba(255,255,255,.045)}
+.merchant-product-detail-image img{display:block;width:100%;height:100%;max-height:min(42vh,380px);object-fit:contain}
+.merchant-product-detail-no-image{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--sv-line);border-radius:16px;color:#9eb1c3;background:rgba(255,255,255,.025)}
+.merchant-product-detail-no-image span{font-size:42px;color:#b9dcf4}
+.merchant-product-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 0 13px;border-bottom:1px solid var(--sv-line)}
+.merchant-product-detail-heading>div{min-width:0}
+.merchant-product-detail-heading small{color:#8fa5b8;font-size:10px}
+.merchant-product-detail-heading h3{margin:6px 0 0;color:#f0f7ff;font-size:20px;overflow-wrap:anywhere}
+.merchant-product-detail-heading>strong{flex:none;color:#dff2ff;font-size:25px;white-space:nowrap}
+.merchant-product-detail-copy,.merchant-product-detail-contact{display:grid;gap:7px;padding:13px 14px;border:1px solid var(--sv-line);border-radius:12px;background:rgba(255,255,255,.025)}
+.merchant-product-detail-copy>span,.merchant-product-detail-contact>span{color:#91a7ba;font-size:10px;letter-spacing:.08em}
+.merchant-product-detail-copy p{margin:0;color:#d2dfeb;font-size:12px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.merchant-product-detail-contact strong{color:#e2f2ff;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.merchant-product-detail-choose{width:100%;min-height:48px;margin-top:3px;border:0;border-radius:11px;background:linear-gradient(105deg,#dff2ff,#a7d7f5);color:#10202d;font-size:12px;font-weight:800;transition:filter .2s ease,transform .2s ease}
+.merchant-product-detail-choose:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+.merchant-product-detail-choose:disabled{opacity:.48;cursor:not-allowed}
+.merchant-product-detail-status{margin:0}
+@media(max-width:620px){
+ .merchant-product-detail-modal{padding:22px 17px;max-height:92dvh}
+ .merchant-product-detail-image{min-height:145px;max-height:35dvh}
+ .merchant-product-detail-image img{max-height:35dvh}
+ .merchant-product-detail-heading h3{font-size:17px}
+ .merchant-product-detail-heading>strong{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){.merchant-product-detail-choose{transition:none}}
