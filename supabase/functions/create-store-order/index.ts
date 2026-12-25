@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const ALLOWED_ORIGINS = ["https://zhengqing634-source.github.io", "https://aerifvx-site.pages.dev"];
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ const corsHeaders = {
 function isAllowedOrigin(req: Request) {
   const origin = req.headers.get("Origin");
   // Non-browser clients may omit Origin; identity and action authorization remain mandatory.
-  return !origin || allowedOrigins.includes(origin);
+  return !origin || ALLOWED_ORIGINS.includes(origin);
 }
 
 const PRODUCTS: Record<string, { amount: number; game: string }> = {
