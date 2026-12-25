@@ -44,14 +44,15 @@ export default function TurnstileCaptcha({onToken}){
   if(mode!=='turnstile')return
   let cancelled=false
   let timeoutId=null
+  let pollId=null
+  let script=null
   const fallback=reason=>{
    if(cancelled)return
    setMessage(reason||'原有人机验证暂不可用，已自动切换备用验证。')
    setMode('fallback')
   }
   const mount=()=>{
-   if(cancelled)return
-   if(!window.turnstile||!mountRef.current){fallback('原有人机验证初始化失败，已自动切换备用验证。');return}
+   if(cancelled||!window.turnstile||!mountRef.current)return false
    try{
     if(widgetRef.current!==null){window.turnstile.remove(widgetRef.current);widgetRef.current=null}
     widgetRef.current=window.turnstile.render(mountRef.current,{
@@ -62,20 +63,36 @@ export default function TurnstileCaptcha({onToken}){
      'error-callback':()=>{notify('');fallback('原有人机验证加载失败，已自动切换备用验证。');return true}
     })
     setTurnstileReady(true)
-   }catch{fallback('原有人机验证初始化失败，已自动切换备用验证。')}
+    return true
+   }catch{fallback('原有人机验证初始化失败，已自动切换备用验证。');return false}
+  }
+  const tryMount=()=>{
+   if(cancelled)return
+   if(window.turnstile){if(pollId!==null){clearInterval(pollId);pollId=null}mount()}
   }
   setTurnstileReady(false)
   if(window.turnstile){mount()}
   else{
-   let script=document.querySelector('script[data-aerifvx-turnstile]')
-   if(!script){script=document.createElement('script');script.src=SCRIPT;script.async=true;script.defer=true;script.dataset.aerifvxTurnstile='true';document.head.appendChild(script)}
-   script.addEventListener('load',mount)
+   script=document.querySelector('script[data-aerifvx-turnstile]')
+   if(!script){
+    script=document.createElement('script')
+    script.src=SCRIPT;script.async=true;script.defer=true
+    script.dataset.aerifvxTurnstile='true'
+    document.head.appendChild(script)
+   }
+   // The script may already have fired its load event before this component mounted.
+   // Poll for the API as well as listening for future load/error events.
+   script.addEventListener('load',tryMount)
    script.addEventListener('error',()=>fallback('原有人机验证脚本加载失败，已自动切换备用验证。'),{once:true})
+   pollId=setInterval(tryMount,100)
    timeoutId=setTimeout(()=>fallback('原有人机验证加载超时，已自动切换备用验证。'),TURNSTILE_TIMEOUT_MS)
+   tryMount()
   }
   return()=>{
    cancelled=true
    if(timeoutId!==null)clearTimeout(timeoutId)
+   if(pollId!==null)clearInterval(pollId)
+   if(script)script.removeEventListener('load',tryMount)
    if(widgetRef.current!==null){window.turnstile?.remove(widgetRef.current);widgetRef.current=null}
   }
  },[mode,attempt,exchangeTurnstile,notify])
