@@ -117,7 +117,7 @@ export default function GameStore() {
         return
       }
       const data = await response.json()
-      if (!response.ok) throw new Error(data.error || (response.status === 401 ? '登录状态已失效，请重新登录。' : '订单创建失败。'))
+      if (!response.ok) throw new Error(data.error || (response.status === 401 ? '当前登录凭证暂时无法验证，账号登录状态已保留。请检查网络后重试。' : '订单创建失败。'))
       const order = {
         id: data.order_id, guest_token: data.guest_token, email: email.trim(),
         product_id: product.id, selected_game: product.game, payment_method: paymentMethod,
