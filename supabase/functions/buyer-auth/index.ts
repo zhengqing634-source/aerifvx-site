@@ -91,7 +91,7 @@ Deno.serve(async(req)=>{
 
   if(action==="create_recovery_codes"){
    const authHeader=req.headers.get("authorization")||"";
-   const accessToken=authHeader.replace(/^Bearer\\s+/i,"").trim();
+   const accessToken=authHeader.replace(/^Bearer\s+/i,"").trim();
    if(!accessToken)return json({error:"请先登录后再生成恢复码。"},401);
    const {data:authData,error:authError}=await auth.auth.getUser(accessToken);
    if(authError||!authData.user?.id)return json({error:"登录状态已失效，请重新登录。"},401);
