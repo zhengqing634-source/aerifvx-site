@@ -67,7 +67,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="register_username"){
    const username=String(b.username||"").trim().toLowerCase(),password=String(b.password||"");
-   if(!/^[a-z0-9_]{4,24}$/.test(username)||password.length<8)return json({error:"账号需为4–24位小写字母、数字或下划线，密码至少8位。"},400);
+   if(!/^[a-z0-9_]{4,24}$/.test(username)||password.length<8||password.length>128)return json({error:"账号需为4–24位小写字母、数字或下划线，密码需为8–128位（恰好8位也可以）。"},400);
    const email=username+"@buyer.aerifvx.invalid";
    const {data:existing}=await admin.rpc("find_store_buyer_username",{p_username:username});
    if(existing)return json({error:"该账号名称已被使用。"},409);
@@ -101,25 +101,20 @@ Deno.serve(async(req)=>{
    if(authError||!authData.user?.id)return json({error:"登录状态已失效，请重新登录。"},401);
    const {data:account,error:accountError}=await admin.rpc("get_store_buyer_account",{p_user_id:authData.user.id});
    if(accountError||!account||account.status!=="approved")return json({error:"普通用户账号状态不可用。"},403);
-   const codes:string[]=[];
-   const hashes:string[]=[];
-   for(let i=0;i<10;i++){
-    const bytes=crypto.getRandomValues(new Uint8Array(8));
-    const raw=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-    const code="ARX-"+raw.slice(0,4)+"-"+raw.slice(4,8)+"-"+raw.slice(8,12)+"-"+raw.slice(12,16);
-    codes.push(code);
-    hashes.push(await hash(authData.user.id+":"+code.replace(/-/g,"")+":"+service));
-   }
-   const {data:stored,error:storeError}=await admin.rpc("replace_store_buyer_recovery_codes",{p_user_id:authData.user.id,p_code_hashes:hashes});
-   if(storeError||stored!==10)throw new Error("恢复码生成失败，请稍后重试。");
-   return json({ok:true,codes,message:"请立即保存这10个恢复码。它们只显示这一次，重新生成会使旧恢复码全部失效。"});
+   const bytes=crypto.getRandomValues(new Uint8Array(8));
+   const raw=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
+   const code=(BigInt("0x"+raw)%10000000000000000n).toString().padStart(16,"0");
+   const codeHash=await hash(authData.user.id+":"+code+":"+service);
+   const {data:stored,error:storeError}=await admin.rpc("replace_store_buyer_recovery_codes",{p_user_id:authData.user.id,p_code_hashes:[codeHash]});
+   if(storeError||stored!==1)throw new Error("恢复码生成失败，请稍后重试。");
+   return json({ok:true,codes:[code],message:"请立即保存这组16位数字恢复码。它只显示这一次，重新生成会使旧恢复码失效。"});
   }
   if(action==="reset_password"){
    const identity=String(b.identity||"").trim().toLowerCase();
    const recoveryCode=String(b.recovery_code||"").trim().toUpperCase();
    const newPassword=String(b.new_password||"");
-   if(!identity||!/^ARX-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}$/.test(recoveryCode)||newPassword.length<8||newPassword.length>128)
-    return json({error:"请检查账号、恢复码格式和新密码（至少8位）。"},400);
+   if(!identity||(!/^[0-9]{16}$/.test(recoveryCode)&&!/^ARX-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}$/.test(recoveryCode))||newPassword.length<8||newPassword.length>128)
+    return json({error:"请检查账号、16位数字恢复码和新密码（8–128位，恰好8位也可以）。"},400);
    const ipKey=await hash("ip:"+((ip||"unknown")+":"+service));
    const identityKey=await hash("identity:"+identity+":"+service);
    const {data:ipAllowed,error:ipRateError}=await admin.rpc("check_store_buyer_recovery_rate",{p_bucket_hash:ipKey,p_max_attempts:12,p_window_seconds:900});
@@ -129,7 +124,7 @@ Deno.serve(async(req)=>{
    const {data:account,error:lookupError}=await admin.rpc("lookup_store_buyer_recovery_account",{p_identity:identity});
    if(lookupError)throw lookupError;
    if(!account||account.status!=="approved")return json({error:"账号或恢复码不正确，或账号当前不可用。"},400);
-   const normalized=recoveryCode.replace(/-/g,"");
+   const normalized=/^[0-9]{16}$/.test(recoveryCode)?recoveryCode:recoveryCode.replace(/-/g,"");
    const codeHash=await hash(account.user_id+":"+normalized+":"+service);
    const {data:consumed,error:consumeError}=await admin.rpc("consume_store_buyer_recovery_code",{p_user_id:account.user_id,p_code_hash:codeHash});
    if(consumeError)throw consumeError;
