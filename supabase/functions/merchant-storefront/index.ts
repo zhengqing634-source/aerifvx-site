@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS=["https://zhengqing634-source.github.io","https://aerifvx-site.pages.dev"];
-const cors={"Access-Control-Allow-Origin":ALLOWED_ORIGIN,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
 const isAllowedOrigin=(req:Request)=>{const origin=req.headers.get("origin");return !origin||ALLOWED_ORIGINS.includes(origin);};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:cors});
 const DEV_QR={wechat:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png",alipay:"https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg"};
