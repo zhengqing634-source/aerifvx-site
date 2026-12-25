@@ -2847,7 +2847,8 @@ html.arx-browser-lite .store-v2-ribbon-canvas .ribbon-pair,
 html.arx-browser-lite .store-v2:before,
 html.arx-browser-lite .store-v2:after,
 html.arx-browser-lite .merchant-public:before,
-html.arx-browser-lite .merchant-public-head:after,\nhtml.arx-browser-lite .merchant-public-hero-head:after {
+html.arx-browser-lite .merchant-public-head:after,
+html.arx-browser-lite .merchant-public-hero-head:after {
   animation:none!important;
 }
 html.arx-browser-lite .store-v2-card-effects i,
