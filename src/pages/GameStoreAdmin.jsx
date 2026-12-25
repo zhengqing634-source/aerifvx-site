@@ -39,6 +39,9 @@ export default function GameStoreAdmin() {
   const [activationProjects, setActivationProjects] = useState([])
   const [projectForm, setProjectForm] = useState({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
   const [newProjectKey, setNewProjectKey] = useState('')
+  const [developerCatalog, setDeveloperCatalog] = useState([]);
+  const [developerProducts, setDeveloperProducts] = useState([]);
+  const [developerProductForm, setDeveloperProductForm] = useState({ game: '', product_name: '', description: '', duration: '永久', price: '' });
   const [fileProducts, setFileProducts] = useState([])
   const [projectFiles, setProjectFiles] = useState([])
   const [fileProductId, setFileProductId] = useState('')
@@ -247,6 +250,60 @@ export default function GameStoreAdmin() {
     setProjectFiles(data.files || [])
     setDeveloperSourceFiles(data.sources || [])
     setFileProductId(current => current || data.products?.[0]?.product_id || '')
+  }
+
+  async function loadDeveloperProducts(activeSession = session) {
+    const data = await callAdmin({ action: 'list_store_catalog' }, activeSession);
+    setDeveloperCatalog(data.catalog || []);
+    setDeveloperProducts(data.developer_products || []);
+  }
+
+  async function createDeveloperProduct() {
+    const form = developerProductForm;
+    const price = Number(form.price);
+    if (form.game.trim().length < 2 || form.product_name.trim().length < 2 || !Number.isFinite(price) || price <= 0) {
+      setNotice('请填写有效的商品分类、商品名称和售价。');
+      return;
+    }
+    setBusy(true); setNotice('');
+    try {
+      const data = await callAdmin({
+        action: 'create_developer_custom_product',
+        game: form.game.trim(),
+        product_name: form.product_name.trim(),
+        description: form.description.trim(),
+        duration: form.duration.trim() || '永久',
+        price_cents: Math.round(price * 100)
+      });
+      setDeveloperProductForm({ game: '', product_name: '', description: '', duration: '永久', price: '' });
+      await loadDeveloperProducts();
+      setNotice('开发商自有商品已发布，并已同步到开发商商城。');
+    } catch (error) { setNotice(error.message || '开发商商品发布失败。'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleDeveloperProduct(item) {
+    const active = !item.active;
+    if (!window.confirm('确定将「' + item.game + ' · ' + item.product_name + '」' + (active ? '重新上架' : '下架') + '？')) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'set_developer_custom_product', product_id: item.product_id, active });
+      await loadDeveloperProducts();
+      setNotice(active ? '开发商自有商品已重新上架。' : '开发商自有商品已下架，开发商商城将同步隐藏。');
+    } catch (error) { setNotice(error.message || '商品状态更新失败。'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleCatalogProduct(item) {
+    const active = !item.active;
+    if (!window.confirm('确定将开发商目录商品「' + item.game + ' · ' + item.product_name + '」' + (active ? '上架' : '下架') + '？关联商家店铺将按目录状态同步。')) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'set_store_catalog_product', product_id: item.product_id, active });
+      await loadDeveloperProducts();
+      setNotice(active ? '开发商目录商品已上架。' : '开发商目录商品已下架，开发商及关联商家店铺将同步隐藏。');
+    } catch (error) { setNotice(error.message || '目录商品状态更新失败。'); }
+    finally { setBusy(false); }
   }
 
   async function uploadDeveloperFiles() {
@@ -463,6 +520,7 @@ export default function GameStoreAdmin() {
         setMaintenancePayments(maintenanceData.payments || [])
       } catch (e) { errors.push('维护费申请：' + (e.message || '读取失败')) }
       try { await loadProjectFiles(activeSession) } catch (e) { errors.push('项目文件：' + (e.message || '读取失败')) }
+      try { await loadDeveloperProducts(activeSession) } catch (e) { errors.push('开发商商品目录：' + (e.message || '读取失败')) }
 
       if (errors.length) setNotice('管理界面已加载，部分数据暂不可用：' + errors.join('；'))
       else setNotice('管理界面已加载：商家申请、订单、授权、维护费及项目文件均已同步。')
@@ -1027,6 +1085,38 @@ export default function GameStoreAdmin() {
                 </div>
               </article>
             )) : <p className="muted">暂无待审核维护费申请。</p>}
+
+            <details className="admin-section-accordion" open>
+              <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
+              <div className="admin-section-accordion-body">
+                <h3>发布开发商自有商品</h3>
+                <p className="store-note">此处发布的商品归开发商独立所有，不写入商家自有商品表。发布后直接显示在开发商商城；下架仅影响开发商自有商品，不修改商家的自有商品或商家账号。</p>
+                <div className="developer-file-form">
+                  <label className="store-label">商品分类</label>
+                  <input className="store-input" value={developerProductForm.game} maxLength={80} onChange={e => setDeveloperProductForm(v => ({...v,game:e.target.value}))} placeholder="例如：自研工具 / 软件服务" />
+                  <label className="store-label">商品名称</label>
+                  <input className="store-input" value={developerProductForm.product_name} maxLength={100} onChange={e => setDeveloperProductForm(v => ({...v,product_name:e.target.value}))} placeholder="填写商品名称" />
+                  <label className="store-label">商品详情（选填）</label>
+                  <textarea className="store-input" value={developerProductForm.description} maxLength={2000} onChange={e => setDeveloperProductForm(v => ({...v,description:e.target.value}))} placeholder="介绍商品功能、使用方式和注意事项" />
+                  <label className="store-label">规格 / 授权时长</label>
+                  <input className="store-input" value={developerProductForm.duration} maxLength={40} onChange={e => setDeveloperProductForm(v => ({...v,duration:e.target.value}))} placeholder="例如：永久 / 30天 / 24小时" />
+                  <label className="store-label">售价（¥）</label>
+                  <input className="store-input" type="number" min="0.01" step="0.01" value={developerProductForm.price} onChange={e => setDeveloperProductForm(v => ({...v,price:e.target.value}))} placeholder="例如：29.90" />
+                  <button className="btn btn--primary" type="button" disabled={busy || !developerProductForm.game.trim() || !developerProductForm.product_name.trim() || !developerProductForm.price} onClick={createDeveloperProduct}>发布开发商自有商品</button>
+                </div>
+                <h3 style={{marginTop:'1.5rem'}}>开发商自有商品 · {developerProducts.length} 条</h3>
+                {developerProducts.length ? developerProducts.map(item => <article className="developer-file-row" key={item.product_id}>
+                  <div><strong>{item.game} · {item.product_name}</strong><small>编号：{item.product_id} · ¥{(item.price_cents/100).toFixed(2)} · {item.duration}</small><small>{item.active?'已上架':'已下架'} · {item.description || '暂无详情'}</small></div>
+                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleDeveloperProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                </article>) : <p className="muted">暂无开发商自有商品。</p>}
+                <h3 style={{marginTop:'1.5rem'}}>开发商原有目录商品上下架</h3>
+                <p className="store-note">此处控制原有开发商授权目录。下架后开发商商城不再显示；依赖该目录的商家转售商品也会同步隐藏。商家自行发布的自有商品不受影响。</p>
+                {developerCatalog.map(item => <article className="developer-file-row" key={item.product_id}>
+                  <div><strong>{item.game} · {item.product_name}</strong><small>{item.product_id} · ¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration} · {item.active?'已上架':'已下架'}</small></div>
+                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                </article>)}
+              </div>
+            </details>
 
             <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
             <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
