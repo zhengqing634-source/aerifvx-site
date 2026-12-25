@@ -44,7 +44,7 @@ Deno.serve(async(req)=>{
   }
   if(action==="register_email"){
    const email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return json({error:"请输入有效邮箱，密码至少8位。"},400);
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128)return json({error:"请输入有效邮箱，密码需为8–128位（恰好8位也可以）。"},400);
    const {data,error}=await auth.auth.signUp({email,password,options:{data:{account_type:"buyer",login_mode:"email_otp"}}});
    if(error)throw error;
    if(!data.user?.id)return json({error:"注册请求未完成，请重试。"},400);
