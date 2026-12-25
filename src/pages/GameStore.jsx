@@ -412,7 +412,7 @@ export default function GameStore() {
             <input id="guest-order-email" className="store-v2-input" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" autoComplete="email" />
             <div className="store-v2-label">选择付款方式</div>
             <div className="store-v2-methods"><button type="button" className={paymentMethod === 'wechat' ? 'active' : ''} onClick={() => setPaymentMethod('wechat')}><span>微</span> 微信支付</button><button type="button" className={paymentMethod === 'alipay' ? 'active' : ''} onClick={() => setPaymentMethod('alipay')}><span>支</span> 支付宝</button></div>
-            <button type="button" className="store-v2-submit" disabled={busy || !email.trim() || product.id === 'yihuan_version_5'} onClick={createOrder}>{busy ? <LoadingIndicator label="正在创建订单" variant="inline" /> : product.id === 'yihuan_version_5' ? '该商品暂不可下单' : '确认无误，创建付款订单'} <span>→</span></button>
+            <button type="button" className="store-v2-submit" disabled={busy || !email.trim() || !allProducts.length || product.id === 'yihuan_version_5'} onClick={createOrder}>{busy ? <LoadingIndicator label="正在创建订单" variant="inline" /> : !allProducts.length ? '当前暂无上架商品' : product.id === 'yihuan_version_5' ? '该商品暂不可下单' : '确认无误，创建付款订单'} <span>→</span></button>
             <small className="store-v2-secure-note">订单由服务器创建；只有管理员核实真实到账后才会发放授权。</small>
           </> : <div className="store-v2-custom-note"><p>专属定制服务暂不支持自动下单。请通过 AeRifvX 官方联系入口描述需求，确认报价与交付方式。</p><a href="#/contact">联系 AeRifvX ↗</a></div>}
         </div>
