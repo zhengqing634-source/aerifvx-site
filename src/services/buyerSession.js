@@ -90,12 +90,15 @@ export async function buyerAuthenticatedFetch(input, init = {}) {
     headers: { ...(init.headers || {}), Authorization: 'Bearer ' + active.access_token }
   })
   let response = await send(session)
-  if (response.status === 401 && session.refresh_token) {
-    const refreshed = await refreshBuyerSession(session)
-    if (refreshed?.access_token) {
-      session = refreshed
-      response = await send(session)
+  if (response.status === 401) {
+    if (!session.refresh_token) {
+      clearBuyerSession()
+      return { response: null, session: null }
     }
+    const refreshed = await refreshBuyerSession(session)
+    if (!refreshed?.access_token) return { response: null, session: null }
+    session = refreshed
+    response = await send(session)
   }
   return { response, session }
 }
