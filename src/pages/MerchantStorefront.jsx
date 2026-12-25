@@ -24,7 +24,7 @@ export default function MerchantStorefront(){
   if(!product)return
   if(!buyerSession?.access_token){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
   if(product.purchase_enabled===false)return setMessage(product.purchase_note||'该商品授权尚未准备完成，暂不可购买')
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return setMessage('请填写有效联系邮箱')
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setMessage('请填写有效联系邮箱')
   setBusy(true);setMessage('')
   try{
    const {response}=await buyerAuthenticatedFetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'create_order',slug,product_id:product.product_id,email:email.trim(),payment_method:method})})
