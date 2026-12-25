@@ -51,6 +51,8 @@ async function refreshBuyerSession(session) {
     if (!response.ok || !data.access_token) {
       const current = readBuyerSession()
       const invalidGrant = response.status === 400 || response.status === 401
+      // 另一标签页可能已先完成令牌轮换；优先采用共享存储中的新会话。
+      if (invalidGrant && current?.access_token && current.refresh_token && current.refresh_token !== session.refresh_token) return current
       if (invalidGrant && current?.refresh_token === session.refresh_token) clearBuyerSession()
       if (invalidGrant) return null
       throw new Error(data.msg || data.message || data.error_description || '账号会话续期暂时失败，请检查网络后重试。')
