@@ -53,7 +53,7 @@ export default function MerchantStorefront(){
   <section className="store-v2-catalog" id="merchant-products">
    <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'由商家独立上架与管理 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>
-   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-pressed={selected===p.product_id} onClick={()=>{setDetailProduct(p);setMessage('')}}>
+   {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-haspopup="dialog" onClick={()=>{setDetailProduct(p);setMessage('')}}>
     <span className="merchant-public-leaf-field" aria-hidden="true">{Array.from({length:18},(_,j)=><i key={j} style={{left:`${(j*37)%95}%`,animationDelay:`-${(j*7)%13}s`,animationDuration:`${7+(j%7)}s`,'--leaf-hue':`${(j*47)%360}deg`,'--leaf-size':`${6+(j%4)*2}px`}} />)}</span>
     <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small>{p.purchase_enabled===false?<em>PREPARING</em>:<em>AVAILABLE</em>}</span>
     <span className="store-v2-card-symbol" aria-hidden="true">{p.image_url?<img className="merchant-product-cover" src={p.image_url} alt={p.product_name} loading="lazy"/>:(p.game||'A').slice(0,1)}</span>
@@ -103,7 +103,7 @@ function MerchantProductDetailModal({product,storeName,onClose,onChoose}){
   const onKey=e=>{if(e.key==='Escape')onClose?.()};
   window.addEventListener('keydown',onKey);
   return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onKey)};
- },[onClose]);
+ },[]);
  return createPortal(<div className="store-v2-modal-backdrop merchant-product-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)onClose?.()}}>
   <section className="store-v2-payment-modal merchant-product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="merchant-product-detail-title" onMouseDown={e=>e.stopPropagation()}>
    <button type="button" className="store-v2-modal-close" onClick={onClose} aria-label="关闭商品详情">×</button>
