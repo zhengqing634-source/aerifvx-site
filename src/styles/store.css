@@ -2841,3 +2841,29 @@ html.arx-browser-lite .merchant-public-checkout {
 @media(prefers-reduced-motion:reduce) {
   .store-v2-ribbon-canvas animateTransform{display:none}
 }
+
+html.arx-browser-lite .store-v2-ribbon-canvas animateTransform{display:none!important}
+html.arx-browser-lite .store-v2-ribbon-canvas .ribbon-pair,
+html.arx-browser-lite .store-v2:before,
+html.arx-browser-lite .store-v2:after,
+html.arx-browser-lite .merchant-public:before,
+html.arx-browser-lite .merchant-public-hero-head:after {
+  animation:none!important;
+}
+html.arx-browser-lite .store-v2-card-effects i,
+html.arx-browser-lite .store-v2-idle-leaves i,
+html.arx-browser-lite .store-v2-money-field i,
+html.arx-browser-lite .merchant-public-leaf-field i,
+html.arx-browser-lite .merchant-public-money-field i,
+html.arx-browser-lite .merchant-public-art-glow,
+html.arx-browser-lite .store-v2-card-effects.effect-aurora i {
+  filter:none!important;
+  box-shadow:none!important;
+}
+html.arx-browser-lite .store-v2-card,
+html.arx-browser-lite .store-v2-checkout,
+html.arx-browser-lite .store-v2-order-card,
+html.arx-browser-lite .merchant-public-product,
+html.arx-browser-lite .merchant-public-checkout {
+  contain:layout paint;
+}
