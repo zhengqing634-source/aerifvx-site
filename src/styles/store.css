@@ -2934,3 +2934,42 @@ body.light .store-v2-account-actions .store-v2-account-btn.recovery{color:#2876a
 .store-v2-loading-content .arx-loading-track i{background:linear-gradient(90deg,transparent,#62b5e8 34%,#c4eaff 58%,#8aabf5 76%,transparent)}
 body.light .store-v2-loading-content .arx-loading-track{background:rgba(57,112,151,.14)}
 @media(prefers-reduced-motion:reduce){.store-v2-loading-content .arx-loading-track i{animation-duration:3s}}
+
+
+/* Accessibility contrast: merchant download CTA and buyer recovery-code action. */
+.merchant-shell .merchant-dashboard-actions .store-go-download{
+  isolation:isolate;
+  color:#fff!important;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.015em;
+  text-shadow:0 1px 2px rgba(0,0,0,.42);
+  background:linear-gradient(112deg,#155b88 0%,#287eaf 55%,#236c9b 100%)!important;
+  border:1px solid rgba(174,222,255,.42)!important;
+  box-shadow:0 5px 16px rgba(17,83,128,.24);
+}
+.merchant-shell .merchant-dashboard-actions .store-go-download:after{z-index:-1;pointer-events:none}
+.merchant-shell .merchant-dashboard-actions .store-go-download:hover:not(:disabled){
+  color:#fff!important;
+  filter:brightness(1.08);
+  box-shadow:0 8px 22px rgba(17,83,128,.34);
+}
+.buyer-center-section .buyer-account-submit{
+  color:#fff!important;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:.025em;
+  text-shadow:0 1px 2px rgba(0,0,0,.34);
+  background:linear-gradient(112deg,#216b9e 0%,#3289bd 55%,#246f9f 100%)!important;
+  border:1px solid rgba(163,218,255,.48)!important;
+  box-shadow:0 7px 20px rgba(28,104,157,.22);
+}
+.buyer-center-section .buyer-account-submit:hover:not(:disabled){
+  color:#fff!important;
+  filter:brightness(1.08);
+  box-shadow:0 10px 25px rgba(28,104,157,.3);
+}
+.buyer-center-section .buyer-account-submit:disabled{
+  color:rgba(255,255,255,.78)!important;
+  opacity:.72;
+}
