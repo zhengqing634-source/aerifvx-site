@@ -113,7 +113,7 @@ export default function MerchantStorefront(){
      <small className="store-v2-secure-note">订单由 AeRifvX 服务端创建；付款后提交交易订单号，审核通过后按商品交付规则开放下载。</small>
     </div>
    </div>
-   <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">VERIFIED CHECKOUT</span><h3>安全订单流程</h3><p>账号注册、登录与找回密码统一在商城账号中心完成。创建订单时将自动检查登录状态，未登录会引导至账号登录页面。</p><ul><li><b>01</b> 选择商品并配置订单</li><li><b>02</b> 创建订单并完成付款</li><li><b>03</b> 提交支付交易订单号</li><li><b>04</b> 审核通过后获取交付内容</li></ul><a href="#/merchant/'%2Bslug%2B'/downloads">查看订单与下载中心 ↗</a></aside>
+   <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">VERIFIED CHECKOUT</span><h3>安全订单流程</h3><p>账号注册、登录与找回密码统一在商城账号中心完成。创建订单时将自动检查登录状态，未登录会引导至账号登录页面。</p><ul><li><b>01</b> 选择商品并配置订单</li><li><b>02</b> 创建订单并完成付款</li><li><b>03</b> 提交支付交易订单号</li><li><b>04</b> 审核通过后获取交付内容</li></ul><a href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}>查看订单与下载中心 ↗</a></aside>
   </section>}
   {order&&<section className="store-v2-order-card merchant-store-order">
    <div className="store-v2-order-head"><div><span className="store-v2-kicker">03 / ORDER STATUS</span><h2>订单支付与查询</h2><p>订单号：<code>{order.id}</code></p></div><span className={'store-v2-status '+(order.payment_review_status==='pending'?'pending':order.payment_review_status==='approved'?'success':order.payment_review_status==='rejected'?'rejected':'')}>{order.payment_status==='cancelled'?'订单已取消':order.payment_review_status==='pending'?'付款审核中':order.payment_review_status==='rejected'?'付款未通过':order.payment_review_status==='approved'?'审核已通过':'等待付款确认'}</span></div>
