@@ -15,7 +15,6 @@ import ScrollProgress from './components/ScrollProgress'
 import Toast from './components/Toast'
 import RouteLoader from './components/RouteLoader'
 import NetworkStatus from './components/NetworkStatus'
-import GameStoreAdmin from './pages/GameStoreAdmin'
 import ErrorBoundary from './components/ErrorBoundary'
 import { getBuyerSession } from './services/buyerSession'
 
@@ -40,6 +39,7 @@ function lazyWithRetry(factory, retries = 2) {
   })
 }
 
+const GameStoreAdmin = lazyWithRetry(() => import('./pages/GameStoreAdmin'))
 const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
 const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
