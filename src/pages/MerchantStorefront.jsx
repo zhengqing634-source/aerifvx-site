@@ -4,6 +4,7 @@ import {useParams} from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
+import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
@@ -11,16 +12,32 @@ export default function MerchantStorefront(){
  const {slug}=useParams()
  const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
+ const [buyerSession,setBuyerSession]=useState(()=>readBuyerSession())
+ useEffect(()=>{const sync=()=>setBuyerSession(readBuyerSession());window.addEventListener(BUYER_SESSION_EVENT,sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener(BUYER_SESSION_EVENT,sync);window.removeEventListener('storage',sync)}},[])
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
  async function api(payload){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
  async function load(){setLoading(true);setError('');try{const d=await api({action:'public_storefront',slug});setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);if(!selected&&d.products?.length)setSelected(d.products[0].product_id)}catch(e){setError(e.message)}finally{setLoading(false)}}
  useEffect(()=>{load()},[slug])
- async function createOrder(){if(!product)return;const buyerSession=(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_buyer_session')||'null')}catch{return null}})();if(!buyerSession?.access_token){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+slug);window.location.hash='#/buyer-account';return;}if(product.purchase_enabled===false)return setMessage(product.purchase_note||'该商品授权尚未准备完成，暂不可购买');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setMessage('请填写有效联系邮箱');setBusy(true);setMessage('');try{const r=await fetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+buyerSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'create_order',slug,product_id:product.product_id,email:email.trim(),payment_method:method})}),d=await r.json();if(!r.ok)throw Error(d.error||'订单创建失败');const next={id:d.order_id,guest_token:d.guest_token,email:email.trim(),product_id:product.product_id,selected_game:product.game,payment_method:method,amount_cents:d.amount_cents,payment_review_status:'not_submitted',payment_status:'pending',payment_qr:d.payment_qr,payment_qr_source:d.payment_qr_source,merchant_store_name:d.merchant.store_name,merchant_store_slug:slug};localStorage.setItem('aerifvx_merchant_order_'+slug,JSON.stringify(next));localStorage.setItem('aerifvx_guest_store_order',JSON.stringify(next));setOrder(next);setReference('');setMessage('订单已创建，请扫码付款并提交支付订单号。')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
+ async function createOrder(){
+  if(!product)return
+  if(!buyerSession?.access_token){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
+  if(product.purchase_enabled===false)return setMessage(product.purchase_note||'该商品授权尚未准备完成，暂不可购买')
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim()))return setMessage('请填写有效联系邮箱')
+  setBusy(true);setMessage('')
+  try{
+   const {response}=await buyerAuthenticatedFetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'create_order',slug,product_id:product.product_id,email:email.trim(),payment_method:method})})
+   if(!response){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
+   const d=await response.json()
+   if(!response.ok)throw Error(d.error||(response.status===401?'登录状态已失效，请重新登录。':'订单创建失败'))
+   const next={id:d.order_id,guest_token:d.guest_token,email:email.trim(),product_id:product.product_id,selected_game:product.game,payment_method:method,amount_cents:d.amount_cents,payment_review_status:'not_submitted',payment_status:'pending',payment_qr:d.payment_qr,payment_qr_source:d.payment_qr_source,merchant_store_name:d.merchant.store_name,merchant_store_slug:slug}
+   localStorage.setItem('aerifvx_merchant_order_'+slug,JSON.stringify(next));localStorage.setItem('aerifvx_guest_store_order',JSON.stringify(next));setOrder(next);setReference('');setMessage('订单已创建，请扫码付款并提交支付订单号。')
+  }catch(e){setMessage(e.message)}finally{setBusy(false)}
+ }
  async function submitReference(){if(!reference.trim())return;setBusy(true);try{const r=await fetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'submit_payment_reference',order_id:order.id,guest_token:order.guest_token,payment_reference:reference.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error||'提交失败');const next={...order,payment_reference:reference.trim(),payment_review_status:'pending'};localStorage.setItem('aerifvx_merchant_order_'+slug,JSON.stringify(next));setOrder(next);setMessage('支付订单号已提交，正在等待平台管理员审核。')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
  function openDownloads(){window.location.hash='#/merchant/'+encodeURIComponent(slug)+'/downloads'}
- function buyerLogout(){localStorage.removeItem('aerifvx_buyer_session');localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+slug);window.location.hash='#/buyer-account'}
+ function buyerLogout(){clearBuyerSession();setBuyerSession(null);setMessage('已退出用户账号。您仍可浏览本店，购买时可重新登录。')}
 
  async function copyStoreUrl(){const url=window.location.origin+window.location.pathname+'#/merchant/'+slug;try{await navigator.clipboard.writeText(url);setMessage('商家店铺网址已复制，可以分享给顾客。')}catch{const area=document.createElement('textarea');area.value=url;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();const copied=document.execCommand('copy');area.remove();setMessage(copied?'商家店铺网址已复制，可以分享给顾客。':'复制失败，请长按店铺网址手动复制。')}}
    async function cancelOrder(){if(!order?.id||!order?.guest_token)return setMessage('订单查询凭证无效，无法取消。');if(!window.confirm('确定取消这笔尚未提交付款审核的订单吗？取消后不能恢复。'))return;setBusy(true);try{const r=await fetch(URL+'/functions/v1/merchant-storefront',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'cancel_order',order_id:order.id,guest_token:order.guest_token})}),d=await r.json();if(!r.ok)throw Error(d.error||'订单取消失败');const next={...order,...d.order};localStorage.setItem('aerifvx_merchant_order_'+slug,JSON.stringify(next));localStorage.setItem('aerifvx_guest_store_order',JSON.stringify(next));setOrder(next);setMessage('订单已取消，订单记录仍可查询。')}catch(e){setMessage(e.message)}finally{setBusy(false)}}
@@ -31,7 +48,7 @@ export default function MerchantStorefront(){
  return <main className="store-v2 merchant-store-v2">
   <div className="store-v2-topbar">
    <a className="store-v2-brand" href="#/game-store" aria-label="AeRifvX"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></a>
-   <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a></div>
+   <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a>{buyerSession?.access_token?<button type="button" className="store-v2-logout" onClick={buyerLogout}>退出登录</button>:<a className="store-v2-logout" href="#/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>用户登录</a>}</div>
   </div>
   <nav className="store-v2-actionbar" aria-label="店铺导航">
    <a href="#merchant-products" onClick={e=>{e.preventDefault();document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}>店铺首页</a>
