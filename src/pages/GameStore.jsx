@@ -312,7 +312,7 @@ export default function GameStore() {
 
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account">账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><a className="store-v2-logout" href="#/buyer-account?mode=login">账号登录</a><a className="store-v2-logout" href="#/buyer-account?mode=register">注册账号</a></>}</div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account">账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><a className="store-v2-logout" href="#/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号登录</a><a className="store-v2-logout" href="#/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>注册账号</a></>}</div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
