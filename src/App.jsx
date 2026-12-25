@@ -17,6 +17,7 @@ import RouteLoader from './components/RouteLoader'
 import NetworkStatus from './components/NetworkStatus'
 import GameStoreAdmin from './pages/GameStoreAdmin'
 import ErrorBoundary from './components/ErrorBoundary'
+import { getBuyerSession } from './services/buyerSession'
 
 /**
  * 带自动重试的懒加载：网络抖动导致分包加载失败时，自动重试 2 次再交给错误边界
@@ -49,6 +50,7 @@ const StoreDownloads = lazyWithRetry(() => import('./pages/StoreDownloads'))
 const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
 const MerchantAdminLogin = lazyWithRetry(() => import('./pages/MerchantAdminLogin'))
 const BuyerAccount = lazyWithRetry(() => import('./pages/BuyerAccount'))
+const BuyerPasswordRecovery = lazyWithRetry(() => import('./pages/BuyerPasswordRecovery'))
 const Web4 = lazyWithRetry(() => import('./pages/Web4'))
 const Services = lazyWithRetry(() => import('./pages/Services'))
 const ServiceDetail = lazyWithRetry(() => import('./pages/ServiceDetail'))
@@ -83,6 +85,7 @@ function RouteShell() {
           <Route path="/game-store-merchant" element={<MerchantPortal />} />
           <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
           <Route path="/buyer-account" element={<BuyerAccount />} />
+          <Route path="/buyer-password-recovery" element={<BuyerPasswordRecovery />} />
           <Route path="/merchant/:slug/downloads" element={<StoreDownloads />} />
           <Route path="/merchant/:slug" element={<MerchantStorefront />} />
           <Route path="/game-store-admin" element={<GameStoreAdmin />} />
@@ -112,6 +115,15 @@ function AppChrome() {
     const sync = () => { try { setMerchantSession(JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')) } catch { setMerchantSession(null) } }
     window.addEventListener('aerifvx-merchant-session', sync)
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
+  }, [])
+  useEffect(() => {
+    let active = true
+    const restore = () => { if (document.visibilityState === 'hidden') return; getBuyerSession().catch(() => { /* 保留本地会话，网络恢复后继续续期 */ }) }
+    restore()
+    const timer = window.setInterval(restore, 60000)
+    window.addEventListener('focus', restore)
+    document.addEventListener('visibilitychange', restore)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', restore); document.removeEventListener('visibilitychange', restore) }
   }, [])
   useEffect(() => {
     const ua = navigator.userAgent || ''
