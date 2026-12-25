@@ -2901,3 +2901,12 @@ body.light .buyer-center-overview h2,body.light .buyer-center-section h3,body.li
 body.light .buyer-recovery-grid code{background:#f3f8fc;color:#183047;border-color:#c4d5e2}
 body.light .buyer-recovery-warning{color:#80520b}
 @media(max-width:480px){.buyer-center-overview{align-items:flex-start;flex-wrap:wrap}.buyer-center-overview .store-v2-logout{margin-left:62px}.buyer-recovery-grid{grid-template-columns:1fr}}
+
+/* Standalone forgot-password page */
+.buyer-recovery-standalone{max-width:620px;margin-inline:auto}
+.buyer-recovery-standalone .buyer-recovery-form{gap:12px}
+.buyer-recovery-page-note{display:block;margin-top:18px;padding:13px 15px;border:1px solid rgba(139,200,255,.2);border-radius:12px;background:rgba(139,200,255,.06);font-size:11px;line-height:1.8}
+.buyer-recovery-complete{display:grid;justify-items:center;gap:12px;padding:28px 8px;text-align:center}
+.buyer-recovery-complete h2{margin:4px 0;color:var(--sv-text,#edf6ff);font-size:23px}
+.buyer-recovery-complete p{color:var(--sv-muted,#9bafc1);font-size:12px;line-height:1.8}
+.buyer-recovery-complete .buyer-account-submit{max-width:280px;text-align:center}
