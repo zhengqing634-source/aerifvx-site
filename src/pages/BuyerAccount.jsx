@@ -26,7 +26,7 @@ export default function BuyerAccount(){
   <TurnstileCaptcha key={captchaAttempt} onToken={setCaptcha}/>
   <button className="btn btn--primary buyer-account-submit" disabled={busy||!identity.trim()||!password||(awaitingOtp&&!otp.trim())} onClick={submit}>{busy?<LoadingIndicator label={awaitingOtp?'正在验证账号并自动审核':'正在安全验证'} variant="inline"/>:awaitingOtp?'验证邮箱并开通账号':mode==='register'?'创建账号并自动审核':'登录用户账号 →'}</button>
   {awaitingOtp&&<LoadingIndicator label="等待邮箱验证码 · 验证通过后自动审核开通" variant="bar"/>}{notice&&<p className="store-message" role="status">{notice}</p>}
-  <p className="store-note">同一浏览器设备标识最多绑定2个普通用户/商家账号；清除浏览器数据或更换浏览器可能改变设备标识。支持邮箱+密码、用户账号+密码登录；邮箱验证码注册和账号密码注册均保留。开发商管理员账号不适用此入口。</p>
+  <p className="store-note">同一浏览器设备标识最多绑定4个普通用户/商家账号；清除浏览器数据或更换浏览器可能改变设备标识。支持邮箱+密码、用户账号+密码登录；邮箱验证码注册和账号密码注册均保留。开发商管理员账号不适用此入口。</p>
   <a className="store-merchant-entry" href="#/game-store">返回游戏工具商城 ↗</a>
  </section></div></main>
 }
