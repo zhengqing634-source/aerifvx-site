@@ -655,13 +655,21 @@ export default function GameStoreAdmin() {
   }
 
   function logout() {
+    // 清除管理员本地会话及页面中可能残留的敏感数据。
     localStorage.removeItem('aerifvx_store_session')
     setSession(null)
     setOrders([])
+    setOrderHistory([])
+    setDeliveryPending([])
+    setMerchants([])
     setLicenses([])
     setRevealedLicenseKeys({})
+    setSecurityOverview(null)
     setPassword('')
-    setNotice('已退出管理员账户。')
+    setCaptchaToken('')
+    setNotice('')
+    // 管理员退出后直接回到官网首页，不在后台路由展示登录密码表单。
+    window.location.hash = '#/'
   }
 
   useEffect(() => {
