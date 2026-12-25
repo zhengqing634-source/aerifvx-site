@@ -359,12 +359,13 @@ Deno.serve(async (req: Request) => {
         description: p.description, contact: p.contact,
         image_url: p.image_path ? url + "/storage/v1/object/public/merchant-product-images/" + p.image_path : null,
         duration: p.duration, price_cents: p.price_cents, price_source: "merchant",
+        listing_status: "approved", review_required: false,
         purchase_enabled: p.authorization_mode === "merchant" ||
           (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated"),
         purchase_note: p.authorization_mode === "merchant" ? "保留商家原有授权" :
           (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated" ? "AeRifvX 中央授权已就绪" : "授权适配准备中，暂不可购买")
       }));
-      const hasMerchantCatalog = (offers || []).length > 0 || customOffers.length > 0;
+      const hasMerchantCatalog = activeOffers.length > 0 || customOffers.length > 0;
       const catalogMap = new Map((catalog || []).map((p: any) => [p.product_id, p]));
       const merchantCatalogProducts = activeOffers.map((offer: any) => {
         const p: any = catalogMap.get(offer.product_id);
@@ -873,14 +874,18 @@ Deno.serve(async (req: Request) => {
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器已暂停，请续缴维护费。" }, 402);
       const game = String(body.game || "").trim(), suppliedName = String(body.product_name || "").trim();
       const description = String(body.description || "").trim(), contact = String(body.contact || "").trim(), duration = String(body.duration || "数字商品").trim() || "数字商品";
-      const name = suppliedName || game || "商家自有商品";
+      const name = suppliedName || (game.length >= 2 ? game : "商家自有商品");
       const price = Number(body.price_cents), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size || 0);
       const mime = String(body.mime_type || "application/octet-stream");
       const imagePath = String(body.image_path || ""), imageName = String(body.image_file_name || "").trim(), imageSize = Number(body.image_file_size || 0), imageMime = String(body.image_mime_type || "");
       const sourcePath = String(body.source_storage_path || ""), sourceName = String(body.source_file_name || "").trim();
       const sourceSize = Number(body.source_file_size || 0), sourceMime = String(body.source_mime_type || "application/octet-stream");
-      if (!game || game.length > 80 || suppliedName.length > 80 || !contact || contact.length > 120 || description.length > 2000 || duration.length > 40 || !Number.isSafeInteger(price) || price <= 0) return json({ error: "商品分类、联系方式和有效售价为必填项；商品名称及其他资料均可选填写。" }, 400);
+      if (!game || game.length > 80) return json({ error: "请填写有效商品分类（最多80个字符）。", code: "PRODUCT_CATEGORY_REQUIRED" }, 400);
+      if (suppliedName.length > 80) return json({ error: "商品名称最多80个字符。", code: "PRODUCT_NAME_TOO_LONG" }, 400);
+      if (!contact || contact.length > 120) return json({ error: "请填写商品联系方式（最多120个字符）。", code: "PRODUCT_CONTACT_REQUIRED" }, 400);
+      if (description.length > 2000 || duration.length > 40) return json({ error: "商品详情或规格超出长度限制。", code: "PRODUCT_DETAILS_TOO_LONG" }, 400);
+      if (!Number.isSafeInteger(price) || price <= 0) return json({ error: "请填写大于0且有效的商品售价。", code: "PRODUCT_PRICE_INVALID" }, 400);
       const ownerPrefix = user.id + "/merchant/" + merchant.id + "/";
       const validPath = (value: string) => value.startsWith(ownerPrefix) && /^[a-zA-Z0-9_./-]+$/.test(value) && value.split("/").every((part: string) => part.length > 0 && part !== "." && part !== "..");
       const hasRuntime = !!(path || fileName || size);
@@ -904,7 +909,7 @@ Deno.serve(async (req: Request) => {
         product_id: productId, merchant_id: merchant.id, game, product_name: name, description, contact, image_path: hasImage ? imagePath : null, duration, price_cents: price, active: true,
         source_storage_path: hasSource ? sourcePath : null, source_file_name: hasSource ? sourceName : null, source_file_size: hasSource ? sourceSize : null, source_mime_type: hasSource ? sourceMime : null,
         source_analysis_status: hasSource ? "pending" : "not_provided", authorization_mode: hasSource ? "pending" : "needs_review",
-        source_analysis_note: hasSource ? "源码已接收，等待安全扫描与授权机制识别。" : "商家未上传源码；商品已发布，但授权模式需人工确认，不会自动改写程序。",
+        source_analysis_note: hasSource ? "商品已自动审核通过并上架；源码已接收，正在进行安全扫描与授权机制识别。" : "商品已自动审核通过并上架，无需开发商审核商品。商家未上传源码，授权安全状态尚无法自动判定；这不影响商品展示，购买交付将在授权方式确认安全后开放。",
         source_build_status: "not_started", source_adapter_status: "not_assessed"
       }).select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_adapter_status").single();
       if (productError) {
@@ -928,7 +933,7 @@ Deno.serve(async (req: Request) => {
         }
         file = fileRow;
       }
-      return json({ product, file, published: true, review_required: false, source_required: false, runtime_file_uploaded: hasRuntime, source_uploaded: hasSource }, 201);
+      return json({ product: { ...product, listing_status: "approved", review_required: false }, file, published: true, publication_status: "approved", review_required: false, source_required: false, runtime_file_uploaded: hasRuntime, source_uploaded: hasSource }, 201);
     }
 
     if (action === "set_custom_product") {
