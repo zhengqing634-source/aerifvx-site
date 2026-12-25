@@ -2923,3 +2923,14 @@ body.light .store-v2-signed-in-account{background:rgba(255,255,255,.78);border-c
 body.light .store-v2-account-identity strong{color:#24445d}
 body.light .store-v2-account-identity small{color:#60788d}
 @media(max-width:420px){.store-v2-signed-in-account{gap:9px;padding:11px}.store-v2-account-avatar{width:34px;height:34px;flex-basis:34px}.store-v2-signed-in-account .store-v2-account-btn{padding:8px 9px;font-size:10px}}
+.store-v2-account-actions .store-v2-account-btn.recovery{display:block;flex-basis:100%;min-height:unset;padding:5px 2px;border:0;background:transparent;color:#8bc8f2;text-align:left;font-size:11px;box-shadow:none}
+body.light .store-v2-account-actions .store-v2-account-btn.recovery{color:#2876a7}
+.store-v2-loading .store-v2-loading-content{width:min(100%,420px);margin:0 auto;text-align:left}
+.store-v2-loading-content .store-v2-kicker{color:var(--sv-muted);font-size:9px;letter-spacing:.18em}
+.store-v2-loading-content h1{margin:12px 0 7px;color:var(--sv-text);font-size:clamp(22px,4vw,30px);font-weight:750;letter-spacing:-.035em}
+.store-v2-loading-content p{margin:0 0 16px;color:var(--sv-muted);font-size:12px;line-height:1.7}
+.store-v2-loading-content .arx-loading--fluent-bar{width:100%;gap:9px;color:var(--sv-muted);font-size:11px}
+.store-v2-loading-content .arx-loading-track{height:4px;background:rgba(130,170,200,.2)}
+.store-v2-loading-content .arx-loading-track i{background:linear-gradient(90deg,transparent,#62b5e8 34%,#c4eaff 58%,#8aabf5 76%,transparent)}
+body.light .store-v2-loading-content .arx-loading-track{background:rgba(57,112,151,.14)}
+@media(prefers-reduced-motion:reduce){.store-v2-loading-content .arx-loading-track i{animation-duration:3s}}
