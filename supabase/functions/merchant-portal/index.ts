@@ -871,15 +871,15 @@ Deno.serve(async (req: Request) => {
       if (me) throw me;
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器已暂停，请续缴维护费。" }, 402);
-      const game = String(body.game || "商家自有商品").trim() || "商家自有商品", name = String(body.product_name || "").trim();
+      const game = String(body.game || "").trim(), suppliedName = String(body.product_name || "").trim();
       const description = String(body.description || "").trim(), contact = String(body.contact || "").trim(), duration = String(body.duration || "数字商品").trim() || "数字商品";
-      const price = Number(body.price_cents), path = String(body.storage_path || "");
+      const name = suppliedName || game || "商家自有商品";\n      const price = Number(body.price_cents), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size || 0);
       const mime = String(body.mime_type || "application/octet-stream");
       const imagePath = String(body.image_path || ""), imageName = String(body.image_file_name || "").trim(), imageSize = Number(body.image_file_size || 0), imageMime = String(body.image_mime_type || "");
       const sourcePath = String(body.source_storage_path || ""), sourceName = String(body.source_file_name || "").trim();
       const sourceSize = Number(body.source_file_size || 0), sourceMime = String(body.source_mime_type || "application/octet-stream");
-      if (game.length > 80 || name.length < 2 || name.length > 80 || description.length > 2000 || contact.length > 120 || duration.length > 40 || !Number.isSafeInteger(price) || price <= 0) return json({ error: "商品名称须为2–80字，售价必须大于0；其他资料可选填写。" }, 400);
+      if (!game || game.length > 80 || suppliedName.length > 80 || !contact || contact.length > 120 || description.length > 2000 || duration.length > 40 || !Number.isSafeInteger(price) || price <= 0) return json({ error: "商品分类、联系方式和有效售价为必填项；商品名称及其他资料均可选填写。" }, 400);
       const ownerPrefix = user.id + "/merchant/" + merchant.id + "/";
       const validPath = (value: string) => value.startsWith(ownerPrefix) && /^[a-zA-Z0-9_./-]+$/.test(value) && value.split("/").every((part: string) => part.length > 0 && part !== "." && part !== "..");
       const hasRuntime = !!(path || fileName || size);
