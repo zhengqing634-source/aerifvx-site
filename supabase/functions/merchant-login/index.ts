@@ -1,9 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const origin = "https://zhengqing634-source.github.io";
+const allowedOrigins = ["https://zhengqing634-source.github.io","https://aerifvx-site.pages.dev"];
 const headers = {
-  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -20,7 +20,7 @@ async function sha256(value:string) {
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
- if(req.headers.get("Origin")&&req.headers.get("Origin")!==origin)return reply({error:"Origin not allowed"},403);
+ if(req.headers.get("Origin")&&!allowedOrigins.includes(req.headers.get("Origin")||""))return reply({error:"Origin not allowed"},403);
  try{
   const body=await req.json();
   const rawIdentity=String(body.identity||"").trim().toLowerCase();

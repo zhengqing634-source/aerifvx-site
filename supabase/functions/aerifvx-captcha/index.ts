@@ -1,9 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ORIGIN = "https://zhengqing634-source.github.io";
+const ALLOWED_ORIGINS = [
+  "https://zhengqing634-source.github.io",
+  "https://aerifvx-site.pages.dev",
+] as const;
 const cors = {
-  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -43,7 +46,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const origin = req.headers.get("origin");
-  if (origin && origin !== ORIGIN) return json({ error: "Origin not allowed" }, 403);
+  if (origin && !ALLOWED_ORIGINS.includes(origin as typeof ALLOWED_ORIGINS[number])) return json({ error: "Origin not allowed" }, 403);
   try {
     const raw = await req.text();
     if (raw.length > 4096) return json({ error: "请求内容过大" }, 413);
