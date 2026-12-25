@@ -5,7 +5,7 @@ import useSEO from '../hooks/useSEO'
 import '../styles/store.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
-import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
+import { readBuyerSession, getBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
@@ -14,7 +14,7 @@ export default function MerchantStorefront(){
  const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
  const [buyerSession,setBuyerSession]=useState(()=>readBuyerSession())
- useEffect(()=>{const sync=()=>setBuyerSession(readBuyerSession());window.addEventListener(BUYER_SESSION_EVENT,sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener(BUYER_SESSION_EVENT,sync);window.removeEventListener('storage',sync)}},[])
+ useEffect(()=>{let active=true;getBuyerSession().then(value=>{if(active)setBuyerSession(value)}).catch(()=>{});const sync=()=>setBuyerSession(readBuyerSession());window.addEventListener(BUYER_SESSION_EVENT,sync);window.addEventListener('storage',sync);return()=>{active=false;window.removeEventListener(BUYER_SESSION_EVENT,sync);window.removeEventListener('storage',sync)}},[])
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
@@ -80,6 +80,22 @@ export default function MerchantStorefront(){
     <span className="store-v2-card-note">{p.description|| (p.purchase_enabled===false?(p.purchase_note||'授权准备中，暂不可购买'):'商家独立商品 · 在线订单服务')}</span>
     <span className="store-v2-card-action">{selected===p.product_id?'当前已选中 ✓':p.purchase_enabled===false?'查看商品信息 →':'选择此商品 →'}</span>
    </button>)}</div>:<div className="store-v2-empty"><span>CATALOG / EMPTY</span><h3>该分类暂时没有商品</h3><p>请选择其他分类，或稍后再来查看。</p></div>}
+  </section>
+  <section className="store-v2-order-card merchant-store-account" id="merchant-account" aria-labelledby="merchant-account-title">
+   <div className="store-v2-order-head"><div><span className="store-v2-kicker">ACCOUNT / SECURE ACCESS</span><h2 id="merchant-account-title">用户账号中心</h2><p>账号功能独立于商品目录。无论本店是否上架商品，都可以注册、登录和管理账号。</p></div><span className="store-v2-status success">ACCOUNT ONLINE</span></div>
+   <div className="merchant-store-account-body">
+    <div className="merchant-store-account-main">
+     <span className="store-v2-kicker">AERIFVX BUYER IDENTITY</span>
+     <h3>{buyerSession?.access_token?'欢迎回来':'登录后享受完整账号服务'}</h3>
+     <p>{buyerSession?.access_token?'当前浏览器已保持登录状态。开发商商城与商家店铺共用同一用户账号，会话会自动同步并在需要时续期。':'注册或登录使用 AeRifvX 统一用户账号。登录、注册、人机验证、恢复码重置密码及持久登录方式与开发商商城保持一致。'}</p>
+     {buyerSession?.access_token?<div className="store-v2-signed-in-account"><span className="store-v2-account-avatar">A</span><div className="store-v2-account-identity"><strong>{buyerSession.account?.username||buyerSession.account?.email||'AeRifvX 用户'}</strong><small>{buyerSession.account?.email||(buyerSession.account?.login_mode==='username_password'?'账号密码登录':'已登录用户')}</small></div><a className="store-v2-account-btn primary" href="#/buyer-account">账号中心 ↗</a><button type="button" className="store-v2-account-btn secondary" onClick={buyerLogout}>退出登录</button></div>:<div className="store-v2-account-actions">
+      <a className="store-v2-account-btn primary" href="#/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>注册账号 <span>↗</span></a>
+      <a className="store-v2-account-btn secondary" href="#/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>账号登录 <span>→</span></a>
+      <a className="store-v2-account-btn recovery" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>忘记密码 / 重置密码 →</a>
+     </div>}
+    </div>
+    <div className="merchant-store-account-features"><div><b>01</b><span>邮箱验证码 / 账号密码注册</span></div><div><b>02</b><span>邮箱或用户账号 + 密码登录</span></div><div><b>03</b><span>人机验证与16位恢复码重置密码</span></div><div><b>04</b><span>跨开发商商城与商家店铺保持登录</span></div></div>
+   </div>
   </section>
   {detailProduct&&<MerchantProductDetailModal product={detailProduct} storeName={store?.store_name} onClose={()=>setDetailProduct(null)} onChoose={()=>{setSelected(detailProduct.product_id);setMessage('');setDetailProduct(null);window.setTimeout(()=>document.getElementById('merchant-checkout')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}}/>}
   {product&&<section className="store-v2-checkout merchant-store-checkout" id="merchant-checkout">

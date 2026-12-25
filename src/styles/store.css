@@ -3098,3 +3098,29 @@ body.light .merchant-portal-page .merchant-login-panel button.btn--primary:not(:
   filter:brightness(1.08);
   box-shadow:0 10px 24px rgba(15,65,99,.3);
 }
+
+
+/* Merchant storefront account access is independent of the product catalog. */
+.merchant-store-account{margin:0 auto 48px;max-width:1180px}
+.merchant-store-account .store-v2-order-head{margin-bottom:22px}
+.merchant-store-account-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.85fr);gap:26px;align-items:stretch}
+.merchant-store-account-main{min-width:0;padding:25px;border:1px solid var(--sv-line);border-radius:18px;background:linear-gradient(145deg,rgba(116,160,196,.09),rgba(255,255,255,.025))}
+.merchant-store-account-main h3{margin:12px 0 9px;font-size:21px;color:#eaf4ff}
+.merchant-store-account-main>p{margin:0;color:#9aabba;font-size:12px;line-height:1.9}
+.merchant-store-account-main .store-v2-account-actions{max-width:520px;margin:20px 0 0}
+.merchant-store-account-main .store-v2-account-btn.recovery{grid-column:1/-1;justify-content:center;color:#a9cce8!important;background:rgba(125,173,211,.08);border:1px solid rgba(125,173,211,.2)}
+.merchant-store-account-main .store-v2-signed-in-account{margin-top:20px;flex-wrap:wrap}
+.merchant-store-account-main .store-v2-account-identity{min-width:0;flex:1}
+.merchant-store-account-main .store-v2-account-identity strong{overflow-wrap:anywhere}
+.merchant-store-account-features{display:grid;align-content:center;gap:0;padding:8px 18px;border:1px solid var(--sv-line);border-radius:18px;background:rgba(116,160,196,.045)}
+.merchant-store-account-features>div{display:flex;align-items:center;gap:13px;padding:15px 0;border-bottom:1px solid var(--sv-line)}
+.merchant-store-account-features>div:last-child{border-bottom:0}
+.merchant-store-account-features b{color:#8fc8f3;font-size:10px}
+.merchant-store-account-features span{color:#b6c5d3;font-size:11px;line-height:1.6}
+body.light .merchant-store-account-main{background:linear-gradient(145deg,#f5faff,#eaf3fb);border-color:rgba(65,110,150,.2)}
+body.light .merchant-store-account-main h3{color:#1f405d}
+body.light .merchant-store-account-main>p,body.light .merchant-store-account-features span{color:#58728a}
+body.light .merchant-store-account-features{background:rgba(255,255,255,.75);border-color:rgba(65,110,150,.18)}
+body.light .merchant-store-account-features>div{border-color:rgba(65,110,150,.15)}
+body.light .merchant-store-account-main .store-v2-account-btn.recovery{color:#285b80!important;background:#fff;border-color:rgba(58,119,159,.25)}
+@media(max-width:760px){.merchant-store-account-body{grid-template-columns:1fr;gap:14px}.merchant-store-account-main{padding:19px}.merchant-store-account-features{padding:4px 16px}.merchant-store-account .store-v2-order-head{align-items:flex-start;gap:12px}.merchant-store-account .store-v2-order-head .store-v2-status{white-space:normal}}
