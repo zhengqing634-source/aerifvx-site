@@ -30,7 +30,7 @@ export default function MerchantStorefront(){
  return <main className="store-v2 merchant-store-v2">
   <div className="store-v2-topbar">
    <a className="store-v2-brand" href="#/game-store" aria-label="AeRifvX"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></a>
-   <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a></div>
+   <div className="store-v2-tools"><StoreThemeToggle /><a className="store-v2-logout" href="#/buyer-account">用户登录</a><a className="store-v2-logout" href="#/buyer-account?mode=register">用户注册</a><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a></div>
   </div>
   <nav className="store-v2-actionbar" aria-label="店铺导航">
    <a href="#merchant-products" onClick={e=>{e.preventDefault();document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}>店铺首页</a>
