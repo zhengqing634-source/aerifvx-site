@@ -312,7 +312,7 @@ export default function GameStore() {
 
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button> : <a className="store-v2-logout" href="#/buyer-account?mode=login">用户登录</a>}</div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account">账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><a className="store-v2-logout" href="#/buyer-account?mode=login">账号登录</a><a className="store-v2-logout" href="#/buyer-account?mode=register">注册账号</a></>}</div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>
@@ -366,7 +366,7 @@ export default function GameStore() {
             <small className="store-v2-secure-note">订单由服务器创建；只有管理员核实真实到账后才会发放授权。</small>
           </> : <div className="store-v2-custom-note"><p>专属定制服务暂不支持自动下单。请通过 AeRifvX 官方联系入口描述需求，确认报价与交付方式。</p><a href="#/contact">联系 AeRifvX ↗</a></div>}
         </div>
-        <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">VERIFIED CHECKOUT</span><h3>{buyerSession?.access_token ? "用户账号已登录" : "账号验证后购买"}</h3><p>{buyerSession?.access_token ? "当前浏览器已保持用户登录状态，开发商商城与商家店铺共用此账号。只有您主动退出后才会结束登录。" : "购买前请先注册账号或登录已有账号，并完成人机验证。登录成功后将自动返回当前商品页面。"}</p>{!buyerSession?.access_token && <div className="store-v2-account-actions"><a className="store-v2-account-btn primary" href="#/buyer-account?mode=register">注册账号 <span>↗</span></a><a className="store-v2-account-btn secondary" href="#/buyer-account?mode=login">账号登录 <span>→</span></a></div>}<ul><li><b>01</b> 创建订单并核对金额</li><li><b>02</b> 使用对应收款码付款</li><li><b>03</b> 提交交易订单号</li><li><b>04</b> 审核通过后开放下载</li></ul><a href="#/game-store-downloads">查看下载中心 ↗</a></aside>
+        <aside className="store-v2-checkout-aside"><span className="store-v2-kicker">VERIFIED CHECKOUT</span><h3>{buyerSession?.access_token ? "用户账号已登录" : "账号验证后购买"}</h3><p>{buyerSession?.access_token ? "当前浏览器已保持用户登录状态，开发商商城与商家店铺共用此账号。只有您主动退出后才会结束登录。" : "购买前请先注册账号或登录已有账号，并完成人机验证。登录成功后将自动返回当前商品页面。"}</p><div className="store-v2-account-actions"><a className="store-v2-account-btn primary" href="#/buyer-account?mode=register">注册账号 <span>↗</span></a><a className="store-v2-account-btn secondary" href="#/buyer-account?mode=login">账号登录 <span>→</span></a></div><ul><li><b>01</b> 创建订单并核对金额</li><li><b>02</b> 使用对应收款码付款</li><li><b>03</b> 提交交易订单号</li><li><b>04</b> 审核通过后开放下载</li></ul><a href="#/game-store-downloads">查看下载中心 ↗</a></aside>
       </div>
     </section>
 
