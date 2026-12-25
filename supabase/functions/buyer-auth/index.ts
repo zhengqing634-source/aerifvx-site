@@ -15,7 +15,7 @@ Deno.serve(async(req)=>{
   if(!url||!anon||!service)return json({error:"账号服务配置不完整"},503);
   const proof=String(b.captcha_proof||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  if(["register_email","register_username","login","verify_email"].includes(action)){
+  if(["register_email","register_username","login","verify_email","create_recovery_codes","reset_password"].includes(action)){
    if(!proof||proof.length>256)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
    const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await hash(proof)});
    if(consumeError)throw consumeError;
@@ -28,7 +28,7 @@ Deno.serve(async(req)=>{
   async function bind(userId:string){
    const {data,error}=await admin.rpc("bind_store_account_device",{p_device_hash:deviceHash,p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
    if(error)throw new Error("设备绑定校验失败，请稍后重试。");
-   if(!data?.allowed)throw new Error("该设备已绑定两个账号，无法继续创建或登录新账号。");
+   if(!data?.allowed)throw new Error("该设备已绑定4个账号，无法继续创建或登录新账号。");
   }
   async function finishLogin(data:any){
    if(!data?.user?.id||!data?.session?.access_token)throw new Error("登录验证失败。请检查邮箱和密码。");
@@ -87,6 +87,52 @@ Deno.serve(async(req)=>{
    if(error)return json({error:"账号或密码错误。",code:"INVALID_CREDENTIALS"},401);
    const result=await finishLogin(data);
    return json({ok:true,...result});
+  }
+
+  if(action==="create_recovery_codes"){
+   const authHeader=req.headers.get("authorization")||"";
+   const accessToken=authHeader.replace(/^Bearer\s+/i,"").trim();
+   if(!accessToken)return json({error:"请先登录后再生成恢复码。"},401);
+   const {data:authData,error:authError}=await auth.auth.getUser(accessToken);
+   if(authError||!authData.user?.id)return json({error:"登录状态已失效，请重新登录。"},401);
+   const {data:account,error:accountError}=await admin.rpc("get_store_buyer_account",{p_user_id:authData.user.id});
+   if(accountError||!account||account.status!=="approved")return json({error:"普通用户账号状态不可用。"},403);
+   const codes:string[]=[];
+   const hashes:string[]=[];
+   for(let i=0;i<10;i++){
+    const bytes=crypto.getRandomValues(new Uint8Array(8));
+    const raw=Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const code="ARX-"+raw.slice(0,4)+"-"+raw.slice(4,8)+"-"+raw.slice(8,12)+"-"+raw.slice(12,16);
+    codes.push(code);
+    hashes.push(await hash(authData.user.id+":"+code.replace(/-/g,"")+":"+service));
+   }
+   const {data:stored,error:storeError}=await admin.rpc("replace_store_buyer_recovery_codes",{p_user_id:authData.user.id,p_code_hashes:hashes});
+   if(storeError||stored!==10)throw new Error("恢复码生成失败，请稍后重试。");
+   return json({ok:true,codes,message:"请立即保存这10个恢复码。它们只显示这一次，重新生成会使旧恢复码全部失效。"});
+  }
+  if(action==="reset_password"){
+   const identity=String(b.identity||"").trim().toLowerCase();
+   const recoveryCode=String(b.recovery_code||"").trim().toUpperCase();
+   const newPassword=String(b.new_password||"");
+   if(!identity||!/^ARX-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}$/.test(recoveryCode)||newPassword.length<8||newPassword.length>128)
+    return json({error:"请检查账号、恢复码格式和新密码（至少8位）。"},400);
+   const ipKey=await hash("ip:"+((ip||"unknown")+":"+service));
+   const identityKey=await hash("identity:"+identity+":"+service);
+   const {data:ipAllowed,error:ipRateError}=await admin.rpc("check_store_buyer_recovery_rate",{p_bucket_hash:ipKey,p_max_attempts:12,p_window_seconds:900});
+   const {data:identityAllowed,error:identityRateError}=await admin.rpc("check_store_buyer_recovery_rate",{p_bucket_hash:identityKey,p_max_attempts:5,p_window_seconds:900});
+   if(ipRateError||identityRateError)throw new Error("账号恢复服务暂不可用，请稍后重试。");
+   if(ipAllowed!==true||identityAllowed!==true)return json({error:"尝试次数过多，请15分钟后再试。"},429);
+   const {data:account,error:lookupError}=await admin.rpc("lookup_store_buyer_recovery_account",{p_identity:identity});
+   if(lookupError)throw lookupError;
+   if(!account||account.status!=="approved")return json({error:"账号或恢复码不正确，或账号当前不可用。"},400);
+   const normalized=recoveryCode.replace(/-/g,"");
+   const codeHash=await hash(account.user_id+":"+normalized+":"+service);
+   const {data:consumed,error:consumeError}=await admin.rpc("consume_store_buyer_recovery_code",{p_user_id:account.user_id,p_code_hash:codeHash});
+   if(consumeError)throw consumeError;
+   if(consumed!==true)return json({error:"账号或恢复码不正确，或账号当前不可用。"},400);
+   const {error:updateError}=await admin.auth.admin.updateUserById(account.user_id,{password:newPassword});
+   if(updateError)throw new Error("恢复码已核销，但密码更新暂未完成。请联系平台支持处理。");
+   return json({ok:true,message:"密码已重置。请使用新密码重新登录。"});
   }
   return json({error:"未知账号操作"},400);
  }catch(e){return json({error:e instanceof Error?e.message:"账号操作失败"},400)}
