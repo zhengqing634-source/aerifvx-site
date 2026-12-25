@@ -2847,7 +2847,7 @@ html.arx-browser-lite .store-v2-ribbon-canvas .ribbon-pair,
 html.arx-browser-lite .store-v2:before,
 html.arx-browser-lite .store-v2:after,
 html.arx-browser-lite .merchant-public:before,
-html.arx-browser-lite .merchant-public-hero-head:after {
+html.arx-browser-lite .merchant-public-head:after,\nhtml.arx-browser-lite .merchant-public-hero-head:after {
   animation:none!important;
 }
 html.arx-browser-lite .store-v2-card-effects i,
@@ -2859,4 +2859,19 @@ html.arx-browser-lite .merchant-public-art-glow,
 html.arx-browser-lite .store-v2-card-effects.effect-aurora i {
   filter:none!important;
   box-shadow:none!important;
+}
+
+html.arx-browser-lite .store-v2-card:before,
+html.arx-browser-lite .store-v2-checkout:before,
+html.arx-browser-lite .merchant-public-product:before,
+html.arx-browser-lite .merchant-public-checkout:before {
+  animation:none!important;
+  opacity:.2!important;
+}
+html.arx-browser-lite .store-v2-core,
+html.arx-browser-lite .store-v2-core:before,
+html.arx-browser-lite .merchant-public-art-core,
+html.arx-browser-lite .merchant-public-section,
+html.arx-browser-lite .merchant-public-checkout {
+  animation:none!important;
 }
