@@ -873,7 +873,8 @@ Deno.serve(async (req: Request) => {
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器已暂停，请续缴维护费。" }, 402);
       const game = String(body.game || "").trim(), suppliedName = String(body.product_name || "").trim();
       const description = String(body.description || "").trim(), contact = String(body.contact || "").trim(), duration = String(body.duration || "数字商品").trim() || "数字商品";
-      const name = suppliedName || game || "商家自有商品";\n      const price = Number(body.price_cents), path = String(body.storage_path || "");
+      const name = suppliedName || game || "商家自有商品";
+      const price = Number(body.price_cents), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size || 0);
       const mime = String(body.mime_type || "application/octet-stream");
       const imagePath = String(body.image_path || ""), imageName = String(body.image_file_name || "").trim(), imageSize = Number(body.image_file_size || 0), imageMime = String(body.image_mime_type || "");
