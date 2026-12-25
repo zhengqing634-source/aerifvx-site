@@ -139,6 +139,16 @@ Deno.serve(async (req: Request) => {
       if (rateLimited) return rateLimited;
     }
 
+    if (body.action === "list_products") {
+      const [{ data: catalog, error: catalogError }, { data: developerProducts, error: developerError }] = await Promise.all([
+        supabase.from("store_product_catalog").select("product_id,game,product_name,duration,expiry_type,developer_price_cents,active").eq("active", true).order("game"),
+        supabase.from("store_developer_custom_products").select("product_id,game,product_name,description,duration,price_cents,active").eq("active", true).order("created_at", { ascending: false })
+      ]);
+      if (catalogError) throw catalogError;
+      if (developerError) throw developerError;
+      return json({ catalog: catalog || [], developer_products: developerProducts || [] });
+    }
+
     if (body.action === "cancel_order") {
       const orderId = String(body.order_id || "");
       const guestToken = String(body.guest_token || "");
@@ -266,8 +276,15 @@ Deno.serve(async (req: Request) => {
     const selectedGame = String(body.selected_game || "");
     const paymentMethod = String(body.payment_method || "wechat");
     if (!["wechat", "alipay"].includes(paymentMethod)) return json({ error: "无效支付方式" }, 400);
-    const product = PRODUCTS[productId];
-    if (!product) return json({ error: "无效套餐" }, 400);
+    let product: { amount: number; game: string } | null = PRODUCTS[productId] || null;
+    if (productId.startsWith("d_")) {
+      const { data: developerProduct, error: developerProductError } = await supabase.from("store_developer_custom_products")
+        .select("product_id,game,price_cents,active").eq("product_id", productId).eq("active", true).maybeSingle();
+      if (developerProductError) throw developerProductError;
+      if (!developerProduct) return json({ error: "该开发商商品已下架或不存在。" }, 404);
+      product = { amount: developerProduct.price_cents, game: developerProduct.game };
+    }
+    if (!product) return json({ error: "无效套餐或商品已下架。" }, 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return json({ error: "请填写有效邮箱" }, 400);
     }
