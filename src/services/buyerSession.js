@@ -36,6 +36,17 @@ export function clearBuyerSession() {
   emitSessionChange()
 }
 
+async function waitForRotatedSession(previousRefreshToken) {
+  const deadline = Date.now() + 1400
+  while (Date.now() < deadline) {
+    const latest = readBuyerSession()
+    if (!latest?.access_token) return null
+    if (latest.refresh_token && latest.refresh_token !== previousRefreshToken) return latest
+    await new Promise(resolve => window.setTimeout(resolve, 100))
+  }
+  return null
+}
+
 async function refreshBuyerSession(session) {
   if (!session?.refresh_token) return null
   if (refreshPromise && refreshingToken === session.refresh_token) return refreshPromise
@@ -49,9 +60,12 @@ async function refreshBuyerSession(session) {
     })
     const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.access_token) {
-      const current = readBuyerSession()
+      let current = readBuyerSession()
       const invalidGrant = response.status === 400 || response.status === 401
-      // 另一标签页可能已先完成令牌轮换；优先采用共享存储中的新会话。
+      // 另一标签页可能正在轮换同一 refresh token；等待它把新会话写入共享存储。
+      if (invalidGrant && current?.access_token && current.refresh_token === session.refresh_token) {
+        current = await waitForRotatedSession(session.refresh_token) || current
+      }
       if (invalidGrant && current?.access_token && current.refresh_token && current.refresh_token !== session.refresh_token) return current
       if (invalidGrant && current?.refresh_token === session.refresh_token) clearBuyerSession()
       if (invalidGrant) return null
@@ -59,7 +73,9 @@ async function refreshBuyerSession(session) {
     }
     const current = readBuyerSession()
     // 用户若在续期请求途中主动退出，不能让迟到的续期响应重新写回登录状态。
-    if (!current?.refresh_token || current.refresh_token !== tokenBeingRefreshed) return null
+    if (!current?.access_token || !current.refresh_token) return null
+    // 若另一标签页已先写入更新后的令牌，保留那份更新后的会话。
+    if (current.refresh_token !== tokenBeingRefreshed) return current
     const next = saveBuyerSession({
       ...current,
       ...data,
