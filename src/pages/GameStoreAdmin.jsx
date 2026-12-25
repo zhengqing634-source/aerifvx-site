@@ -277,6 +277,7 @@ export default function GameStoreAdmin() {
       });
       setDeveloperProductForm({ game: '', product_name: '', description: '', duration: '永久', price: '' });
       await loadDeveloperProducts();
+      await loadProjectFiles();
       setNotice('开发商自有商品已发布，并已同步到开发商商城。');
     } catch (error) { setNotice(error.message || '开发商商品发布失败。'); }
     finally { setBusy(false); }
