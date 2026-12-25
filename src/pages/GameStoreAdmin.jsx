@@ -39,6 +39,9 @@ export default function GameStoreAdmin() {
   const [activationProjects, setActivationProjects] = useState([])
   const [projectForm, setProjectForm] = useState({ project_code: '', game: '', adapter_type: 'license_only', public_config: '{\n  "instructions": "将来由对应游戏项目读取此公开配置"\n}' })
   const [newProjectKey, setNewProjectKey] = useState('')
+  const [developerCatalog, setDeveloperCatalog] = useState([]);
+  const [developerProducts, setDeveloperProducts] = useState([]);
+  const [developerProductForm, setDeveloperProductForm] = useState({ game: '', product_name: '', description: '', duration: '永久', price: '' });
   const [fileProducts, setFileProducts] = useState([])
   const [projectFiles, setProjectFiles] = useState([])
   const [fileProductId, setFileProductId] = useState('')
@@ -249,15 +252,70 @@ export default function GameStoreAdmin() {
     setFileProductId(current => current || data.products?.[0]?.product_id || '')
   }
 
+  async function loadDeveloperProducts(activeSession = session) {
+    const data = await callAdmin({ action: 'list_store_catalog' }, activeSession);
+    setDeveloperCatalog(data.catalog || []);
+    setDeveloperProducts(data.developer_products || []);
+  }
+
+  async function createDeveloperProduct() {
+    const form = developerProductForm;
+    const price = Number(form.price);
+    if (form.game.trim().length < 2 || form.product_name.trim().length < 2 || !Number.isFinite(price) || price <= 0) {
+      setNotice('请填写有效的商品分类、商品名称和售价。');
+      return;
+    }
+    setBusy(true); setNotice('');
+    try {
+      const data = await callAdmin({
+        action: 'create_developer_custom_product',
+        game: form.game.trim(),
+        product_name: form.product_name.trim(),
+        description: form.description.trim(),
+        duration: form.duration.trim() || '永久',
+        price_cents: Math.round(price * 100)
+      });
+      setDeveloperProductForm({ game: '', product_name: '', description: '', duration: '永久', price: '' });
+      await loadDeveloperProducts();
+      setNotice('开发商自有商品已发布，并已同步到开发商商城。');
+    } catch (error) { setNotice(error.message || '开发商商品发布失败。'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleDeveloperProduct(item) {
+    const active = !item.active;
+    if (!window.confirm('确定将「' + item.game + ' · ' + item.product_name + '」' + (active ? '重新上架' : '下架') + '？')) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'set_developer_custom_product', product_id: item.product_id, active });
+      await loadDeveloperProducts();
+      setNotice(active ? '开发商自有商品已重新上架。' : '开发商自有商品已下架，开发商商城将同步隐藏。');
+    } catch (error) { setNotice(error.message || '商品状态更新失败。'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleCatalogProduct(item) {
+    const active = !item.active;
+    if (!window.confirm('确定将开发商目录商品「' + item.game + ' · ' + item.product_name + '」' + (active ? '上架' : '下架') + '？关联商家店铺将按目录状态同步。')) return;
+    setBusy(true); setNotice('');
+    try {
+      await callAdmin({ action: 'set_store_catalog_product', product_id: item.product_id, active });
+      await loadDeveloperProducts();
+      setNotice(active ? '开发商目录商品已上架。' : '开发商目录商品已下架，开发商及关联商家店铺将同步隐藏。');
+    } catch (error) { setNotice(error.message || '目录商品状态更新失败。'); }
+    finally { setBusy(false); }
+  }
+
   async function uploadDeveloperFiles() {
     const runtimeFiles = developerRuntimeFiles
     const sourceFile = developerSourceFile
-    if (!runtimeFiles.length || !sourceFile) { setNotice('请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
+    const isCustomProduct = fileProductId.startsWith('d_')
+    if (!runtimeFiles.length || (!isCustomProduct && !sourceFile)) { setNotice(isCustomProduct ? '请至少选择一个运行文件。' : '请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
     if (runtimeFiles.length > 20) { setNotice('单次最多批量上传20个运行文件。'); return }
-    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
+    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || (sourceFile && (sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024))) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
     const totalRuntimeBytes = runtimeFiles.reduce((sum, file) => sum + file.size, 0)
-    if (totalRuntimeBytes + sourceFile.size > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
-    if (!sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
+    if (totalRuntimeBytes + (sourceFile?.size || 0) > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
+    if (sourceFile && !sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
     if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
     setFileUploading(true); setNotice('')
     const uploadedPaths = []
@@ -281,18 +339,25 @@ export default function GameStoreAdmin() {
         const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
         runtimeResults.push(registered.file)
       }
-      const sourcePath = await uploadOne(sourceFile, 'developer-source')
-      await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
-      setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
-      const scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      let scan = null
+      if (sourceFile && !isCustomProduct) {
+        const sourcePath = await uploadOne(sourceFile, 'developer-source')
+        await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
+        setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
+        scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      }
       setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
       await loadProjectFiles()
-      const mode = scan.source?.authorization_mode
-      setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
-        ? '检测到开发商原有授权机制，已标记保留原逻辑。'
-        : mode === 'needs_review'
-        ? '发现疑似授权机制，需人工复核；未改写程序。'
-        : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
+      if (isCustomProduct) {
+        setNotice('开发商自有商品运行文件已上传并关联；付款审核通过后将开放下载。')
+      } else {
+        const mode = scan?.source?.authorization_mode
+        setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
+          ? '检测到开发商原有授权机制，已标记保留原逻辑。'
+          : mode === 'needs_review'
+          ? '发现疑似授权机制，需人工复核；未改写程序。'
+          : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
+      }
     } catch (error) {
       await loadProjectFiles().catch(() => {})
       setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
@@ -463,6 +528,7 @@ export default function GameStoreAdmin() {
         setMaintenancePayments(maintenanceData.payments || [])
       } catch (e) { errors.push('维护费申请：' + (e.message || '读取失败')) }
       try { await loadProjectFiles(activeSession) } catch (e) { errors.push('项目文件：' + (e.message || '读取失败')) }
+      try { await loadDeveloperProducts(activeSession) } catch (e) { errors.push('开发商商品目录：' + (e.message || '读取失败')) }
 
       if (errors.length) setNotice('管理界面已加载，部分数据暂不可用：' + errors.join('；'))
       else setNotice('管理界面已加载：商家申请、订单、授权、维护费及项目文件均已同步。')
@@ -1028,6 +1094,38 @@ export default function GameStoreAdmin() {
               </article>
             )) : <p className="muted">暂无待审核维护费申请。</p>}
 
+            <details className="admin-section-accordion" open>
+              <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
+              <div className="admin-section-accordion-body">
+                <h3>发布开发商自有商品</h3>
+                <p className="store-note">此处发布的商品归开发商独立所有，不写入商家自有商品表。发布后直接显示在开发商商城；下架仅影响开发商自有商品，不修改商家的自有商品或商家账号。</p>
+                <div className="developer-file-form">
+                  <label className="store-label">商品分类</label>
+                  <input className="store-input" value={developerProductForm.game} maxLength={80} onChange={e => setDeveloperProductForm(v => ({...v,game:e.target.value}))} placeholder="例如：自研工具 / 软件服务" />
+                  <label className="store-label">商品名称</label>
+                  <input className="store-input" value={developerProductForm.product_name} maxLength={100} onChange={e => setDeveloperProductForm(v => ({...v,product_name:e.target.value}))} placeholder="填写商品名称" />
+                  <label className="store-label">商品详情（选填）</label>
+                  <textarea className="store-input" value={developerProductForm.description} maxLength={2000} onChange={e => setDeveloperProductForm(v => ({...v,description:e.target.value}))} placeholder="介绍商品功能、使用方式和注意事项" />
+                  <label className="store-label">规格 / 授权时长</label>
+                  <input className="store-input" value={developerProductForm.duration} maxLength={40} onChange={e => setDeveloperProductForm(v => ({...v,duration:e.target.value}))} placeholder="例如：永久 / 30天 / 24小时" />
+                  <label className="store-label">售价（¥）</label>
+                  <input className="store-input" type="number" min="0.01" step="0.01" value={developerProductForm.price} onChange={e => setDeveloperProductForm(v => ({...v,price:e.target.value}))} placeholder="例如：29.90" />
+                  <button className="btn btn--primary" type="button" disabled={busy || !developerProductForm.game.trim() || !developerProductForm.product_name.trim() || !developerProductForm.price} onClick={createDeveloperProduct}>发布开发商自有商品</button>
+                </div>
+                <h3 style={{marginTop:'1.5rem'}}>开发商自有商品 · {developerProducts.length} 条</h3>
+                {developerProducts.length ? developerProducts.map(item => <article className="developer-file-row" key={item.product_id}>
+                  <div><strong>{item.game} · {item.product_name}</strong><small>编号：{item.product_id} · ¥{(item.price_cents/100).toFixed(2)} · {item.duration}</small><small>{item.active?'已上架':'已下架'} · {item.description || '暂无详情'}</small></div>
+                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleDeveloperProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                </article>) : <p className="muted">暂无开发商自有商品。</p>}
+                <h3 style={{marginTop:'1.5rem'}}>开发商原有目录商品上下架</h3>
+                <p className="store-note">此处控制原有开发商授权目录。下架后开发商商城不再显示；依赖该目录的商家转售商品也会同步隐藏。商家自行发布的自有商品不受影响。</p>
+                {developerCatalog.map(item => <article className="developer-file-row" key={item.product_id}>
+                  <div><strong>{item.game} · {item.product_name}</strong><small>{item.product_id} · ¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration} · {item.active?'已上架':'已下架'}</small></div>
+                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                </article>)}
+              </div>
+            </details>
+
             <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
             <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
             <div className="activation-project-form">
@@ -1061,13 +1159,13 @@ export default function GameStoreAdmin() {
             <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
             <div className="developer-file-form">
               <label className="store-label">关联商品</label>
-              <select className="store-input" value={fileProductId} onChange={event => setFileProductId(event.target.value)}>
+              <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
                 {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
               </select>
               <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
               <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
-              <label className="store-label">源码 ZIP（必填，最大200MB）</label>
-              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+              <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）</label>
+              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId || fileProductId.startsWith("d_")} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
               <label className="store-label">运行文件说明（选填）</label>
               <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
               <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>

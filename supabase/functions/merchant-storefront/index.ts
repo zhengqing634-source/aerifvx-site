@@ -102,7 +102,7 @@ Deno.serve(async(req:Request)=>{
    if(!m.server_enabled||!m.server_expires_at||new Date(m.server_expires_at).getTime()<=Date.now())return json({error:"商家服务器维护欠费，已被开发商暂停服务。请联系商家完成维护费续缴。",code:"SERVER_OVERDUE"},402);
     const [{data:configuredOffers,error:configuredOfferError},{data:configuredCustom,error:configuredCustomError}]=await Promise.all([
     db.from("store_merchant_products").select("product_id,merchant_price_cents,active").eq("merchant_id",m.id),
-    db.from("store_merchant_custom_products").select("product_id").eq("merchant_id",m.id).eq("active",true)
+    db.from("store_merchant_custom_products").select("product_id").eq("merchant_id",m.id)
    ]);
    if(configuredOfferError)throw configuredOfferError;if(configuredCustomError)throw configuredCustomError;
    const hasMerchantCatalog=(configuredOffers||[]).length>0||(configuredCustom||[]).length>0;

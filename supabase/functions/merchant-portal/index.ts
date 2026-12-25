@@ -349,12 +349,12 @@ Deno.serve(async (req: Request) => {
       if (offerError) throw offerError;
       const [{ data: catalog, error: catalogError }, { data: customProducts, error: customError }] = await Promise.all([
         supabase.from("store_product_catalog").select("product_id,game,product_name,duration,expiry_type,developer_price_cents").eq("active", true).order("game"),
-        supabase.from("store_merchant_custom_products").select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_build_status,source_adapter_status,source_analysis_evidence").eq("merchant_id", merchant.id).eq("active", true)
+        supabase.from("store_merchant_custom_products").select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_build_status,source_adapter_status,source_analysis_evidence").eq("merchant_id", merchant.id)
       ]);
       if (catalogError) throw catalogError;
       if (customError) throw customError;
       const activeOffers = (offers || []).filter((x: any) => x.active);
-      const customOffers = (customProducts || []).map((p: any) => ({
+      const customOffers = (customProducts || []).filter((p: any) => p.active).map((p: any) => ({
         product_id: p.product_id, game: p.game, product_name: p.product_name,
         description: p.description, contact: p.contact,
         image_url: p.image_path ? url + "/storage/v1/object/public/merchant-product-images/" + p.image_path : null,
@@ -366,7 +366,7 @@ Deno.serve(async (req: Request) => {
           (p.authorization_mode === "needs_central_integration" && p.source_build_status === "success" && p.source_adapter_status === "integrated" ? "AeRifvX 中央授权已就绪" :
           (p.authorization_mode === "needs_review" ? "商品已自动上架；授权安全核验中，暂不可购买" : "商品已自动上架；授权适配准备中，暂不可购买"))
       }));
-      const hasMerchantCatalog = activeOffers.length > 0 || customOffers.length > 0;
+      const hasMerchantCatalog = (offers || []).length > 0 || (customProducts || []).length > 0;
       const catalogMap = new Map((catalog || []).map((p: any) => [p.product_id, p]));
       const merchantCatalogProducts = activeOffers.map((offer: any) => {
         const p: any = catalogMap.get(offer.product_id);
@@ -584,7 +584,7 @@ Deno.serve(async (req: Request) => {
       const [{ data: catalog, error: catalogError }, { data: offers, error: offerError }, { data: custom, error: customError }] = await Promise.all([
         supabase.from("store_product_catalog").select("product_id,game,product_name,duration,expiry_type,developer_price_cents").eq("active", true).order("game"),
         supabase.from("store_merchant_products").select("product_id,merchant_price_cents,active").eq("merchant_id", merchant.id),
-        supabase.from("store_merchant_custom_products").select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_build_status,source_adapter_status,source_analysis_evidence").eq("merchant_id", merchant.id).eq("active", true)
+        supabase.from("store_merchant_custom_products").select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_build_status,source_adapter_status,source_analysis_evidence").eq("merchant_id", merchant.id)
       ]);
       if (catalogError) throw catalogError;
       if (offerError) throw offerError;
@@ -939,6 +939,36 @@ Deno.serve(async (req: Request) => {
 
     if (action === "set_custom_product") {
       return json({ error: "自有商品必须通过一次性发布流程提交商品名称、价格和商品文件。请重新上传商品文件后发布。" }, 410);
+    }
+
+    if (action === "set_custom_product_active") {
+      const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
+      if (me) throw me;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const productId = String(body.product_id || "");
+      if (!/^m_[a-f0-9]{32}$/.test(productId) || typeof body.active !== "boolean") return json({ error: "商品编号或上下架状态无效。" }, 400);
+      const { data, error } = await supabase.from("store_merchant_custom_products")
+        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .eq("merchant_id", merchant.id).eq("product_id", productId)
+        .select("product_id,active").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "商品不存在或不属于当前商家。" }, 404);
+      return json({ success: true, product: data, storefront_synced: true });
+    }
+
+    if (action === "set_custom_product_active") {
+      const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
+      if (me) throw me;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const productId = String(body.product_id || "");
+      if (!/^m_[a-f0-9]{32}$/.test(productId) || typeof body.active !== "boolean") return json({ error: "商品编号或上下架状态无效。" }, 400);
+      const { data, error } = await supabase.from("store_merchant_custom_products")
+        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .eq("merchant_id", merchant.id).eq("product_id", productId)
+        .select("product_id,active").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "商品不存在或不属于当前商家。" }, 404);
+      return json({ success: true, product: data, storefront_synced: true });
     }
 
     if (action === "remove_custom_product") {
