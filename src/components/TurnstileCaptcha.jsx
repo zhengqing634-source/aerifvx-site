@@ -35,8 +35,7 @@ export default function TurnstileCaptcha({onToken}){
    if(!response.ok||!data.proof)throw new Error(data.error||'原有人机验证暂不可用。')
    notify(data.proof);setMessage('原有人机验证已通过')
   }catch(error){
-   setMessage(error.name==='AbortError'?'原有人机验证响应超时，正在切换备用验证。':(error.message||'原有人机验证失败，正在切换备用验证。'))
-   setMode('fallback')
+   setMessage(error.name==='AbortError'?'原有人机验证响应超时，请手动切换到备用验证。':(error.message||'原有人机验证失败，请手动切换到备用验证。'))
   }finally{setVerifying(false)}
  },[notify])
 
@@ -44,14 +43,14 @@ export default function TurnstileCaptcha({onToken}){
   if(mode!=='turnstile')return
   let cancelled=false
   let timeoutId=null
+  let pollId=null
+  let script=null
   const fallback=reason=>{
    if(cancelled)return
-   setMessage(reason||'原有人机验证暂不可用，已自动切换备用验证。')
-   setMode('fallback')
+   setMessage((reason||'原有人机验证暂不可用。')+' 请点击上方按钮手动切换备用验证。')
   }
   const mount=()=>{
-   if(cancelled)return
-   if(!window.turnstile||!mountRef.current){fallback('原有人机验证初始化失败，已自动切换备用验证。');return}
+   if(cancelled||!window.turnstile||!mountRef.current)return false
    try{
     if(widgetRef.current!==null){window.turnstile.remove(widgetRef.current);widgetRef.current=null}
     widgetRef.current=window.turnstile.render(mountRef.current,{
@@ -59,23 +58,39 @@ export default function TurnstileCaptcha({onToken}){
      theme:'auto',
      callback:token=>exchangeTurnstile(token),
      'expired-callback':()=>{notify('');setMessage('验证已过期，请重新完成验证。')},
-     'error-callback':()=>{notify('');fallback('原有人机验证加载失败，已自动切换备用验证。');return true}
+     'error-callback':()=>{notify('');fallback('原有人机验证加载失败。');return true}
     })
     setTurnstileReady(true)
-   }catch{fallback('原有人机验证初始化失败，已自动切换备用验证。')}
+    return true
+   }catch{fallback('原有人机验证初始化失败。');return false}
+  }
+  const tryMount=()=>{
+   if(cancelled)return
+   if(window.turnstile){if(pollId!==null){clearInterval(pollId);pollId=null}mount()}
   }
   setTurnstileReady(false)
   if(window.turnstile){mount()}
   else{
-   let script=document.querySelector('script[data-aerifvx-turnstile]')
-   if(!script){script=document.createElement('script');script.src=SCRIPT;script.async=true;script.defer=true;script.dataset.aerifvxTurnstile='true';document.head.appendChild(script)}
-   script.addEventListener('load',mount)
-   script.addEventListener('error',()=>fallback('原有人机验证脚本加载失败，已自动切换备用验证。'),{once:true})
-   timeoutId=setTimeout(()=>fallback('原有人机验证加载超时，已自动切换备用验证。'),TURNSTILE_TIMEOUT_MS)
+   script=document.querySelector('script[data-aerifvx-turnstile]')
+   if(!script){
+    script=document.createElement('script')
+    script.src=SCRIPT;script.async=true;script.defer=true
+    script.dataset.aerifvxTurnstile='true'
+    document.head.appendChild(script)
+   }
+   // The script may already have fired its load event before this component mounted.
+   // Poll for the API as well as listening for future load/error events.
+   script.addEventListener('load',tryMount)
+   script.addEventListener('error',()=>fallback('原有人机验证脚本加载失败。'),{once:true})
+   pollId=setInterval(tryMount,100)
+   timeoutId=setTimeout(()=>fallback('原有人机验证加载超时。'),TURNSTILE_TIMEOUT_MS)
+   tryMount()
   }
   return()=>{
    cancelled=true
    if(timeoutId!==null)clearTimeout(timeoutId)
+   if(pollId!==null)clearInterval(pollId)
+   if(script)script.removeEventListener('load',tryMount)
    if(widgetRef.current!==null){window.turnstile?.remove(widgetRef.current);widgetRef.current=null}
   }
  },[mode,attempt,exchangeTurnstile,notify])
@@ -123,6 +138,6 @@ export default function TurnstileCaptcha({onToken}){
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
   {message&&<p className={'merchant-turnstile-status '+(message.includes('通过')?'is-verified':'')}>{message}</p>}
-  {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…若10秒内未显示，将自动切换备用验证。</p>}
+  {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…若无法加载，请点击上方按钮手动切换备用验证。</p>}
  </div>
 }
