@@ -2774,3 +2774,70 @@ body.light .merchant-turnstile-wrap input::placeholder{color:#637b90}
  .merchant-product-detail-heading>strong{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){.merchant-product-detail-choose{transition:none}}
+
+
+/* Quark / constrained mobile browser compatibility: retain the visual hierarchy
+   while avoiding repeated backdrop rasterization and high-count particle layers. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .store-v2-modal-backdrop,.merchant-link-overlay,.buyer-account-card,
+  .store-v2-actionbar,.store-v2-actionbar a,.arx-quick-payment-card {
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .store-v2-modal-backdrop{background:rgba(2,5,9,.94)}
+  .merchant-link-overlay{background:rgba(3,8,16,.92)}
+  .buyer-account-card{background:linear-gradient(145deg,#17283a,#1b263a)!important}
+}
+html.arx-browser-lite .store-v2-modal-backdrop,
+html.arx-browser-lite .merchant-link-overlay,
+html.arx-browser-lite .buyer-account-card,
+html.arx-browser-lite .store-v2-actionbar,
+html.arx-browser-lite .arx-quick-payment-card,
+html.arx-browser-lite .store-download-order {
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html.arx-browser-lite .store-v2-modal-backdrop{background:rgba(2,5,9,.94)!important}
+html.arx-browser-lite .merchant-link-overlay{background:rgba(3,8,16,.92)!important}
+html.arx-browser-lite .buyer-account-card{background:linear-gradient(145deg,rgba(18,34,51,.98),rgba(25,34,53,.98))!important}
+html.arx-browser-lite .store-v2-ribbon-canvas{opacity:.3}
+html.arx-browser-lite .store-v2-card-effects i,
+html.arx-browser-lite .store-v2-idle-leaves i,
+html.arx-browser-lite .store-v2-money-field i,
+html.arx-browser-lite .merchant-public-leaf-field i,
+html.arx-browser-lite .merchant-public-money-field i,
+html.arx-browser-lite .store-v2-star,
+html.arx-browser-lite .store-v2-orbit,
+html.arx-browser-lite .merchant-public-art-orbit,
+html.arx-browser-lite .merchant-public-art-glow {
+  animation:none!important;
+  will-change:auto!important;
+}
+html.arx-browser-lite .store-v2-card-effects,
+html.arx-browser-lite .store-v2-idle-leaves,
+html.arx-browser-lite .store-v2-money-field,
+html.arx-browser-lite .merchant-public-leaf-field,
+html.arx-browser-lite .merchant-public-money-field{opacity:.16!important}
+html.arx-browser-lite .store-v2-card,
+html.arx-browser-lite .store-v2-checkout,
+html.arx-browser-lite .store-v2-order-card,
+html.arx-browser-lite .merchant-public-product,
+html.arx-browser-lite .merchant-public-checkout {
+  transform-style:flat!important;
+  will-change:auto!important;
+}
+html.arx-browser-lite .store-v2-card:hover,
+html.arx-browser-lite .store-v2-checkout:hover,
+html.arx-browser-lite .merchant-public-product:hover {
+  transform:none!important;
+}
+html.arx-browser-lite .store-v2-card,
+html.arx-browser-lite .store-v2-checkout,
+html.arx-browser-lite .store-v2-order-card,
+html.arx-browser-lite .merchant-public-product,
+html.arx-browser-lite .merchant-public-checkout {
+  box-shadow:0 8px 24px rgba(0,0,0,.16)!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .store-v2-ribbon-canvas animateTransform{display:none}
+}
