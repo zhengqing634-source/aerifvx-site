@@ -276,15 +276,21 @@ Deno.serve(async (req: Request) => {
     const selectedGame = String(body.selected_game || "");
     const paymentMethod = String(body.payment_method || "wechat");
     if (!["wechat", "alipay"].includes(paymentMethod)) return json({ error: "无效支付方式" }, 400);
-    let product: { amount: number; game: string } | null = PRODUCTS[productId] || null;
+    let product: { amount: number; game: string } | null = null;
     if (productId.startsWith("d_")) {
       const { data: developerProduct, error: developerProductError } = await supabase.from("store_developer_custom_products")
         .select("product_id,game,price_cents,active").eq("product_id", productId).eq("active", true).maybeSingle();
       if (developerProductError) throw developerProductError;
       if (!developerProduct) return json({ error: "该开发商商品已下架或不存在。" }, 404);
       product = { amount: developerProduct.price_cents, game: developerProduct.game };
+    } else {
+      const { data: catalogProduct, error: catalogProductError } = await supabase.from("store_product_catalog")
+        .select("product_id,game,developer_price_cents,active").eq("product_id", productId).eq("active", true).maybeSingle();
+      if (catalogProductError) throw catalogProductError;
+      if (catalogProduct) product = { amount: catalogProduct.developer_price_cents, game: catalogProduct.game };
+      else if (["day", "week", "month"].includes(productId)) product = PRODUCTS[productId] || null;
     }
-    if (!product) return json({ error: "无效套餐或商品已下架。" }, 400);
+    if (!product) return json({ error: "商品不存在或已下架，请刷新商城后重试。" }, 404);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return json({ error: "请填写有效邮箱" }, 400);
     }
