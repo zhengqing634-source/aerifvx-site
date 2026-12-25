@@ -18,9 +18,9 @@ export default function MerchantStorefront(){
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
- async function api(payload){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
+ async function api(payload){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
  async function load(){setLoading(true);setError('');try{const d=await api({action:'public_storefront',slug});setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);if(!selected&&d.products?.length)setSelected(d.products[0].product_id)}catch(e){setError(e.message)}finally{setLoading(false)}}
- useEffect(()=>{load()},[slug])
+ useEffect(()=>{load();const refresh=()=>{if(document.visibilityState==='visible')load()};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[slug])
  async function createOrder(){
   if(!product)return
   if(!buyerSession?.access_token){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
@@ -69,15 +69,15 @@ export default function MerchantStorefront(){
    <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>免登录浏览 · 安全订单提交 · 审核后交付</span></div>
   </section>
   <section className="store-v2-catalog" id="merchant-products">
-   <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'由商家独立上架与管理 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
+   <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'商家自有商品自动审核上架 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>
    {visibleProducts.length?<div className="store-v2-grid">{visibleProducts.map((p,i)=><button key={p.product_id} type="button" className={'store-v2-card merchant-store-product'+(selected===p.product_id?' is-selected':'')+(p.purchase_enabled===false?' is-unavailable':'')} aria-haspopup="dialog" onClick={()=>{setDetailProduct(p);setMessage('')}}>
     <span className="merchant-public-leaf-field" aria-hidden="true">{Array.from({length:18},(_,j)=><i key={j} style={{left:`${(j*37)%95}%`,animationDelay:`-${(j*7)%13}s`,animationDuration:`${7+(j%7)}s`,'--leaf-hue':`${(j*47)%360}deg`,'--leaf-size':`${6+(j%4)*2}px`}} />)}</span>
-    <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small>{p.purchase_enabled===false?<em>PREPARING</em>:<em>AVAILABLE</em>}</span>
+    <span className="store-v2-card-top"><small>{String(i+1).padStart(2,'0')} / {p.game||'DIGITAL ITEM'}</small><em>LISTED</em></span>
     <span className="store-v2-card-symbol" aria-hidden="true">{p.image_url?<img className="merchant-product-cover" src={p.image_url} alt={p.product_name} loading="lazy"/>:(p.game||'A').slice(0,1)}</span>
     <strong className="store-v2-card-title">{p.product_name}<small>{p.game} · {p.duration}</small></strong>
     <span className="store-v2-price"><b>¥{(p.price_cents/100).toFixed(2)}</b><small>/{p.duration}</small></span>
-    <span className="store-v2-card-note">{p.description|| (p.purchase_enabled===false?(p.purchase_note||'授权准备中，暂不可购买'):'商家独立商品 · 在线订单服务')}</span>
+    <span className="store-v2-card-note">{p.purchase_enabled===false?(p.description||'商品已自动上架')+' · '+(p.purchase_note||'授权配置中，暂不可购买'):(p.description||'商家独立商品 · 在线订单服务')}</span>
     <span className="store-v2-card-action">{selected===p.product_id?'当前已选中 ✓':p.purchase_enabled===false?'查看商品信息 →':'选择此商品 →'}</span>
    </button>)}</div>:<div className="store-v2-empty"><span>CATALOG / EMPTY</span><h3>该分类暂时没有商品</h3><p>请选择其他分类，或稍后再来查看。</p></div>}
   </section>
