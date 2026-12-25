@@ -117,13 +117,12 @@ function AppChrome() {
     return () => window.removeEventListener('aerifvx-merchant-session', sync)
   }, [])
   useEffect(() => {
-    let active = true
     const restore = () => { if (document.visibilityState === 'hidden') return; getBuyerSession().catch(() => { /* 保留本地会话，网络恢复后继续续期 */ }) }
     restore()
     const timer = window.setInterval(restore, 60000)
     window.addEventListener('focus', restore)
     document.addEventListener('visibilitychange', restore)
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', restore); document.removeEventListener('visibilitychange', restore) }
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', restore); document.removeEventListener('visibilitychange', restore) }
   }, [])
   useEffect(() => {
     const ua = navigator.userAgent || ''
