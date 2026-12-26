@@ -829,12 +829,12 @@ export default function GameStoreAdmin() {
 <h3 style={{marginTop:'2rem'}}>本店卡密管理</h3>
           <p className="store-note">仅显示本店订单签发的 AeRifvX 中央授权卡密。封禁后，中央授权验证会立即拒绝该卡密。</p>
           {merchantLicenses.length ? merchantLicenses.map(license => <article className="admin-order-accordion" key={license.id}>
-            <div className="admin-order-row-heading"><strong>{license.game} · {license.status==='active'?'正常使用':license.status==='revoked'?'已封禁':'已过期'}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
+            <div className="admin-order-row-heading"><strong>{license.game} · {license.status==='revoked'?'已封禁':new Date(license.expires_at).getTime()<=Date.now()?'已过期':license.status==='active'?'正常使用':license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
             <div className="admin-order-expanded">
               <small>客户：{license.customer_email}</small><code style={{overflowWrap:'anywhere'}}>{license.license_key || '密钥暂不可读取'}</code>
               <small>有效期至：{new Date(license.expires_at).toLocaleString()}</small>
               {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
-              {license.status==='active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}
+              {license.status==='active' && new Date(license.expires_at).getTime()>Date.now() && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={()=>merchantRevokeLicense(license)}>封禁此卡密</button>}
               {license.status==='revoked' && <button className="btn btn--primary" disabled={busy} onClick={()=>restoreMerchantLicense(license)}>解除封禁</button>}
             </div>
           </article>) : <p className="muted">暂无本店中央授权卡密。</p>}
@@ -1204,7 +1204,7 @@ export default function GameStoreAdmin() {
 <h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
             {licenses.length ? licenses.map(license => (
               <article className="admin-order-accordion" key={license.id}>
-            <div className="admin-order-row-heading"><strong>{license.game} · {license.status === 'active' ? '正常使用' : license.status === 'revoked' ? '已封禁' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
+            <div className="admin-order-row-heading"><strong>{license.game} · {license.status === 'revoked' ? '已封禁' : new Date(license.expires_at).getTime() <= Date.now() ? '已过期' : license.status === 'active' ? '正常使用' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
                 <div className="admin-order-expanded">
                   <small>客户：{license.customer_email}</small>
                   {revealedLicenseKeys[license.id]
@@ -1212,7 +1212,7 @@ export default function GameStoreAdmin() {
                     : <button className="btn btn--ghost" disabled={busy} onClick={() => revealDeveloperLicenseKey(license)}>按需显示授权密钥</button>}
                   <small>到期：{new Date(license.expires_at).toLocaleString()}</small>
                   {license.revocation_reason && <small>封禁原因：{license.revocation_reason}</small>}
-                  {license.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
+                  {license.status === 'active' && new Date(license.expires_at).getTime() > Date.now() && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => revokeLicense(license)}>封禁卡密</button>}
                   {license.status === 'revoked' && <button className="btn btn--primary" disabled={busy} onClick={() => restoreDeveloperLicense(license)}>解除封禁</button>}
                 </div>
               </article>
