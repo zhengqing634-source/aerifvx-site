@@ -148,7 +148,7 @@ export default function StoreDownloads() {
       </div>
       {orders.length > 1 && <div className="store-download-history">
         <label htmlFor="store-download-order-select">订单记录（共 {orders.length} 笔）</label>
-        <select id="store-download-order-select" value={order?.id || selectedOrderId} onChange={event => setSelectedOrderId(event.target.value)}>
+        <select id="store-download-order-select" value={selectedOrderId || order?.id || ''} onChange={event => setSelectedOrderId(event.target.value)}>
           {orders.map(item => <option key={item.id} value={item.id}>{item.selected_game || 'AeRifvX 项目'} · ¥{((item.amount_cents || 0) / 100).toFixed(2)} · {item.payment_status === 'cancelled' ? '已取消' : item.payment_review_status === 'pending' ? '审核中' : item.payment_review_status === 'rejected' ? '审核未通过' : item.payment_status === 'paid' ? '已付款' : '待付款'} · {String(item.id).slice(0, 8)}</option>)}
         </select>
       </div>}
