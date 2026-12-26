@@ -171,8 +171,8 @@ Deno.serve(async(req:Request)=>{
    const licenseStartsAt=license?.starts_at?new Date(license.starts_at).getTime():Number.NaN;
    const licenseExpiry=license?.expires_at?new Date(license.expires_at).getTime():Number.NaN;
    const licenseStarted=Number.isFinite(licenseStartsAt)&&licenseStartsAt<=Date.now();
-   if(license?.status==="active"&&Number.isFinite(licenseStartsAt)&&licenseStartsAt>Date.now())license={...license,status:"not_started"};
-   else if(license?.status==="active"&&Number.isFinite(licenseExpiry)&&licenseExpiry<=Date.now())license={...license,status:"expired"};
+   if(license?.status==="active"&&Number.isFinite(licenseExpiry)&&licenseExpiry<=Date.now())license={...license,status:"expired"};
+   else if(license?.status==="active"&&Number.isFinite(licenseStartsAt)&&licenseStartsAt>Date.now())license={...license,status:"not_started"};
    if(license?.id&&license.status==="active"&&licenseStarted&&licenseExpiry>Date.now()&&o.payment_status==="paid"&&o.payment_review_status==="approved"&&o.delivery_status==="delivered"){
     const {data:keyRows,error:keyError}=await db.rpc("get_store_license_keys",{p_license_ids:[license.id]});
     if(keyError)throw keyError;
