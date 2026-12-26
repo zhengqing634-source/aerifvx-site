@@ -4,6 +4,7 @@ import '../styles/developer-admin-legacy.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
+import {getAccountDeviceInfo} from '../services/accountDevice'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -429,7 +430,7 @@ export default function GameStoreAdmin() {
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken }) })
+        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken, ...getAccountDeviceInfo() }) })
         const merchantData = await merchantResponse.json()
         if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确。请使用商家平台已注册的账号密码。')
         localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData.session))
@@ -461,7 +462,7 @@ export default function GameStoreAdmin() {
       if (username.trim() !== ADMIN_USERNAME) {
         const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken })
+          body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken, ...getAccountDeviceInfo() })
         })
         const merchantData = await merchantResponse.json()
         if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确，请使用已注册的商家账号密码。')
