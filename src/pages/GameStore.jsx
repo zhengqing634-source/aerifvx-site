@@ -69,7 +69,9 @@ export default function GameStore() {
       duration: row.duration, expiryType: 'fixed', category: '开发商自有商品', accent: 'mint',
       description: row.description || ''
     }));
-    return [...legacy, ...custom];
+    const serverProducts = [...legacy, ...custom];
+    // 服务端暂时不可达或返回空目录时，不要把原有商品全部隐藏。
+    return serverProducts.length ? serverProducts : PRODUCTS;
   }, [catalogRows, developerRows]);
   const product = useMemo(() => allProducts.find(p => p.id === productId) || allProducts[0] || PRODUCTS[0], [allProducts, productId]);
   const visibleProducts = useMemo(() => allProducts.filter(item => activeCategory === '全部' || item.category === activeCategory), [allProducts, activeCategory]);
@@ -95,9 +97,8 @@ export default function GameStore() {
         setProductId(current => availableIds.has(current) ? current : (rows[0]?.product_id || data.developer_products?.[0]?.product_id || ''));
       } catch (error) {
         if (!alive) return;
-        setCatalogRows([]);
-        setDeveloperRows([]);
-        setMessage(error.message || '商品目录暂时无法读取，请刷新页面重试。');
+        // 保留本地内置商品目录作为离线兜底；网络错误不能让整个商城变成空目录。
+        setMessage('商品目录暂时无法连接，已保留可用商品列表。' + (error.message ? '（' + error.message + '）' : ''));
       }
     };
     loadStoreCatalog();
