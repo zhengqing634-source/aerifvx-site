@@ -6,17 +6,7 @@ import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import '../styles/store.css'
-const DEVICE_KEY='aerifvx_account_device_v1'
-function getAccountDeviceInfo(){
- let deviceId=localStorage.getItem(DEVICE_KEY)
- if(!deviceId){
-  deviceId=globalThis.crypto?.randomUUID?.()||([1,2,3,4].map(()=>Math.random().toString(16).slice(2)).join('-'))
-  localStorage.setItem(DEVICE_KEY,deviceId)
- }
- const nav=globalThis.navigator
- const model=String(nav?.userAgentData?.platform||nav?.platform||'Browser device').slice(0,120)
- return {device_id:deviceId,device_model:model}
-}
+import {getAccountDeviceInfo} from '../services/accountDevice'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG',SK='aerifvx_merchant_session',DOMAIN='merchant.aerifvx.com'
 const PUBLIC_STORE_ORIGIN='https://aerifvx-site.pages.dev'
 const merchantStoreUrl=slug=>PUBLIC_STORE_ORIGIN+'/#/merchant/'+encodeURIComponent(slug)
@@ -29,8 +19,8 @@ export default function MerchantPortal(){
  useEffect(()=>{if(!customPublishPopup)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const closeOnEscape=e=>{if(e.key==='Escape')setCustomPublishPopup(null)};window.addEventListener('keydown',closeOnEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',closeOnEscape)}},[customPublishPopup])
  async function auth(path,payload){const body={...payload};if(path==='otp'||path==='recover'){const r=await fetch(URL+'/functions/v1/merchant-auth',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:path,email:body.email,create_user:body.create_user,captcha_proof:body.captcha_proof})}),d=await r.json();if(!r.ok)throw Error(d.error||'身份验证失败');return d}const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
  async function portal(payload,s=session){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(s?.access_token?{Authorization:'Bearer '+s.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'商家服务暂时不可用');return d}
- async function profile(s){
-  const d=await portal({action:'profile'},s)
+ async function profile(s,bindDevice=false){
+  const d=await portal({action:'profile',...(bindDevice?getAccountDeviceInfo():{})},s)
   const merchantData=d.merchant
   if(!merchantData?.id)throw Error('商家资料不存在，请重新登录或重新提交入驻申请。')
   setMerchant(merchantData)
@@ -88,7 +78,7 @@ export default function MerchantPortal(){
   finally{setBusy(false)}
  }
  async function sendOtp(){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setNotice('请填写有效邮箱地址');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await auth('otp',{email:email.trim().toLowerCase(),create_user:mode==='register',captcha_proof:captchaToken});setOtpSent(true);setNotice('验证码已发送，请检查邮箱（包括垃圾邮件）')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
- async function verifyOtp(){if(!/^\d{6}$/.test(otp.trim()))return setNotice('请输入6位验证码');setBusy(true);setNotice('');try{const s=await auth('verify',{email:email.trim().toLowerCase(),token:otp.trim(),type:'email'});if(!s.access_token)throw Error('验证未返回登录凭证');localStorage.setItem(SK,JSON.stringify(s));setSession(s);if(mode==='register'){await portal({action:'complete_email_registration',store_name:storeName,contact,description,...getAccountDeviceInfo()},s);const createdMerchant=await profile(s);setRegistrationPopup({slug:createdMerchant.slug,url:merchantStoreUrl(createdMerchant.slug),status:createdMerchant.status});setPopupCountdown(10);setNotice('邮箱验证成功，入驻申请已提交，等待管理员审核')}else{await profile(s);setNotice('登录成功')}}catch(e){setNotice(e.message)}finally{setBusy(false)}}
+ async function verifyOtp(){if(!/^\d{6}$/.test(otp.trim()))return setNotice('请输入6位验证码');setBusy(true);setNotice('');try{const s=await auth('verify',{email:email.trim().toLowerCase(),token:otp.trim(),type:'email'});if(!s.access_token)throw Error('验证未返回登录凭证');if(mode==='register'){await portal({action:'complete_email_registration',store_name:storeName,contact,description,...getAccountDeviceInfo()},s);const createdMerchant=await profile(s);setRegistrationPopup({slug:createdMerchant.slug,url:merchantStoreUrl(createdMerchant.slug),status:createdMerchant.status});setPopupCountdown(10);setNotice('邮箱验证成功，入驻申请已提交，等待管理员审核')}else{await profile(s,true);setNotice('登录成功')}}catch(e){setNotice(e.message)}finally{setBusy(false)}}
  async function usernameRegister(){if(!/^[a-z0-9_]{4,24}$/.test(username.trim().toLowerCase()))return setNotice('账号需为4–24位英文字母、数字或下划线');if(password.length<10)return setNotice('密码至少10位');if(!captchaToken)return setNotice('请先完成下方人机验证');setBusy(true);setNotice('');try{await portal({action:'register_username',username:username.trim().toLowerCase(),password,store_name:storeName,contact,description,captcha_proof:captchaToken,...getAccountDeviceInfo()},null);setCaptchaToken('');setPassword('');setMode('login');setMethod('username');setNotice('账号注册及申请已提交。请重新完成人机验证后登录，查看商家审核状态。')}catch(e){setNotice(e.message)}finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setBusy(false)}}
 
  async function sendEmailRecovery(){
@@ -142,7 +132,7 @@ export default function MerchantPortal(){
   if(!captchaToken)return setNotice('请先完成下方人机验证')
   setBusy(true);setNotice('')
   try{
-   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_proof:captchaToken})})
+   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
    const result=await response.json()
    setCaptchaToken('');setCaptchaAttempt(v=>v+1)
    if(!response.ok||!result.session?.access_token){
