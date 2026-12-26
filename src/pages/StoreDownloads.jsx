@@ -121,13 +121,16 @@ export default function StoreDownloads() {
   const merchantDeliveryReady = order?.merchant_store_slug
     ? ['delivered', 'merchant_managed'].includes(order?.delivery_status)
     : order?.delivery_status === 'delivered'
+  const licenseStartsAt = order?.license?.starts_at ? Date.parse(order.license.starts_at) : Number.NaN
+  const licenseStarted = Number.isFinite(licenseStartsAt) && licenseStartsAt <= Date.now()
+  const licenseNotStarted = approved && merchantDeliveryReady && (order?.license?.status === 'not_started' || (Number.isFinite(licenseStartsAt) && licenseStartsAt > Date.now()))
   const licenseRevoked = approved && merchantDeliveryReady && order?.license?.status === 'revoked'
   const licenseExpired = approved && merchantDeliveryReady && (order?.license?.status === 'expired' || (order?.license?.status === 'active' && Number.isFinite(Date.parse(order?.license?.expires_at)) && Date.parse(order.license.expires_at) <= Date.now()))
-  const licenseAccessAllowed = !order?.license || (order.license.status === 'active' && Number.isFinite(Date.parse(order.license.expires_at)) && Date.parse(order.license.expires_at) > Date.now())
+  const licenseAccessAllowed = !order?.license || (order.license.status === 'active' && licenseStarted && Number.isFinite(Date.parse(order.license.expires_at)) && Date.parse(order.license.expires_at) > Date.now())
   const canDownload = approved && merchantDeliveryReady && licenseAccessAllowed
-  const licenseActive = canDownload && order?.license?.status === 'active' && typeof order?.license?.license_key === 'string' && order.license.license_key.length > 0
-  const licenseUnavailable = approved && merchantDeliveryReady && !!order?.license && !licenseAccessAllowed && !licenseRevoked && !licenseExpired
-  const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : licenseRevoked ? '授权已撤销' : licenseExpired ? '授权已过期' : licenseUnavailable ? '授权暂不可用' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
+  const licenseActive = canDownload && order?.license?.status === 'active' && licenseStarted && typeof order?.license?.license_key === 'string' && order.license.license_key.length > 0
+  const licenseUnavailable = approved && merchantDeliveryReady && !!order?.license && !licenseAccessAllowed && !licenseRevoked && !licenseExpired && !licenseNotStarted
+  const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : licenseRevoked ? '授权已撤销' : licenseExpired ? '授权已过期' : licenseNotStarted ? '授权尚未生效' : licenseUnavailable ? '授权暂不可用' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
 
   async function copyLicenseKey() {
     if (!licenseActive) return
@@ -157,7 +160,7 @@ export default function StoreDownloads() {
         <article className="store-download-order">
           <div className="store-download-order-top"><div><span className="index-no">ORDER / {String(order.id).slice(0, 8).toUpperCase()}</span><h3>{order.selected_game || 'AeRifvX 项目'} · 文件权限</h3></div><span className={canDownload ? 'store-download-status is-approved' : 'store-download-status'}>{status}</span></div>
           <div className="store-download-meta"><div><small>订单编号</small><code>{order.id}</code></div><div><small>商品金额</small><strong>¥{((order.amount_cents || 0) / 100).toFixed(2)}</strong></div><div><small>联系邮箱</small><strong>{order.customer_email || order.email || '—'}</strong></div><div><small>付款审核</small><strong>{order.payment_review_status === 'approved' ? '已通过' : order.payment_review_status === 'pending' ? '审核中' : order.payment_review_status === 'rejected' ? '已拒绝' : '待提交'}</strong></div></div>
-          {!canDownload && <p className="store-download-lock">{licenseRevoked ? '授权已撤销，文件下载权限已关闭。' : licenseExpired ? '授权已过期，文件下载权限已关闭。' : licenseUnavailable ? '授权状态暂不可用，系统已暂停新下载链接的签发。请联系平台支持。' : order.payment_status === 'cancelled' ? '该订单已取消，不能下载文件。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过且交付完成后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回店铺查看订单处理结果。' : approved && !merchantDeliveryReady ? (order.delivery_status === 'awaiting_integration' ? '付款已核实，中央授权适配仍在处理中，暂不开放下载。' : '付款已核实，商品授权模式仍待确认，暂不开放下载。') : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
+          {!canDownload && <p className="store-download-lock">{licenseRevoked ? '授权已撤销，文件下载权限已关闭。' : licenseExpired ? '授权已过期，文件下载权限已关闭。' : licenseNotStarted ? '授权尚未生效，生效前不会展示密钥或开放文件下载。' : licenseUnavailable ? '授权状态暂不可用，系统已暂停新下载链接的签发。请联系平台支持。' : order.payment_status === 'cancelled' ? '该订单已取消，不能下载文件。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过且交付完成后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回店铺查看订单处理结果。' : approved && !merchantDeliveryReady ? (order.delivery_status === 'awaiting_integration' ? '付款已核实，中央授权适配仍在处理中，暂不开放下载。' : '付款已核实，商品授权模式仍待确认，暂不开放下载。') : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
         </article>
 
         {licenseActive && <article className="store-download-license">
@@ -167,6 +170,7 @@ export default function StoreDownloads() {
         </article>}
         {licenseRevoked && <article className="store-download-license is-revoked"><span className="index-no">AERIFVX / LICENSE STATUS</span><h3>授权已撤销</h3><p>该订单对应的授权已被管理员撤销，密钥不再展示，也不能继续使用。</p></article>}
         {licenseExpired && <article className="store-download-license is-revoked"><span className="index-no">AERIFVX / LICENSE STATUS</span><h3>授权已过期</h3><p>该授权已超过有效期，密钥不再展示。</p></article>}
+        {licenseNotStarted && <article className="store-download-license"><span className="index-no">AERIFVX / LICENSE STATUS</span><h3>授权尚未生效</h3><p>该授权将于 {order.license?.starts_at ? new Date(order.license.starts_at).toLocaleString() : '开始时间确认后'} 生效；生效前不会展示密钥或开放文件下载。</p></article>}
         {canDownload && order?.license?.status === 'active' && !licenseActive && <p className="store-download-lock">授权状态已确认，但密钥暂时无法读取。请刷新页面；若仍无法显示，请联系平台支持。</p>}
 
         <div className="store-download-list-head"><div><span className="index-no">AVAILABLE ASSETS</span><h3>可下载文件 <small>({canDownload ? files.length : 0})</small></h3></div>{updatedAt && <small>最近同步：{updatedAt}</small>}</div>
