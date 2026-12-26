@@ -3303,3 +3303,13 @@ body.light .store-download-notice{color:#276b54;background:rgba(77,169,130,.10)}
   .store-download-license-head,.store-download-license-actions{align-items:flex-start;flex-direction:column}
   .store-download-license-actions .btn{width:100%}
 }
+
+
+.store-download-history{display:grid;grid-template-columns:minmax(120px,auto) minmax(0,1fr);align-items:center;gap:12px;margin:16px 0;padding:13px 16px;border:1px solid rgba(153,195,226,.20);border-radius:14px;background:rgba(255,255,255,.035)}
+.store-download-history label{color:#a9bfd2;font-size:11px;font-weight:700}
+.store-download-history select{width:100%;min-width:0;min-height:42px;padding:8px 12px;border:1px solid rgba(153,195,226,.24);border-radius:10px;background:rgba(6,14,24,.72);color:#e5f2fd;font:inherit;font-size:11px;outline:none}
+.store-download-history select:focus{border-color:rgba(139,200,255,.68);box-shadow:0 0 0 3px rgba(139,200,255,.10)}
+body.light .store-download-history{border-color:rgba(69,120,159,.20);background:rgba(255,255,255,.64)}
+body.light .store-download-history label{color:#426783}
+body.light .store-download-history select{border-color:rgba(69,120,159,.24);background:rgba(255,255,255,.9);color:#234b68}
+@media(max-width:640px){.store-download-history{grid-template-columns:1fr;gap:8px}}
