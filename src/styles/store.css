@@ -3184,3 +3184,5 @@ body.light .merchant-publish-success-card>p,body.light .merchant-publish-success
 @media(prefers-reduced-motion:reduce){.arx-consent-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
 
 .arx-consent-status{display:inline-flex;align-self:flex-start;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(255,190,120,.32);border-radius:999px;background:rgba(255,171,91,.10);color:#ffd3a8;font-size:11px;font-weight:800;letter-spacing:.04em}
+
+.arx-consent-exit{display:inline-flex;align-items:center;justify-content:center;margin-top:18px;min-height:44px;padding:0 16px;border-radius:999px;text-decoration:none}
