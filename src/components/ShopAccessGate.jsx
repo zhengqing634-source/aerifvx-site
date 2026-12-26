@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
+import {createPortal} from 'react-dom'
 import {announcements} from '../data/siteData'
 import {readBuyerSession,BUYER_SESSION_EVENT} from '../services/buyerSession'
 
@@ -43,6 +44,14 @@ export default function ShopAccessGate({buyerSession}){
  const currentBuyer=buyerSession!==undefined?buyerSession:buyer
  const accountId=currentBuyer?.account?.id||currentBuyer?.account?.user_id||currentBuyer?.user?.id||''
  const accepted=readAccepted(accountId)
+ const gateVisible=adminStatus!=='verified'&&!accepted
+
+ useEffect(()=>{
+  if(!gateVisible)return
+  const previousOverflow=document.body.style.overflow
+  document.body.style.overflow='hidden'
+  return()=>{document.body.style.overflow=previousOverflow}
+ },[gateVisible])
 
  useEffect(()=>{
   if(buyerSession!==undefined)setBuyer(buyerSession||null)
@@ -76,7 +85,7 @@ export default function ShopAccessGate({buyerSession}){
   setDeclined(false)
   setRevision(value=>value+1)
  }
- return <div className="arx-consent-backdrop" role="presentation">
+ return createPortal(<div className="arx-consent-backdrop" role="presentation">
   <section className="arx-consent-panel" role="dialog" aria-modal="true" aria-labelledby="arx-consent-title">
    {adminStatus==='checking'?<>
     <span className="arx-consent-kicker">AERIFVX / SECURE ACCESS CHECK</span>
@@ -112,5 +121,5 @@ export default function ShopAccessGate({buyerSession}){
     <p className="arx-consent-foot">同一账号同意一次即可；退出该账号后，下次登录需重新确认。仅经服务器核验的开发商管理员账号不受此提示限制。</p>
    </>}
   </section>
- </div>
+ </div>,document.body)
 }
