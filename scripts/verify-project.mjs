@@ -48,6 +48,24 @@ assert.ok(appRouter.includes('routePreloaders') && appRouter.includes("addEventL
 
 const captchaFunction = read('../supabase/functions/aerifvx-captcha/index.ts')
 
+const corsFunctionPaths = [
+  '../supabase/functions/buyer-auth/index.ts',
+  '../supabase/functions/developer-auth/index.ts',
+  '../supabase/functions/merchant-auth/index.ts',
+  '../supabase/functions/merchant-login/index.ts',
+  '../supabase/functions/merchant-portal/index.ts',
+  '../supabase/functions/merchant-storefront/index.ts',
+  '../supabase/functions/store-admin/index.ts',
+  '../supabase/functions/aerifvx-captcha/index.ts',
+  '../supabase/functions/create-store-order/index.ts',
+]
+for (const path of corsFunctionPaths) {
+  const source = read(path)
+  assert.ok(source.includes('https://zhengqing634-source.github.io') && source.includes('https://aerifvx-site.pages.dev'), 'CORS allowlist must preserve GitHub Pages and Cloudflare Pages: ' + path)
+  assert.ok(source.includes('responseHeaders.delete("Access-Control-Allow-Origin")') && source.includes('responseHeaders.set("Access-Control-Allow-Origin", origin)'), 'CORS response must echo only an explicitly allowlisted request origin: ' + path)
+  assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'), 'wildcard CORS must not be used: ' + path)
+}
+
 assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS'), 'Turnstile network failures must automatically switch to the first-party CAPTCHA')
 assert.ok(captchaComponent.includes("script.dataset.aerifvxLoadState='error'") && captchaComponent.includes("script?.dataset.aerifvxLoadState==='error'"), 'failed Turnstile scripts must be reset before retry')
 assert.ok(captchaComponent.includes('clearTimeout(timeoutId);timeoutId=null'), 'Turnstile load timeout must stop once its API is ready')
