@@ -118,6 +118,8 @@ async function enforceStoreRateLimit(supabase: any, req: Request, serviceKey: st
 }
 
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
   if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "仅支持 POST 请求" }, 405);
@@ -327,4 +329,10 @@ Deno.serve(async (req: Request) => {
     console.error("create-store-order error", error);
     return json({ error: "订单服务暂时不可用，请稍后重试" }, 500);
   }
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });
