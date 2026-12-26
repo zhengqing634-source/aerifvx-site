@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "AeRifvX 加密生态技术有限公司",
+  "short_name": "AeRifvX",
+  "description": "AeRifvX 官方网站与数字生态服务平台",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07090D",
+  "theme_color": "#07090D",
+  "icons": [
+    {
+      "src": "./aerifvx-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
