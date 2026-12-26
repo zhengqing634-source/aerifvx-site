@@ -25,21 +25,77 @@ function randomHex(length = 32) {
   const bytes = new Uint8Array(length); crypto.getRandomValues(bytes);
   return Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
 }
+const CAPTCHA_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const GLYPH_ROWS: Record<string, string[]> = {
+  "2": ["01110","10001","00001","00010","00100","01000","11111"],
+  "3": ["11110","00001","00001","01110","00001","00001","11110"],
+  "4": ["00010","00110","01010","10010","11111","00010","00010"],
+  "5": ["11111","10000","10000","11110","00001","00001","11110"],
+  "6": ["01110","10000","10000","11110","10001","10001","01110"],
+  "7": ["11111","00001","00010","00100","01000","01000","01000"],
+  "8": ["01110","10001","10001","01110","10001","10001","01110"],
+  "9": ["01110","10001","10001","01111","00001","00001","01110"],
+  "A": ["01110","10001","10001","11111","10001","10001","10001"],
+  "B": ["11110","10001","10001","11110","10001","10001","11110"],
+  "C": ["01111","10000","10000","10000","10000","10000","01111"],
+  "D": ["11110","10001","10001","10001","10001","10001","11110"],
+  "E": ["11111","10000","10000","11110","10000","10000","11111"],
+  "F": ["11111","10000","10000","11110","10000","10000","10000"],
+  "G": ["01111","10000","10000","10111","10001","10001","01111"],
+  "H": ["10001","10001","10001","11111","10001","10001","10001"],
+  "J": ["00111","00010","00010","00010","10010","10010","01100"],
+  "K": ["10001","10010","10100","11000","10100","10010","10001"],
+  "L": ["10000","10000","10000","10000","10000","10000","11111"],
+  "M": ["10001","11011","10101","10101","10001","10001","10001"],
+  "N": ["10001","11001","10101","10011","10001","10001","10001"],
+  "P": ["11110","10001","10001","11110","10000","10000","10000"],
+  "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+  "R": ["11110","10001","10001","11110","10100","10010","10001"],
+  "S": ["01111","10000","10000","01110","00001","00001","11110"],
+  "T": ["11111","00100","00100","00100","00100","00100","00100"],
+  "U": ["10001","10001","10001","10001","10001","10001","01110"],
+  "V": ["10001","10001","10001","10001","10001","01010","00100"],
+  "W": ["10001","10001","10001","10101","10101","10101","01010"],
+  "X": ["10001","10001","01010","00100","01010","10001","10001"],
+  "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+  "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+};
 function randomCode() {
-  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
   const bytes = new Uint8Array(6); crypto.getRandomValues(bytes);
-  return Array.from(bytes, (v) => alphabet[v % alphabet.length]).join("");
+  return Array.from(bytes, (v) => CAPTCHA_ALPHABET[v % CAPTCHA_ALPHABET.length]).join("");
+}
+function randomInt(min: number, max: number) {
+  const bytes = new Uint8Array(1); crypto.getRandomValues(bytes);
+  return min + (bytes[0] % (max - min + 1));
 }
 function svgFor(code: string) {
   const colors = ["#244b70", "#315b7d", "#49627a", "#273e58"];
   const glyphs = [...code].map((char, i) => {
-    const x = 28 + i * 31 + (i % 2 ? 2 : -2), y = 47 + (i % 3 - 1) * 4;
-    const rotate = (i % 2 ? 1 : -1) * (7 + i * 2);
-    return `<text x="${x}" y="${y}" transform="rotate(${rotate} ${x} ${y})" fill="${colors[i % colors.length]}" font-size="31" font-weight="700" font-family="Arial,sans-serif">${char}</text>`;
+    const rows = GLYPH_ROWS[char];
+    if (!rows || rows.length !== 7 || rows.some((row) => row.length !== 5)) {
+      throw new Error("Unsupported CAPTCHA glyph");
+    }
+    const x = 12 + i * 32 + randomInt(-2, 2);
+    const y = 22 + randomInt(-4, 4);
+    const rotate = randomInt(-13, 13);
+    const scale = (0.92 + randomInt(0, 18) / 100).toFixed(2);
+    const cells = rows.map((row, rowIndex) => [...row].map((bit, colIndex) =>
+      bit === "1"
+        ? '<rect x="' + (colIndex * 3.5) + '" y="' + (rowIndex * 3.5) + '" width="3.2" height="3.2" rx=".55"/>'
+        : ""
+    ).join("")).join("");
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rotate + ' 9 12) scale(' + scale + ')" fill="' + colors[i % colors.length] + '">' + cells + '</g>';
   }).join("");
-  const lines = Array.from({ length: 5 }, (_, i) => `<path d="M${i * 37} ${10 + i * 12} Q110 ${60 - i * 7} 220 ${18 + i * 12}" stroke="#7f9bb2" stroke-opacity=".34" stroke-width="1.4" fill="none"/>`).join("");
-  const dots = Array.from({ length: 38 }, (_, i) => `<circle cx="${(i * 47 + 19) % 218}" cy="${(i * 29 + 11) % 68}" r="${i % 4 === 0 ? 1.5 : 0.8}" fill="#607d94" opacity=".38"/>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="72" viewBox="0 0 220 72" role="img" aria-label="AeRifvX 人机验证图形"><rect width="220" height="72" rx="12" fill="#edf3f7"/>${lines}${dots}${glyphs}</svg>`;
+  const lines = Array.from({ length: 7 }, () => {
+    const x1 = randomInt(0, 220), y1 = randomInt(4, 68);
+    const cx = randomInt(30, 190), cy = randomInt(2, 70);
+    const x2 = randomInt(0, 220), y2 = randomInt(4, 68);
+    return '<path d="M' + x1 + ' ' + y1 + ' Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y2 + '" stroke="#7f9bb2" stroke-opacity=".26" stroke-width="1.3" fill="none"/>';
+  }).join("");
+  const dots = Array.from({ length: 48 }, () =>
+    '<circle cx="' + randomInt(2, 218) + '" cy="' + randomInt(2, 70) + '" r="' + (randomInt(0, 3) / 2 + 0.5) + '" fill="#607d94" opacity=".34"/>'
+  ).join("");
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="220" height="72" viewBox="0 0 220 72" role="img" aria-label="AeRifvX 人机验证图形"><rect width="220" height="72" rx="12" fill="#edf3f7"/>' + lines + dots + glyphs + '</svg>';
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
