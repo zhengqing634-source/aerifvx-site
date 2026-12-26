@@ -191,6 +191,9 @@ assert.ok(gameStore.includes('fill="none"') && ['7','9','11','15','18','22'].eve
 assert.ok(!motionCss.includes('background:#f0f5ff!important'), 'ribbon safety patch must not override store background')
 assert.ok(adminPage.includes("import StoreThemeToggle from '../components/StoreThemeToggle'") && adminPage.split('<StoreThemeToggle />').length - 1 >= 2, 'developer and merchant review surfaces must both expose a theme toggle')
 assert.ok(merchantPortal.includes("import StoreThemeToggle from '../components/StoreThemeToggle'") && merchantPortal.includes('<div className="merchant-theme-bar"><StoreThemeToggle /></div>'), 'merchant onboarding/workspace must expose a theme toggle')
+assert.ok(adminPage.includes('async function refreshMerchantSession') && adminPage.includes('response.status === 401 && currentSession.refresh_token') && adminPage.includes('merchantRefreshPromiseRef'), 'merchant admin dashboard must refresh expired access tokens and retry once')
+assert.ok(merchantPortal.includes('async function refreshMerchantSession') && merchantPortal.includes('r.status===401&&current?.refresh_token') && merchantPortal.includes('merchantRefreshPromiseRef'), 'merchant portal must refresh expired access tokens and retry once')
+assert.ok(merchantPortal.includes('let latestSession=s') && merchantPortal.includes('const next={...latestSession,merchant_slug:merchantData.slug}'), 'merchant profile reload must preserve a concurrently rotated refresh token')
 assert.ok(storeCss.includes('storePriceAmbientGlow 5.8s ease-in-out infinite!important') && storeCss.includes('@keyframes storePriceAmbientGlow'), 'developer price cards must retain the soft ambient glow effect')
 assert.ok(storeCss.includes('.merchant-public-product:before,\n.merchant-public-checkout:before') && storeCss.includes('content:none!important;'), 'legacy scan-line must be removed from merchant storefront and checkout cards')
 
