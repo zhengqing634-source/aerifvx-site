@@ -69,13 +69,14 @@ async function bindAccountDevice(supabase: any, req: Request, serviceKey: string
   const deviceModel = String(body.device_model || "").slice(0, 120);
   const userAgent = (req.headers.get("user-agent") || "").slice(0, 512);
   const forwarded = req.headers.get("cf-connecting-ip") || "";
-  const [deviceHash, userAgentHash, ipHash] = await Promise.all([
+  const [merchantDeviceHash, buyerDeviceHash, userAgentHash, ipHash] = await Promise.all([
     sha256("account-device:" + deviceId + ":" + serviceKey),
+    sha256(deviceId + ":" + serviceKey),
     sha256("account-ua:" + userAgent + ":" + serviceKey),
     sha256("account-ip:" + forwarded + ":" + serviceKey),
   ]);
-  const { data, error } = await supabase.rpc("bind_store_account_device", {
-    p_device_hash: deviceHash,
+  const { data, error } = await supabase.rpc("bind_store_account_device_multi", {
+    p_device_hashes: [merchantDeviceHash, buyerDeviceHash],
     p_user_id: userId,
     p_account_type: accountType,
     p_device_model: deviceModel,
@@ -85,7 +86,7 @@ async function bindAccountDevice(supabase: any, req: Request, serviceKey: string
   if (error) throw error;
   return data?.allowed === true
     ? { allowed: true }
-    : { allowed: false, error: "此设备已达到最多绑定 2 个普通用户/商家账号的限制。" };
+    : { allowed: false, error: "此设备已达到最多绑定 4 个普通用户/商家账号的限制。" };
 }
 
 async function consumeCaptchaProof(supabase: any, proof: string) {
@@ -544,6 +545,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "profile") {
+      if (body.device_id) {
+        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
+        if (!deviceBinding.allowed) return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
+      }
       const { data, error } = await supabase.from("store_merchants")
         .select("id,login_mode,username,email,store_name,description,contact,status,review_note,reviewed_at,created_at,updated_at,slug,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at,server_fee_cents,banned_at,ban_reason")
         .eq("user_id", user.id).maybeSingle();
