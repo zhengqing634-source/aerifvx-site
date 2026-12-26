@@ -545,15 +545,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "profile") {
-      if (body.device_id) {
-        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
-        if (!deviceBinding.allowed) return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
-      }
       const { data, error } = await supabase.from("store_merchants")
         .select("id,login_mode,username,email,store_name,description,contact,status,review_note,reviewed_at,created_at,updated_at,slug,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at,server_fee_cents,banned_at,ban_reason")
         .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       if (!data) return json({ error: "尚未找到商家资料，请先完成入驻申请。" }, 404);
+      if (body.device_id) {
+        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
+        if (!deviceBinding.allowed) return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
+      }
       return json({ merchant: data });
     }
 
