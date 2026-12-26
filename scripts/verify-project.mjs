@@ -264,3 +264,19 @@ assert.ok(gameStore.includes('id="store-v2-catalog"') && gameStore.includes("scr
 assert.ok(merchantStore.includes("window.scrollTo({top:0,behavior:'smooth'})") && merchantStore.includes("getElementById('merchant-products')?.scrollIntoView"), 'merchant storefront home and catalog navigation must scroll to their matching sections');
 assert.ok(storeCss.includes('.store-v2-actionbar.arx-liquid-nav') && storeCss.includes('backdrop-filter:blur(24px)') && storeCss.includes('arxLiquidNavShine'), 'Liquid Glass navigation must include translucent blur, specular sheen and interaction motion');
 assert.ok(storeCss.includes('body.light .store-v2-actionbar.arx-liquid-nav') && storeCss.includes('prefers-reduced-motion:reduce'), 'Liquid Glass navigation must support light theme and reduced-motion preferences');
+
+
+// Public market-data providers must be allowed by the site's Content Security Policy.
+const siteHtml = read('../index.html');
+assert.ok(siteHtml.includes('connect-src') && siteHtml.includes('https://api.coingecko.com') && siteHtml.includes('https://api.dexscreener.com'), 'CSP must allow both configured LIT market-data providers');
+
+// Cloudflare Pages should emit baseline browser security headers without changing app routing.
+const responseHeaders = read('../public/_headers');
+for (const header of ['X-Content-Type-Options: nosniff','Referrer-Policy: strict-origin-when-cross-origin','X-Frame-Options: DENY','Permissions-Policy: camera=(), microphone=(), geolocation=()','Strict-Transport-Security: max-age=31536000']) {
+  assert.ok(responseHeaders.includes(header), 'Cloudflare Pages security headers must include ' + header);
+}
+
+// Dependency automation is review-only: it opens PRs rather than silently upgrading production packages.
+const dependabot = read('../.github/dependabot.yml');
+assert.ok(dependabot.includes('package-ecosystem: npm') && dependabot.includes('package-ecosystem: github-actions') && dependabot.includes('interval: weekly'), 'Dependabot must monitor npm and GitHub Actions dependencies weekly');
+console.log('AeRifvX CSP, response-header and dependency-maintenance checks passed.');
