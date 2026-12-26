@@ -70,7 +70,12 @@ export default function TurnstileCaptcha({onToken}){
   }
   const tryMount=()=>{
    if(cancelled)return
-   if(window.turnstile){if(pollId!==null){clearInterval(pollId);pollId=null}mount()}
+   if(window.turnstile){
+    if(pollId!==null){clearInterval(pollId);pollId=null}
+    // The 10-second deadline only covers loading the script, not the user's challenge time.
+    if(timeoutId!==null){clearTimeout(timeoutId);timeoutId=null}
+    mount()
+   }
   }
   setTurnstileReady(false)
   if(window.turnstile){mount()}
