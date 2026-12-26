@@ -40,6 +40,11 @@ assert.equal(new Set(migrationVersions).size, migrationVersions.length, 'SQL mig
 const shopGate = read('../src/components/ShopAccessGate.jsx')
 const appRouter = read('../src/App.jsx')
 const buyerSession = read('../src/services/buyerSession.js')
+assert.ok(buyerSession.includes('async function refreshBuyerSession(session)') && buyerSession.includes('waitForRotatedSession(session.refresh_token)'), 'buyer session refresh must handle refresh-token rotation across browser tabs')
+assert.ok(buyerSession.includes('if (!current?.access_token || !current.refresh_token) return null') && buyerSession.includes('用户若在续期请求途中主动退出'), 'buyer session refresh must not restore a session after explicit logout')
+assert.ok(buyerSession.includes('系统不会自动退出账号') && !buyerSession.includes('clearBuyerSession()\n      throw error'), 'temporary refresh failures must preserve the saved buyer session')
+assert.ok(buyerSession.includes('if (response.status === 401 && session.refresh_token)') && buyerSession.includes('response = await send(session)'), 'buyer authenticated requests must retry once after successful token rotation')
+assert.ok(buyerSession.includes('return { response, session, refreshError: error }'), 'buyer refresh errors must be surfaced without silently clearing the session')
 
 assert.ok(shopGate.includes('未完成 · 请先阅读公告并确认合规协议') && shopGate.includes('readAccepted(accountId)'), 'consent status must render immediately before storefront access')
 assert.ok(shopGate.includes('createPortal(<div className="arx-consent-backdrop"') && shopGate.includes('document.body.style.overflow=\'hidden\''), 'store consent gate must portal to the document top layer and lock background scrolling')
