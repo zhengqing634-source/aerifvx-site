@@ -146,7 +146,7 @@ export default function GameStoreAdmin() {
   }
 
   async function loadMerchantAccount(activeSession = merchantSession) {
-    const profileData = await callMerchant({ action: 'profile' }, activeSession)
+    const profileData = await callMerchant({ action: 'profile', ...getAccountDeviceInfo() }, activeSession)
     const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
     setMerchantProfile(profileData.merchant)
     const syncedSession = { ...activeSession, merchant_slug: profileData.merchant?.slug }
