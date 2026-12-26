@@ -28,6 +28,7 @@ export default function GameStoreAdmin() {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
   })
   const adminRefreshPromiseRef = useRef(null)
+  const merchantRefreshPromiseRef = useRef(null)
   const [orders, setOrders] = useState([])
   const [orderHistory, setOrderHistory] = useState([])
   const [deliveryPending, setDeliveryPending] = useState([])
@@ -133,15 +134,69 @@ export default function GameStoreAdmin() {
   }
 
 
+  async function refreshMerchantSession(activeSession) {
+    if (!activeSession?.refresh_token) throw new Error('商家登录凭据缺少续期令牌，请重新登录。')
+    const readStoredSession = () => {
+      try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null }
+    }
+    const storedBeforeRefresh = readStoredSession()
+    if (storedBeforeRefresh?.access_token && storedBeforeRefresh.refresh_token &&
+        storedBeforeRefresh.refresh_token !== activeSession.refresh_token) return storedBeforeRefresh
+    if (merchantRefreshPromiseRef.current) return merchantRefreshPromiseRef.current
+
+    merchantRefreshPromiseRef.current = (async () => {
+      const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: activeSession.refresh_token })
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.access_token || !data.refresh_token) {
+        const latest = readStoredSession()
+        if (latest?.access_token && latest.refresh_token &&
+            latest.refresh_token !== activeSession.refresh_token) return latest
+        throw new Error('商家登录状态暂时无法续期，请检查网络后重试；系统不会自动退出账号。')
+      }
+      if (activeSession.user?.id && data.user?.id && activeSession.user.id !== data.user.id) {
+        throw new Error('商家会话身份校验失败，请重新登录。')
+      }
+      const latest = readStoredSession()
+      // 用户若已主动退出，不允许迟到的续期响应重新写回登录状态。
+      if (!latest?.access_token || !latest.refresh_token) return null
+      // 其他标签页若已完成令牌轮换，保留更新后的会话。
+      if (latest.refresh_token !== activeSession.refresh_token) return latest
+      const nextSession = { ...activeSession, ...data, merchant_slug: activeSession.merchant_slug || latest.merchant_slug }
+      localStorage.setItem('aerifvx_merchant_session', JSON.stringify(nextSession))
+      setMerchantSession(nextSession)
+      window.dispatchEvent(new Event('aerifvx-merchant-session'))
+      return nextSession
+    })()
+    const activePromise = merchantRefreshPromiseRef.current
+    try { return await activePromise }
+    finally {
+      if (merchantRefreshPromiseRef.current === activePromise) merchantRefreshPromiseRef.current = null
+    }
+  }
+
   async function callMerchant(payload, activeSession = merchantSession) {
     if (!activeSession?.access_token) throw new Error('请先登录商家账号。')
-    const response = await fetch(SUPABASE_URL + '/functions/v1/merchant-portal', {
+    const send = active => fetch(SUPABASE_URL + '/functions/v1/merchant-portal', {
       method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + activeSession.access_token, 'Content-Type': 'application/json' },
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.error || '商家请求失败')
+    let currentSession = activeSession
+    let response = await send(currentSession)
+    if (response.status === 401 && currentSession.refresh_token) {
+      currentSession = await refreshMerchantSession(currentSession)
+      if (!currentSession?.access_token) throw new Error('商家会话已退出，请重新登录。')
+      response = await send(currentSession)
+    }
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      if (response.status === 401) throw new Error('商家身份验证失败，请检查网络后重新登录。')
+      throw new Error(data.error || '商家请求失败')
+    }
     return data
   }
 
