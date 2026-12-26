@@ -25,6 +25,12 @@ const captchaComponent = read('../src/components/TurnstileCaptcha.jsx')
 const shopGate = read('../src/components/ShopAccessGate.jsx')
 const appRouter = read('../src/App.jsx')
 const buyerSession = read('../src/services/buyerSession.js')
+
+const developerStore = read('../src/pages/GameStore.jsx')
+const merchantStore = read('../src/pages/MerchantStorefront.jsx')
+assert.ok(developerStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'developer storefront must mount the consent gate')
+assert.ok(merchantStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'merchant storefront must mount the consent gate after loading')
+
 assert.ok(shopGate.includes('announcements.slice(0,2)') && shopGate.includes('合规使用协议'), 'both storefronts must show current announcements and compliance terms before use')
 assert.ok(shopGate.includes('我已阅读并同意，继续使用') && shopGate.includes('目前无法提供服务'), 'store access requires explicit agreement and refusal must block access')
 assert.ok(shopGate.includes('aerifvx_store_session') && shopGate.includes('aerifvx_merchant_session'), 'developer and merchant admin sessions must be exempt from the consent gate')
