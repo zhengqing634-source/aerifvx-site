@@ -266,6 +266,75 @@ Deno.serve(async (req: Request) => {
       return json({ order, license: license || null, files });
     }
 
+    if (body.action === "list_my_orders" || body.action === "lookup_my_order") {
+      const historyBearer = req.headers.get("authorization") || "";
+      const historyToken = historyBearer.startsWith("Bearer ") ? historyBearer.slice(7) : "";
+      if (!historyToken) return json({ error: "请先登录用户账号后查看订单历史。", code: "BUYER_AUTH_REQUIRED" }, 401);
+      const { data: historyAuth, error: historyAuthError } = await supabase.auth.getUser(historyToken);
+      if (historyAuthError || !historyAuth.user) return json({ error: "用户登录状态已失效，请重新登录。", code: "BUYER_AUTH_REQUIRED" }, 401);
+      const { data: historyBuyer, error: historyBuyerError } = await supabase.rpc("get_store_buyer_account", { p_user_id: historyAuth.user.id });
+      if (historyBuyerError) throw historyBuyerError;
+      if (!historyBuyer || historyBuyer.status !== "approved") return json({ error: "当前账号尚未开通买家权限，暂不能查看账号订单历史。", code: "BUYER_ACCOUNT_NOT_APPROVED" }, 403);
+
+      if (body.action === "list_my_orders") {
+        const { data: orders, error: ordersError } = await supabase.from("store_orders")
+          .select("id,customer_email,product_id,selected_game,merchant_id,merchant_store_name,merchant_store_slug,payment_method,amount_cents,payment_status,created_at,paid_at,payment_review_status,payment_reviewed_at,payment_rejection_reason,delivery_status,delivery_note")
+          .eq("user_id", historyAuth.user.id)
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (ordersError) throw ordersError;
+        return json({ orders: orders || [] });
+      }
+
+      const orderId = String(body.order_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId)) return json({ error: "订单编号无效。" }, 400);
+      const { data: order, error: orderError } = await supabase.from("store_orders")
+        .select("id,customer_email,product_id,selected_game,merchant_id,merchant_store_name,merchant_store_slug,payment_method,amount_cents,payment_status,created_at,paid_at,payment_reference,payment_review_status,payment_reviewed_at,payment_rejection_reason,delivery_status,delivery_note")
+        .eq("id", orderId)
+        .eq("user_id", historyAuth.user.id)
+        .maybeSingle();
+      if (orderError) throw orderError;
+      if (!order) return json({ error: "订单不存在，或该订单不属于当前登录账号。" }, 404);
+
+      const { data: licenseRecord, error: licenseError } = await supabase.from("store_licenses")
+        .select("id,game,status,starts_at,expires_at")
+        .eq("order_id", orderId)
+        .maybeSingle();
+      if (licenseError) throw licenseError;
+      let license: any = licenseRecord || null;
+      const licenseExpiry = license?.expires_at ? new Date(license.expires_at).getTime() : 0;
+      if (license?.status === "active" && licenseExpiry > Date.now()) {
+        const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: [license.id] });
+        if (keyError) throw keyError;
+        license = { ...license, license_key: keyRows?.[0]?.license_key || null };
+      } else if (license?.status === "active" && licenseExpiry > 0 && licenseExpiry <= Date.now()) {
+        license = { ...license, status: "expired" };
+      }
+
+      let files: any[] = [];
+      const deliveryReady = order.delivery_status === "delivered" || (!!order.merchant_store_slug && order.delivery_status === "merchant_managed");
+      if (order.payment_status === "paid" && order.payment_review_status === "approved" && deliveryReady) {
+        const { data: rows, error: filesError } = await supabase.from("store_product_files")
+          .select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path")
+          .eq("product_id", order.product_id)
+          .eq("status", "active")
+          .order("created_at", { ascending: false });
+        if (filesError) throw filesError;
+        const availableFiles = (rows || []).filter((file: any) =>
+          file.owner_type === "developer" ||
+          (file.owner_type === "merchant" && order.merchant_id && file.merchant_id === order.merchant_id)
+        );
+        files = await Promise.all(availableFiles.map(async (file: any) => {
+          const { data: signed, error: signedError } = await supabase.storage.from("store-project-files").createSignedUrl(file.storage_path, 600, { download: true });
+          if (signedError) { console.error("account order file signed URL failed", signedError); return null; }
+          const { storage_path, ...safe } = file;
+          return { ...safe, download_url: signed.signedUrl, expires_in: 600 };
+        }));
+        files = files.filter(Boolean);
+      }
+      return json({ order, license, files });
+    }
+
     const bearer = req.headers.get("authorization") || "";
     const accessToken = bearer.startsWith("Bearer ") ? bearer.slice(7) : "";
     if (!accessToken) return json({ error: "购买前必须先登录用户账号并完成人机验证。", code: "BUYER_AUTH_REQUIRED" }, 401);
