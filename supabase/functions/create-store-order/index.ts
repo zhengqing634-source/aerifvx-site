@@ -240,10 +240,10 @@ Deno.serve(async (req: Request) => {
       const licenseStartsAt = license?.starts_at ? new Date(license.starts_at).getTime() : Number.NaN;
       const licenseExpiry = license?.expires_at ? new Date(license.expires_at).getTime() : Number.NaN;
       const licenseStarted = Number.isFinite(licenseStartsAt) && licenseStartsAt <= Date.now();
-      if (license?.status === "active" && Number.isFinite(licenseStartsAt) && licenseStartsAt > Date.now()) {
-        license = { ...license, status: "not_started" };
-      } else if (license?.status === "active" && Number.isFinite(licenseExpiry) && licenseExpiry <= Date.now()) {
+      if (license?.status === "active" && Number.isFinite(licenseExpiry) && licenseExpiry <= Date.now()) {
         license = { ...license, status: "expired" };
+      } else if (license?.status === "active" && Number.isFinite(licenseStartsAt) && licenseStartsAt > Date.now()) {
+        license = { ...license, status: "not_started" };
       }
       if (license?.id && license.status === "active" && licenseStarted && licenseExpiry > Date.now() && order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
         const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", {
@@ -315,10 +315,10 @@ Deno.serve(async (req: Request) => {
       const licenseStartsAt = license?.starts_at ? new Date(license.starts_at).getTime() : Number.NaN;
       const licenseStarted = Number.isFinite(licenseStartsAt) && licenseStartsAt <= Date.now();
       const historyDeliveryReady = order.delivery_status === "delivered" || (!!order.merchant_store_slug && order.delivery_status === "merchant_managed");
-      if (license?.status === "active" && Number.isFinite(licenseStartsAt) && licenseStartsAt > Date.now()) {
-        license = { ...license, status: "not_started" };
-      } else if (license?.status === "active" && licenseExpiry > 0 && licenseExpiry <= Date.now()) {
+      if (license?.status === "active" && licenseExpiry > 0 && licenseExpiry <= Date.now()) {
         license = { ...license, status: "expired" };
+      } else if (license?.status === "active" && Number.isFinite(licenseStartsAt) && licenseStartsAt > Date.now()) {
+        license = { ...license, status: "not_started" };
       }
       if (license?.status === "active" && licenseStarted && licenseExpiry > Date.now() && order.payment_status === "paid" && order.payment_review_status === "approved" && historyDeliveryReady) {
         const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: [license.id] });
