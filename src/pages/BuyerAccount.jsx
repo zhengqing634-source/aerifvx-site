@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react'
+import {useLocation} from 'react-router-dom'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import LoadingIndicator from '../components/LoadingIndicator'
 import StoreThemeToggle from '../components/StoreThemeToggle'
@@ -8,10 +9,24 @@ const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm
 function deviceInfo(){let id='';try{id=localStorage.getItem(DEVICE_KEY)||''}catch{}if(!id){id=createBrowserDeviceId();try{localStorage.setItem(DEVICE_KEY,id)}catch{}}const platform=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'Browser device';return{device_id:id,device_model:String(platform).slice(0,120)}}
 function getAccountReturnTarget(){try{const target=localStorage.getItem('aerifvx_buyer_return_to')||'';if(target==='#/game-store'||/^#\/merchant\/[A-Za-z0-9_%.-]+$/.test(target))return target}catch{}return '#/game-store'}
 export default function BuyerAccount(){
+ const location=useLocation()
  const returnTarget=getAccountReturnTarget()
  const [mode,setMode]=useState(()=>{try{return new URLSearchParams(window.location.hash.split('?')[1]||'').get('mode')==='register'?'register':'login'}catch{return 'login'}})
  const [method,setMethod]=useState('email'),[identity,setIdentity]=useState(''),[password,setPassword]=useState(''),[otp,setOtp]=useState(''),[captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[awaitingOtp,setAwaitingOtp]=useState(false)
  const [session,setSession]=useState(()=>readBuyerSession()),[codes,setCodes]=useState([])
+ useEffect(()=>{
+  const requestedMode=new URLSearchParams(location.search).get('mode')
+  if(requestedMode!=='login'&&requestedMode!=='register')return
+  setMode(requestedMode)
+  setMethod('email')
+  setAwaitingOtp(false)
+  setNotice('')
+  setIdentity('')
+  setPassword('')
+  setOtp('')
+  setCaptcha('')
+  setCaptchaAttempt(value=>value+1)
+ },[location.search])
  useEffect(()=>{let active=true;getBuyerSession().then(value=>{if(active)setSession(value)}).catch(()=>{});const sync=()=>setSession(readBuyerSession());window.addEventListener('aerifvx-buyer-session',sync);window.addEventListener('storage',sync);return()=>{active=false;window.removeEventListener('aerifvx-buyer-session',sync);window.removeEventListener('storage',sync)}},[])
  async function request(action,extra={}){const active=await getBuyerSession().catch(()=>readBuyerSession());const headers={apikey:KEY,'Content-Type':'application/json'};if(active?.access_token)headers.Authorization='Bearer '+active.access_token;const r=await fetch(URL+'/functions/v1/buyer-auth',{method:'POST',headers,body:JSON.stringify({action,...deviceInfo(),captcha_proof:captcha,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'账号服务暂不可用');return d}
  function continueAfterLogin(data){const next=saveBuyerSession({...data.session,account:data.account});setSession(next);const target=localStorage.getItem('aerifvx_buyer_return_to')||'#/buyer-account';localStorage.removeItem('aerifvx_buyer_return_to');if(target!=='#/buyer-account'&&target!=='#/buyer-account?mode=login')window.location.hash=target.replace(/^#/,'')}
