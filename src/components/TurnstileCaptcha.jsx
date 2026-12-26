@@ -104,7 +104,7 @@ export default function TurnstileCaptcha({onToken}){
    }
    // Poll briefly for the API in case the load event and global registration race.
    pollId=setInterval(tryMount,100)
-   timeoutId=setTimeout(()=>fallback('原有人机验证加载超时。'),TURNSTILE_TIMEOUT_MS)
+   timeoutId=setTimeout(()=>{if(script)script.dataset.aerifvxLoadState='error';fallback('原有人机验证加载超时。')},TURNSTILE_TIMEOUT_MS)
    tryMount()
   }
   return()=>{
