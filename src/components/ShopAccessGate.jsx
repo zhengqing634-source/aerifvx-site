@@ -36,12 +36,14 @@ export default function ShopAccessGate({buyerSession}){
  const [,setRevision]=useState(0)
  const [declined,setDeclined]=useState(false)
  const [adminStatus,setAdminStatus]=useState(()=>readDeveloperSession()?'checking':'none')
- const accountId=buyer?.account?.id||buyer?.account?.user_id||buyer?.user?.id||''
+ const currentBuyer=buyerSession!==undefined?buyerSession:buyer
+ const accountId=currentBuyer?.account?.id||currentBuyer?.account?.user_id||currentBuyer?.user?.id||''
  const accepted=readAccepted(accountId)
 
  useEffect(()=>{
   if(buyerSession!==undefined)setBuyer(buyerSession||null)
  },[buyerSession])
+ useEffect(()=>{setDeclined(false)},[accountId])
  useEffect(()=>{
   const syncBuyer=()=>setBuyer(readBuyerSession())
   window.addEventListener(BUYER_SESSION_EVENT,syncBuyer)
