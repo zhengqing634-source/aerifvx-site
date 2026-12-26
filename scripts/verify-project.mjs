@@ -280,3 +280,17 @@ for (const header of ['X-Content-Type-Options: nosniff','Referrer-Policy: strict
 const dependabot = read('../.github/dependabot.yml');
 assert.ok(dependabot.includes('package-ecosystem: npm') && dependabot.includes('package-ecosystem: github-actions') && dependabot.includes('interval: weekly'), 'Dependabot must monitor npm and GitHub Actions dependencies weekly');
 console.log('AeRifvX CSP, response-header and dependency-maintenance checks passed.');
+
+
+// PWA and browser regression safeguards.
+const pwaManifest = JSON.parse(read('../public/manifest.webmanifest'))
+const serviceWorker = read('../public/sw.js')
+const mainEntry = read('../src/main.jsx')
+assert.equal(pwaManifest.name, 'AeRifvX 加密生态技术有限公司', 'PWA manifest must identify the official AeRifvX site')
+assert.equal(pwaManifest.display, 'standalone', 'PWA must support standalone installation')
+assert.ok(pwaManifest.icons.some(icon => icon.src === './aerifvx-icon.svg'), 'PWA must declare the branded install icon')
+assert.ok(serviceWorker.includes('Never cache API/auth/payment/order/license/download/OTA responses') && serviceWorker.includes('request.mode === \'navigate\''), 'service worker must exclude all sensitive API traffic and use an offline navigation fallback')
+assert.ok(serviceWorker.includes('isHashedAsset') && serviceWorker.includes('aerifvx-static-'), 'service worker must cache only versioned static assets and clean old cache versions')
+assert.ok(mainEntry.includes("import.meta.env.PROD") && mainEntry.includes('!Capacitor.isNativePlatform()') && mainEntry.includes("serviceWorker.register"), 'PWA service worker must only register in web production, never in the native app')
+assert.ok(fs.existsSync(new URL('../public/offline.html', import.meta.url)), 'PWA offline fallback page must exist')
+console.log('AeRifvX PWA manifest, offline boundary and service-worker safeguards passed.')
