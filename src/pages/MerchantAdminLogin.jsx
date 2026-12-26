@@ -3,6 +3,7 @@ import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import LoadingIndicator from '../components/LoadingIndicator'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import '../styles/store.css'
+import {getAccountDeviceInfo} from '../services/accountDevice'
 
 const URL='https://pgcveuohlpvygipzbqio.supabase.co'
 const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -24,7 +25,7 @@ export default function MerchantAdminLogin(){
   if(!captchaToken)return setNotice('请先完成人机验证。')
   setBusy(true);setNotice('')
   try{
-   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_proof:captchaToken})})
+   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
    const result=await response.json()
    setCaptchaToken('');setCaptchaAttempt(v=>v+1)
    if(!response.ok||!result.session?.access_token){
