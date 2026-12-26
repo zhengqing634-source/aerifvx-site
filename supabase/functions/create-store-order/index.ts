@@ -237,7 +237,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (licenseError) throw licenseError;
       let license: any = licenseRecord || null;
-      if (license?.id && order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
+      if (license?.id && license.status === "active" && new Date(license.expires_at).getTime() > Date.now() && order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
         const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", {
           p_license_ids: [license.id]
         });
