@@ -72,6 +72,8 @@ async function enforceStoreRateLimit(supabase: any, req: Request, serviceKey: st
 
 function qrUrl(url:string,path:string|null){return path?url+"/storage/v1/object/public/merchant-payment-qrs/"+path:null}
 Deno.serve(async(req:Request)=>{
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
  if(!isAllowedOrigin(req))return json({error:"请求来源不被允许"},403);
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"仅支持 POST 请求"},405);
@@ -189,4 +191,10 @@ Deno.serve(async(req:Request)=>{
   }
   return json({error:"不支持的操作"},400);
  }catch(e){const status=Number((e as any)?.status||500);if(status===400||status===413)return json({error:(e as Error).message},status);console.error("merchant-storefront error",e);return json({error:"商家平台服务暂时不可用，请稍后重试"},500)}
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });
