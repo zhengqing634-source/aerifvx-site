@@ -1,0 +1,1 @@
+revoke all privileges on table public.store_merchant_custom_products, public.store_product_files from anon, authenticated;

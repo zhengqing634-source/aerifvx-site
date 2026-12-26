@@ -1,5 +1,3 @@
--- Pending merchants may prepare store images and payment QR codes before approval.
--- Large private project files still require an approved merchant and an active server subscription.
 
 CREATE OR REPLACE FUNCTION private.can_upload_merchant_storage_object(p_object_name text, p_bucket_id text)
 RETURNS boolean

@@ -1,5 +1,3 @@
--- Keep the Storage upload gate out of the exposed public API schema.
--- Authenticated users may invoke it only as part of Storage RLS policy evaluation.
 
 CREATE OR REPLACE FUNCTION private.can_upload_merchant_storage_object(p_object_name text, p_bucket_id text)
 RETURNS boolean

@@ -1,5 +1,4 @@
--- Restrict direct Storage uploads to approved merchant-owned paths.
--- Project/runtime files additionally require an active merchant server subscription.
+
 CREATE OR REPLACE FUNCTION public.can_upload_merchant_storage_object(p_object_name text, p_bucket_id text)
 RETURNS boolean
 LANGUAGE plpgsql
