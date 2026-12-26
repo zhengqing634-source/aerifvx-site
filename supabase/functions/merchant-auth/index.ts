@@ -5,6 +5,8 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:cors});
 const sha256=async(v:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,"0")).join("");
 Deno.serve(async(req)=>{
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"仅支持 POST 请求"},405);
  if(req.headers.get("origin")&&!ALLOWED_ORIGINS.includes(req.headers.get("origin")||""))return json({error:"请求来源不允许"},403);
@@ -30,4 +32,10 @@ Deno.serve(async(req)=>{
   if(error)throw error;
   return json({ok:true,message:"如该邮箱已注册，系统将发送密码重置验证码。"});
  }catch(error){console.error("merchant-auth error",error);return json({error:error instanceof Error?error.message:"邮箱认证暂时不可用"},400)}
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });
