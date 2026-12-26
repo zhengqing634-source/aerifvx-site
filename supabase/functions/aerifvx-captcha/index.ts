@@ -43,6 +43,8 @@ function svgFor(code: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="72" viewBox="0 0 220 72" role="img" aria-label="AeRifvX 人机验证图形"><rect width="220" height="72" rx="12" fill="#edf3f7"/>${lines}${dots}${glyphs}</svg>`;
 }
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const origin = req.headers.get("origin");
@@ -93,4 +95,10 @@ Deno.serve(async (req: Request) => {
     console.error("aerifvx-captcha error", error);
     return json({ error: "验证码服务暂时不可用，请稍后重试。" }, 500);
   }
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });
