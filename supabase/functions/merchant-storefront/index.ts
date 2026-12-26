@@ -168,7 +168,7 @@ Deno.serve(async(req:Request)=>{
    ]);
    if(le)throw le;if(me)throw me;
    let license:any=licenseRecord||null;
-   if(license?.id && license.status==="active" && o.payment_status==="paid" && o.payment_review_status==="approved" && o.delivery_status==="delivered"){
+   if(license?.id && license.status==="active" && new Date(license.expires_at).getTime()>Date.now() && o.payment_status==="paid" && o.payment_review_status==="approved" && o.delivery_status==="delivered"){
     const {data:keyRows,error:keyError}=await db.rpc("get_store_license_keys",{p_license_ids:[license.id]});
     if(keyError)throw keyError;
     license={...license,license_key:keyRows?.[0]?.license_key||null};
