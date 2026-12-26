@@ -25,6 +25,7 @@ const captchaFunction = read('../supabase/functions/aerifvx-captcha/index.ts')
 
 assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS'), 'Turnstile network failures must automatically switch to the first-party CAPTCHA')
 assert.ok(captchaComponent.includes("script.dataset.aerifvxLoadState='error'") && captchaComponent.includes("script?.dataset.aerifvxLoadState==='error'"), 'failed Turnstile scripts must be reset before retry')
+assert.ok(captchaComponent.includes('clearTimeout(timeoutId);timeoutId=null'), 'Turnstile load timeout must stop once its API is ready')
 assert.ok(captchaComponent.includes("data.proof") && captchaComponent.includes("notify(data.proof)"), 'CAPTCHA client must only emit a server-issued proof')
 assert.ok(captchaFunction.includes('TURNSTILE_SECRET_KEY') && captchaFunction.includes('siteverify'), 'Turnstile tokens must be verified server-side')
 assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.includes('verify_aerifvx_captcha'), 'first-party fallback CAPTCHA must use server-side challenge verification')
