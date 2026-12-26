@@ -1,6 +1,3 @@
--- Restore first-party developer uploads while keeping merchant uploads scoped to approved merchant paths.
--- Only the confirmed AeRifvX administrator can upload developer runtime/source files.
-
 CREATE OR REPLACE FUNCTION private.can_upload_merchant_storage_object(p_object_name text, p_bucket_id text)
 RETURNS boolean
 LANGUAGE plpgsql
@@ -25,6 +22,8 @@ BEGIN
     RETURN false;
   END IF;
 
+  -- Developer uploads are restricted to the confirmed first-party administrator.
+  -- The browser still uses its user JWT; no service-role key is exposed to the client.
   IF p_bucket_id = 'store-project-files'
      AND cardinality(v_parts) = 3
      AND v_parts[2] IN ('developer', 'developer-source')
@@ -39,6 +38,7 @@ BEGIN
     RETURN true;
   END IF;
 
+  -- Merchant uploads retain their existing ownership, approval and service checks.
   RETURN EXISTS (
     SELECT 1
     FROM public.store_merchants AS m
