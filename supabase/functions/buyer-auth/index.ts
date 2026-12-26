@@ -30,11 +30,11 @@ Deno.serve(async(req)=>{
   const deviceId=String(b.device_id||"");
   if(requiresDeviceBinding&&(deviceId.length<16||deviceId.length>200))
    return json({error:"设备标识无效，请刷新页面重试。"},400);
-  const deviceHash=await hash(deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
+  const deviceHash=await hash(deviceId+":"+service),merchantDeviceHash=await hash("account-device:"+deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
   async function bind(userId:string){
-   const {data,error}=await admin.rpc("bind_store_account_device",{p_device_hash:deviceHash,p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
+   const {data,error}=await admin.rpc("bind_store_account_device_multi",{p_device_hashes:[deviceHash,merchantDeviceHash],p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
    if(error)throw new Error("设备绑定校验失败，请稍后重试。");
-   if(!data?.allowed)throw new Error("该设备已绑定4个账号，无法继续创建或登录新账号。");
+   if(!data?.allowed)throw Object.assign(new Error("该设备已绑定4个账号，无法继续创建或登录新账号。"),{status:429,code:"DEVICE_ACCOUNT_LIMIT"});
   }
   async function finishLogin(data:any){
    if(!data?.user?.id||!data?.session?.access_token)throw new Error("登录验证失败。请检查邮箱和密码。");
@@ -52,8 +52,12 @@ Deno.serve(async(req)=>{
    if(!data.user?.id)return json({error:"注册请求未完成，请重试。"},400);
    if(data.user.identities&&data.user.identities.length===0)return json({error:"该邮箱已注册，请直接登录或使用找回密码功能。"},409);
    const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"email_otp",p_email:email,p_username:"",p_status:"pending",p_review_note:"等待邮箱验证码验证，验证通过后自动审核。"});
-   if(insertError)throw insertError;
-   await bind(data.user.id);
+   if(insertError){await admin.auth.admin.deleteUser(data.user.id);throw insertError;}
+   try{await bind(data.user.id)}catch(bindingError){
+    const {error:cleanupError}=await admin.auth.admin.deleteUser(data.user.id);
+    if(cleanupError)console.error("buyer email registration cleanup failed",cleanupError);
+    throw bindingError;
+   }
    return json({ok:true,needs_otp:true,message:"验证码已发送至邮箱。验证成功后账号将自动通过审核。"});
   }
   if(action==="verify_email"){
@@ -62,9 +66,9 @@ Deno.serve(async(req)=>{
    const {data,error}=await auth.auth.verifyOtp({email,token,type:"signup"});
    if(error)throw error;
    if(!data.user?.id||!data.session?.access_token)throw new Error("邮箱验证未完成，请重新获取验证码。");
+   await bind(data.user.id);
    const {data:approved,error:updateError}=await admin.rpc("approve_store_buyer_account",{p_user_id:data.user.id});
    if(updateError||!approved)throw updateError||new Error("账号自动审核失败");
-   await bind(data.user.id);
    return json({ok:true,session:data.session,account:{login_mode:"email_otp",email}});
   }
   if(action==="register_username"){
@@ -77,7 +81,11 @@ Deno.serve(async(req)=>{
    if(error)throw error;
    const {error:insertError}=await admin.rpc("create_store_buyer_account",{p_user_id:data.user.id,p_login_mode:"username_password",p_email:"",p_username:username,p_status:"approved",p_review_note:"人机验证通过，系统自动审核通过。"});
    if(insertError){await admin.auth.admin.deleteUser(data.user.id);throw insertError;}
-   await bind(data.user.id);
+   try{await bind(data.user.id)}catch(bindingError){
+    const {error:cleanupError}=await admin.auth.admin.deleteUser(data.user.id);
+    if(cleanupError)console.error("buyer username registration cleanup failed",cleanupError);
+    throw bindingError;
+   }
    return json({ok:true,registered:true,message:"账号已自动审核通过，请使用刚创建的账号登录。"});
   }
   if(action==="login"){
@@ -136,7 +144,11 @@ Deno.serve(async(req)=>{
    return json({ok:true,message:"密码已重置。请使用新密码重新登录。"});
   }
   return json({error:"未知账号操作"},400);
- }catch(e){return json({error:e instanceof Error?e.message:"账号操作失败"},400)}
+ }catch(e){
+  const status=Number((e as any)?.status||400);
+  const code=String((e as any)?.code||"");
+  return json({error:e instanceof Error?e.message:"账号操作失败",...(code?{code}:{})},status>=400&&status<=599?status:400);
+ }
   })();
   const responseHeaders = new Headers(response.headers);
   responseHeaders.delete("Access-Control-Allow-Origin");
