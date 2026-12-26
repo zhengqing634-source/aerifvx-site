@@ -27,6 +27,8 @@ test('PWA manifest and service worker are available and do not cache API paths',
   const manifest = await manifestResponse.json()
   expect(manifest.name).toContain('AeRifvX')
   expect(manifest.display).toBe('standalone')
+  const iconResponse = await page.request.get('/aerifvx-icon.svg')
+  expect(iconResponse.ok()).toBeTruthy()
 
   const swResponse = await page.request.get('/sw.js')
   expect(swResponse.ok()).toBeTruthy()
