@@ -15,15 +15,15 @@ function hasAdminSession(){
 export default function ShopAccessGate({buyerSession}){
  const accountId=buyerSession?.account?.id||buyerSession?.account?.user_id||buyerSession?.user?.id||''
  const admin=useMemo(()=>hasAdminSession(),[buyerSession])
- const [accepted,setAccepted]=useState(false)
+ const readAccepted=()=>{
+  if(admin)return true
+  try{return accountId?localStorage.getItem(CONSENT_PREFIX+accountId)==='accepted':sessionStorage.getItem(GUEST_KEY)==='accepted'}catch{return false}
+ }
+ // 同步读取本地同意状态：首次渲染就显示前置协议，不等页面数据加载或 effect 执行。
+ const [accepted,setAccepted]=useState(readAccepted)
  const [declined,setDeclined]=useState(false)
- const [checked,setChecked]=useState(false)
- useEffect(()=>{
-  let value=false
-  try{value=admin?true:accountId?localStorage.getItem(CONSENT_PREFIX+accountId)==='accepted':sessionStorage.getItem(GUEST_KEY)==='accepted'}catch{}
-  setAccepted(value);setDeclined(false);setChecked(true)
- },[accountId,admin])
- if(!checked||admin||accepted)return null
+ useEffect(()=>{setAccepted(readAccepted());setDeclined(false)},[accountId,admin])
+ if(admin||accepted)return null
  function agree(){
   try{if(accountId)localStorage.setItem(CONSENT_PREFIX+accountId,'accepted');else sessionStorage.setItem(GUEST_KEY,'accepted')}catch{}
   setAccepted(true)
@@ -31,6 +31,7 @@ export default function ShopAccessGate({buyerSession}){
  return <div className="arx-consent-backdrop" role="presentation">
   <section className="arx-consent-panel" role="dialog" aria-modal="true" aria-labelledby="arx-consent-title">
    {declined?<div className="arx-consent-declined"><span className="arx-consent-kicker">ACCESS UNAVAILABLE</span><h1 id="arx-consent-title">目前无法提供服务</h1><p>您尚未同意本店公告及合规使用协议。若要继续使用，请重新进入店铺并完成确认。</p></div>:<>
+    <span className="arx-consent-status">未完成 · 请先阅读公告并确认合规协议</span>
     <span className="arx-consent-kicker">AERIFVX / STORE NOTICE & COMPLIANCE</span>
     <h1 id="arx-consent-title">欢迎使用 AeRifvX 商城</h1>
     <p className="arx-consent-lead">在继续浏览和使用店铺功能前，请先阅读最新公告及合规使用说明。</p>
