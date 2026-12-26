@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import StoreThemeToggle from '../components/StoreThemeToggle'
@@ -14,11 +14,45 @@ const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/
 export default function MerchantPortal(){
  useSEO({title:'商家入驻中心',description:'AeRifvX商家注册、登录、商品配置、收款码与店铺管理中心。'})
  const [captchaToken,setCaptchaToken]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0),[failedAttempts,setFailedAttempts]=useState(0),[lockedUntil,setLockedUntil]=useState(0),[mode,setMode]=useState('register'),[method,setMethod]=useState('email'),[email,setEmail]=useState(''),[otp,setOtp]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[storeName,setStoreName]=useState(''),[contact,setContact]=useState(''),[description,setDescription]=useState(''),[otpSent,setOtpSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
+ const merchantRefreshPromiseRef=useRef(null)
  const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customContact,setCustomContact]=useState(''),[customImage,setCustomImage]=useState(null),[customImagePreview,setCustomImagePreview]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10),[customPublishPopup,setCustomPublishPopup]=useState(null),[maintenance,setMaintenance]=useState(null),[maintenancePaymentOpen,setMaintenancePaymentOpen]=useState(false),[maintenancePaymentMethod,setMaintenancePaymentMethod]=useState('wechat'),[maintenancePaymentReference,setMaintenancePaymentReference]=useState(''),[maintenancePaymentBusy,setMaintenancePaymentBusy]=useState(false),[maintenancePaymentMessage,setMaintenancePaymentMessage]=useState(''),[recoveryNewPassword,setRecoveryNewPassword]=useState(''),[resetCodeModal,setResetCodeModal]=useState(null)
  useEffect(()=>{if(!customImage){setCustomImagePreview('');return}const preview=globalThis.URL.createObjectURL(customImage);setCustomImagePreview(preview);return()=>globalThis.URL.revokeObjectURL(preview)},[customImage])
  useEffect(()=>{if(!customPublishPopup)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const closeOnEscape=e=>{if(e.key==='Escape')setCustomPublishPopup(null)};window.addEventListener('keydown',closeOnEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',closeOnEscape)}},[customPublishPopup])
  async function auth(path,payload){const body={...payload};if(path==='otp'||path==='recover'){const r=await fetch(URL+'/functions/v1/merchant-auth',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:path,email:body.email,create_user:body.create_user,captcha_proof:body.captcha_proof})}),d=await r.json();if(!r.ok)throw Error(d.error||'身份验证失败');return d}const r=await fetch(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
- async function portal(payload,s=session){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(s?.access_token?{Authorization:'Bearer '+s.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'商家服务暂时不可用');return d}
+ async function refreshMerchantSession(activeSession){
+  if(!activeSession?.refresh_token)throw Error('商家登录凭据缺少续期令牌，请重新登录。')
+  const readStored=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}
+  const stored=readStored()
+  if(stored?.access_token&&stored.refresh_token&&stored.refresh_token!==activeSession.refresh_token){setSession(stored);window.dispatchEvent(new Event('aerifvx-merchant-session'));return stored}
+  if(merchantRefreshPromiseRef.current)return merchantRefreshPromiseRef.current
+  merchantRefreshPromiseRef.current=(async()=>{
+   const response=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:activeSession.refresh_token})})
+   const data=await response.json().catch(()=>({}))
+   if(!response.ok||!data.access_token||!data.refresh_token){
+    const latest=readStored()
+    if(latest?.access_token&&latest.refresh_token&&latest.refresh_token!==activeSession.refresh_token)return latest
+    throw Error('商家登录状态暂时无法续期，请检查网络后重试；系统不会自动退出账号。')
+   }
+   if(activeSession.user?.id&&data.user?.id&&activeSession.user.id!==data.user.id)throw Error('商家会话身份校验失败，请重新登录。')
+   const latest=readStored()
+   if(!latest?.access_token||!latest.refresh_token)return null
+   if(latest.refresh_token!==activeSession.refresh_token)return latest
+   const next={...activeSession,...data,merchant_slug:activeSession.merchant_slug||latest.merchant_slug}
+   localStorage.setItem(SK,JSON.stringify(next));setSession(next);window.dispatchEvent(new Event('aerifvx-merchant-session'))
+   return next
+  })()
+  const active=merchantRefreshPromiseRef.current
+  try{return await active}finally{if(merchantRefreshPromiseRef.current===active)merchantRefreshPromiseRef.current=null}
+ }
+ async function portal(payload,s=session){
+  const send=active=>fetch(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,...(active?.access_token?{Authorization:'Bearer '+active.access_token}:{}),'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  let current=s
+  let r=await send(current)
+  if(r.status===401&&current?.refresh_token){current=await refreshMerchantSession(current);if(!current?.access_token)throw Error('商家会话已退出，请重新登录。');r=await send(current)}
+  const d=await r.json().catch(()=>({}))
+  if(!r.ok){if(r.status===401)throw Error('商家身份验证失败，请检查网络后重新登录。');throw Error(d.error||'商家服务暂时不可用')}
+  return d
+ }
  async function profile(s,bindDevice=false){
   const d=await portal({action:'profile',...(bindDevice?getAccountDeviceInfo():{})},s)
   const merchantData=d.merchant
@@ -28,7 +62,9 @@ export default function MerchantPortal(){
   setContact(merchantData.contact||'')
   setDescription(merchantData.description||'')
   try{const maintenanceData=await portal({action:'maintenance_status'},s);setMaintenance(maintenanceData.maintenance||null)}catch(e){setMaintenance(null)}
-  const next={...s,merchant_slug:merchantData.slug}
+  let latestSession=s
+  try{const storedSession=JSON.parse(localStorage.getItem(SK)||'null');if(storedSession?.access_token&&storedSession?.refresh_token)latestSession=storedSession}catch{}
+  const next={...latestSession,merchant_slug:merchantData.slug}
   localStorage.setItem(SK,JSON.stringify(next))
   setSession(next)
   window.dispatchEvent(new Event('aerifvx-merchant-session'))
