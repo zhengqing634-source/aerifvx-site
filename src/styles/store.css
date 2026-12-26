@@ -3157,6 +3157,7 @@ body.light .merchant-publish-success-card>p,body.light .merchant-publish-success
 
 
 /* Store announcement and compliance gate */
+
 .arx-consent-backdrop{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:16px;background:rgba(3,8,16,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overscroll-behavior:contain;isolation:isolate;animation:arxConsentBackdropIn .24s ease-out both}
 .arx-consent-panel{width:min(760px,100%);max-height:min(90dvh,900px);display:flex;flex-direction:column;gap:12px;padding:clamp(18px,4vw,30px);border:1px solid rgba(160,205,238,.24);border-radius:24px;background:linear-gradient(145deg,#101c2b,#09121e);color:#eef6ff;box-shadow:0 28px 90px rgba(0,0,0,.48);transform:translate3d(0,0,0);animation:arxConsentCardIn .42s cubic-bezier(.2,.82,.22,1) both;will-change:transform,opacity}
 @keyframes arxConsentBackdropIn{from{opacity:0}to{opacity:1}}
@@ -3188,3 +3189,81 @@ body.light .merchant-publish-success-card>p,body.light .merchant-publish-success
 .arx-consent-status{display:inline-flex;align-self:flex-start;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(255,190,120,.32);border-radius:999px;background:rgba(255,171,91,.10);color:#ffd3a8;font-size:11px;font-weight:800;letter-spacing:.04em}
 
 .arx-consent-exit{display:inline-flex;align-items:center;justify-content:center;margin-top:18px;min-height:44px;padding:0 16px;border-radius:999px;text-decoration:none}
+
+
+/* Consent gate visual refinement: 45% translucent gradient glass.
+   Motion follows the QR/payment card's smooth directional easing, vertically. */
+.arx-consent-panel{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(180,220,250,.42);
+  background:linear-gradient(138deg,
+    rgba(88,151,205,.45) 0%,
+    rgba(100,126,190,.45) 48%,
+    rgba(78,176,171,.45) 100%);
+  -webkit-backdrop-filter:blur(28px) saturate(155%);
+  backdrop-filter:blur(28px) saturate(155%);
+  box-shadow:0 30px 100px rgba(0,0,0,.42),
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(190,225,255,.10);
+  transform:translate3d(0,0,0);
+  animation:arxConsentCardIn .62s cubic-bezier(.16,1,.3,1) both;
+  transition:border-color .28s ease,box-shadow .28s ease,filter .28s ease;
+  will-change:transform,opacity;
+}
+.arx-consent-panel:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(225,244,255,.22),transparent 46%),
+    linear-gradient(115deg,rgba(255,255,255,.10),transparent 38%,rgba(255,255,255,.06));
+  opacity:.9;
+}
+.arx-consent-panel:hover{
+  border-color:rgba(202,232,255,.58);
+  box-shadow:0 34px 110px rgba(0,0,0,.46),
+    inset 0 1px 0 rgba(255,255,255,.28),
+    0 0 34px rgba(126,190,235,.12);
+  filter:saturate(1.06);
+}
+@keyframes arxConsentCardIn{
+  from{opacity:0;transform:translate3d(0,-72px,0) scale(.975)}
+  68%{opacity:1;transform:translate3d(0,5px,0) scale(1.002)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.arx-consent-panel:active{transition-duration:.12s}
+.arx-consent-panel .arx-consent-actions button{
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease,filter .22s ease;
+}
+.arx-consent-panel .arx-consent-actions button:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.07);
+  box-shadow:0 9px 24px rgba(0,0,0,.18);
+}
+.arx-consent-panel .arx-consent-actions button:active{transform:translateY(0) scale(.985)}
+body.light .arx-consent-panel{
+  background:linear-gradient(138deg,rgba(106,170,218,.45) 0%,rgba(143,151,213,.45) 48%,rgba(106,190,181,.45) 100%);
+  border-color:rgba(255,255,255,.58);
+  color:#102b42;
+  box-shadow:0 30px 100px rgba(30,65,95,.24),inset 0 1px 0 rgba(255,255,255,.52);
+}
+body.light .arx-consent-panel h1,
+body.light .arx-consent-panel h2,
+body.light .arx-consent-panel h3{color:#153a56}
+body.light .arx-consent-lead,
+body.light .arx-consent-panel p,
+body.light .arx-consent-section ol{color:rgba(17,48,72,.84)}
+body.light .arx-consent-section article{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.36)}
+body.light .arx-consent-section article small{color:#355f7d}
+body.light .arx-consent-section a{color:#075c91}
+body.light .arx-consent-refuse{color:#173b56;border-color:rgba(31,77,110,.36)}
+@media(prefers-reduced-motion:reduce){
+  .arx-consent-panel{animation:none;transition:none;will-change:auto}
+  .arx-consent-panel .arx-consent-actions button{transition:none}
+  .arx-consent-panel .arx-consent-actions button:hover,
+  .arx-consent-panel .arx-consent-actions button:active{transform:none}
+}
