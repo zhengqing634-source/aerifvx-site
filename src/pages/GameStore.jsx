@@ -376,12 +376,12 @@ export default function GameStore() {
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
       <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><Link className="store-v2-logout" to="/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号登录</Link><Link className="store-v2-logout" to="/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>注册账号</Link><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>忘记密码</a></>}</div>
     </div>
-    <nav className="store-v2-actionbar" aria-label="商城功能导航">
-      <Link to="/game-store">商城首页</Link>
-      <Link to="/game-store-downloads">项目下载</Link>
-      <Link to="/game-store-merchant">商家入驻</Link>
-      <Link to="/game-store-admin">管理入口</Link>
-      <Link className="store-v2-action-download" to="/game-store-downloads">前往下载 ↗</Link>
+    <nav className="store-v2-actionbar arx-liquid-nav" aria-label="商城功能导航">
+      <Link to="/game-store">店铺首页</Link>
+      <a href="#store-v2-catalog" onClick={e=>{e.preventDefault();document.getElementById('store-v2-catalog')?.scrollIntoView({behavior:'smooth',block:'start'})}}>全部商品</a>
+      <Link to="/game-store-downloads">订单与下载</Link>
+      <Link to="/game-store-merchant">商家入口</Link>
+      <a className="store-v2-action-download" href="#store-order-configuration" onClick={e=>{e.preventDefault();document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'start'})}}>立即选购 ↗</a>
     </nav>
 
     <section className="store-v2-hero">
@@ -395,7 +395,7 @@ export default function GameStore() {
       <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>免注册下单 · 订单凭证本机保存 · 审核通过后开放下载</span></div>
     </section>
 
-    <section className="store-v2-catalog">
+    <section className="store-v2-catalog" id="store-v2-catalog">
       <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.filter(item => item.id !== 'yihuan_version_5').length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
       <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{categoryOptions.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
       <div className="store-v2-grid">
