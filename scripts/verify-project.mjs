@@ -26,19 +26,17 @@ const shopGate = read('../src/components/ShopAccessGate.jsx')
 const appRouter = read('../src/App.jsx')
 const buyerSession = read('../src/services/buyerSession.js')
 
-const merchantStore = read('../src/pages/MerchantStorefront.jsx')
-const developerStore = read('../src/pages/GameStore.jsx')
 assert.ok(shopGate.includes('未完成 · 请先阅读公告并确认合规协议') && shopGate.includes('useState(readAccepted)'), 'consent status must render immediately before storefront access')
 assert.ok((merchantStore.match(/<ShopAccessGate buyerSession={buyerSession} \/>/g)||[]).length >= 3, 'merchant consent gate must remain mounted while loading, on error and after storefront data loads')
-assert.ok(developerStore.includes('return serverProducts.length ? serverProducts : PRODUCTS'), 'developer store must retain built-in products if server catalog is empty')
-assert.ok(developerStore.includes('保留可用商品列表'), 'developer store must preserve products when catalog API fails')
-assert.ok(developerStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && developerStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'developer store account navigation must use router links')
+assert.ok(gameStore.includes('return serverProducts.length ? serverProducts : PRODUCTS'), 'developer store must retain built-in products if server catalog is empty')
+assert.ok(gameStore.includes('保留可用商品列表'), 'developer store must preserve products when catalog API fails')
+assert.ok(gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'developer store account navigation must use router links')
 assert.ok(merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'merchant store account navigation must use router links')
 
 
 const developerStore = read('../src/pages/GameStore.jsx')
 const merchantStore = read('../src/pages/MerchantStorefront.jsx')
-assert.ok(developerStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'developer storefront must mount the consent gate')
+assert.ok(gameStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'developer storefront must mount the consent gate')
 assert.ok(merchantStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'merchant storefront must mount the consent gate after loading')
 
 assert.ok(shopGate.includes('announcements.slice(0,2)') && shopGate.includes('合规使用协议'), 'both storefronts must show current announcements and compliance terms before use')
