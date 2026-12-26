@@ -141,7 +141,11 @@ export default function GameStoreAdmin() {
     }
     const storedBeforeRefresh = readStoredSession()
     if (storedBeforeRefresh?.access_token && storedBeforeRefresh.refresh_token &&
-        storedBeforeRefresh.refresh_token !== activeSession.refresh_token) return storedBeforeRefresh
+        storedBeforeRefresh.refresh_token !== activeSession.refresh_token) {
+      setMerchantSession(storedBeforeRefresh)
+      window.dispatchEvent(new Event('aerifvx-merchant-session'))
+      return storedBeforeRefresh
+    }
     if (merchantRefreshPromiseRef.current) return merchantRefreshPromiseRef.current
 
     merchantRefreshPromiseRef.current = (async () => {
@@ -204,7 +208,12 @@ export default function GameStoreAdmin() {
     const profileData = await callMerchant({ action: 'profile', ...getAccountDeviceInfo() }, activeSession)
     const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
     setMerchantProfile(profileData.merchant)
-    const syncedSession = { ...activeSession, merchant_slug: profileData.merchant?.slug }
+    let latestSession = activeSession
+    try {
+      const storedSession = JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')
+      if (storedSession?.access_token && storedSession?.refresh_token) latestSession = storedSession
+    } catch {}
+    const syncedSession = { ...latestSession, merchant_slug: profileData.merchant?.slug }
     localStorage.setItem('aerifvx_merchant_session', JSON.stringify(syncedSession))
     setMerchantSession(syncedSession)
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
