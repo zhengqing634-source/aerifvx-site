@@ -6,6 +6,8 @@ const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:c
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const sha256=async(v:string)=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
 Deno.serve(async(req)=>{
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"仅支持 POST 请求"},405);
  const origin=req.headers.get("origin");
@@ -45,4 +47,10 @@ Deno.serve(async(req)=>{
   if(data.user?.email?.toLowerCase()!=="zhengqing634@gmail.com"||!data.user.email_confirmed_at)return json({error:"管理员身份验证失败。"},403);
   return json({session:data.session,user:data.user});
  }catch(error){console.error("developer-auth error",error);return json({error:error instanceof Error?error.message:"管理员认证暂时不可用"},500)}
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });
