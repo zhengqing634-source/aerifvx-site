@@ -175,7 +175,8 @@ Deno.serve(async(req:Request)=>{
    }
    const custom=m&&m.status==="approved"?qrUrl(url,o.payment_method==="wechat"?m.wechat_qr_path:m.alipay_qr_path):null;
    let files:any[]=[];
-   if(o.payment_status==="paid"&&o.payment_review_status==="approved"&&["delivered","merchant_managed"].includes(o.delivery_status)){
+   const licenseAllowsFiles=!license||(license.status==="active"&&new Date(license.expires_at).getTime()>Date.now());
+   if(o.payment_status==="paid"&&o.payment_review_status==="approved"&&["delivered","merchant_managed"].includes(o.delivery_status)&&licenseAllowsFiles){
     const {data:fileRows,error:fileError}=await db.from("store_product_files").select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path").eq("product_id",o.product_id).eq("status","active").order("created_at",{ascending:false});
     if(fileError)throw fileError;
     const availableFiles=(fileRows||[]).filter((file:any)=>file.owner_type==="developer"||(file.owner_type==="merchant"&&file.merchant_id===o.merchant_id));

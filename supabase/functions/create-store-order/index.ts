@@ -245,7 +245,8 @@ Deno.serve(async (req: Request) => {
         license = { ...license, license_key: keyRows?.[0]?.license_key || null };
       }
       let files: any[] = [];
-      if (order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered") {
+      const licenseAllowsFiles = !license || (license.status === "active" && new Date(license.expires_at).getTime() > Date.now());
+      if (order.payment_status === "paid" && order.payment_review_status === "approved" && order.delivery_status === "delivered" && licenseAllowsFiles) {
         const { data: rows, error: filesError } = await supabase.from("store_product_files")
           .select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path")
           .eq("product_id", order.product_id).eq("status", "active")
@@ -313,7 +314,8 @@ Deno.serve(async (req: Request) => {
 
       let files: any[] = [];
       const deliveryReady = order.delivery_status === "delivered" || (!!order.merchant_store_slug && order.delivery_status === "merchant_managed");
-      if (order.payment_status === "paid" && order.payment_review_status === "approved" && deliveryReady) {
+      const licenseAllowsFiles = !license || (license.status === "active" && new Date(license.expires_at).getTime() > Date.now());
+      if (order.payment_status === "paid" && order.payment_review_status === "approved" && deliveryReady && licenseAllowsFiles) {
         const { data: rows, error: filesError } = await supabase.from("store_product_files")
           .select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path")
           .eq("product_id", order.product_id)
