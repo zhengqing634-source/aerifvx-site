@@ -10,8 +10,6 @@ set public = excluded.public,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
--- Public bucket URLs serve individual images; do not grant public object listing.
-
 drop policy if exists "Merchants upload their own product images" on storage.objects;
 create policy "Merchants upload their own product images"
 on storage.objects for insert
