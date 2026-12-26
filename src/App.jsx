@@ -110,7 +110,9 @@ function RouteShell() {
 
 const routePreloaders = [
   [/^\/(?:$|\?)/, () => import('./pages/Home')],
+  [/^\/crypto\/[^/]+/, () => import('./pages/CryptoProject')],
   [/^\/crypto(?:\/|$)/, () => import('./pages/Crypto')],
+  [/^\/shop(?:\/|$)/, () => import('./pages/Shop')],
   [/^\/web4(?:\/|$)/, () => import('./pages/Web4')],
   [/^\/game-store(?:\/|$)/, () => import('./pages/GameStore')],
   [/^\/game-store-downloads(?:\/|$)/, () => import('./pages/StoreDownloads')],
@@ -120,6 +122,7 @@ const routePreloaders = [
   [/^\/merchant\/[^/]+/, () => import('./pages/MerchantStorefront')],
   [/^\/buyer-account/, () => import('./pages/BuyerAccount')],
   [/^\/buyer-password-recovery/, () => import('./pages/BuyerPasswordRecovery')],
+  [/^\/services\/[^/]+/, () => import('./pages/ServiceDetail')],
   [/^\/services/, () => import('./pages/Services')],
   [/^\/about/, () => import('./pages/About')],
   [/^\/team/, () => import('./pages/Team')],
