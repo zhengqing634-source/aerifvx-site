@@ -17,16 +17,20 @@ function readDeveloperSession(){
 }
 async function verifyDeveloperAdmin(session){
  if(!session?.access_token)return false
+ const controller=new AbortController()
+ const timeoutId=window.setTimeout(()=>controller.abort(),8000)
  try{
   const response=await fetch(SUPABASE_URL+'/auth/v1/user',{
    method:'GET',
    cache:'no-store',
-   headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token}
+   headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token},
+   signal:controller.signal
   })
   if(!response.ok)return false
   const user=await response.json()
   return String(user?.email||'').trim().toLowerCase()===DEVELOPER_ADMIN_EMAIL&&!!(user.email_confirmed_at||user.confirmed_at)
  }catch{return false}
+ finally{window.clearTimeout(timeoutId)}
 }
 function readAccepted(accountId){
  try{return accountId?localStorage.getItem(CONSENT_PREFIX+accountId)==='accepted':sessionStorage.getItem(GUEST_KEY)==='accepted'}catch{return false}
