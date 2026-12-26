@@ -380,7 +380,7 @@ export default function GameStore() {
       <Link to="/game-store">店铺首页</Link>
       <a href="#store-v2-catalog" onClick={e=>{e.preventDefault();document.getElementById('store-v2-catalog')?.scrollIntoView({behavior:'smooth',block:'start'})}}>全部商品</a>
       <Link to="/game-store-downloads">订单与下载</Link>
-      <Link to="/game-store-merchant">商家入口</Link>
+      <Link to="/merchant-admin">商家入口</Link>
       <a className="store-v2-action-download" href="#store-order-configuration" onClick={e=>{e.preventDefault();document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'start'})}}>立即选购 ↗</a>
     </nav>
 
