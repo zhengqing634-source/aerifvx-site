@@ -33,7 +33,7 @@ function readAccepted(accountId){
 }
 export default function ShopAccessGate({buyerSession}){
  const [buyer,setBuyer]=useState(()=>buyerSession||readBuyerSession())
- const [revision,setRevision]=useState(0)
+ const [,setRevision]=useState(0)
  const [declined,setDeclined]=useState(false)
  const [adminStatus,setAdminStatus]=useState(()=>readDeveloperSession()?'checking':'none')
  const accountId=buyer?.account?.id||buyer?.account?.user_id||buyer?.user?.id||''
