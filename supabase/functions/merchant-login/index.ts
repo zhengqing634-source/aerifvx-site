@@ -81,6 +81,9 @@ Deno.serve(async(req:Request)=>{
    }
    return reply({error:error.message||"登录失败，请稍后重试。",code:"AUTH_ERROR"},400);
   }
+  const {data:merchantAccount,error:merchantAccountError}=await admin.from("store_merchants").select("id").eq("user_id",data.user.id).maybeSingle();
+  if(merchantAccountError)throw merchantAccountError;
+  if(!merchantAccount)return reply({error:"该账号尚未绑定商家店铺，无法使用商家登录入口。",code:"MERCHANT_ACCOUNT_REQUIRED"},403);
   const {error:clearError}=await admin.rpc("record_store_merchant_login_result",{p_identity_hash:identityHash,p_success:true});
   if(clearError)console.error("login failure counter clear failed");
   const userAgent=(req.headers.get("user-agent")||"").slice(0,512);
