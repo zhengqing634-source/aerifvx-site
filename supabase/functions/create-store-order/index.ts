@@ -304,7 +304,8 @@ Deno.serve(async (req: Request) => {
       if (licenseError) throw licenseError;
       let license: any = licenseRecord || null;
       const licenseExpiry = license?.expires_at ? new Date(license.expires_at).getTime() : 0;
-      if (license?.status === "active" && licenseExpiry > Date.now()) {
+      const historyDeliveryReady = order.delivery_status === "delivered" || (!!order.merchant_store_slug && order.delivery_status === "merchant_managed");
+      if (license?.status === "active" && licenseExpiry > Date.now() && order.payment_status === "paid" && order.payment_review_status === "approved" && historyDeliveryReady) {
         const { data: keyRows, error: keyError } = await supabase.rpc("get_store_license_keys", { p_license_ids: [license.id] });
         if (keyError) throw keyError;
         license = { ...license, license_key: keyRows?.[0]?.license_key || null };
@@ -313,7 +314,7 @@ Deno.serve(async (req: Request) => {
       }
 
       let files: any[] = [];
-      const deliveryReady = order.delivery_status === "delivered" || (!!order.merchant_store_slug && order.delivery_status === "merchant_managed");
+      const deliveryReady = historyDeliveryReady;
       const licenseAllowsFiles = !license || (license.status === "active" && new Date(license.expires_at).getTime() > Date.now());
       if (order.payment_status === "paid" && order.payment_review_status === "approved" && deliveryReady && licenseAllowsFiles) {
         const { data: rows, error: filesError } = await supabase.from("store_product_files")
