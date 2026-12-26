@@ -119,6 +119,9 @@ assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.i
 assert.ok(captchaFunction.includes('issue_aerifvx_turnstile_proof') && captchaFunction.includes('expires_in: 120'), 'Turnstile proof must remain short-lived and server-issued')
 assert.ok(captchaFunction.includes('const GLYPH_ROWS') && captchaFunction.includes('function randomInt') && captchaFunction.includes('<rect') && !captchaFunction.includes('<text'), 'fallback CAPTCHA must render randomized vector glyphs without exposing the answer as SVG text')
 assert.ok(captchaFunction.includes('CAPTCHA_ALPHABET') && captchaFunction.includes('Unsupported CAPTCHA glyph'), 'fallback CAPTCHA glyph map must match the generated alphabet and reject unmapped characters')
+const captchaAlphabet = captchaFunction.match(/const CAPTCHA_ALPHABET = "([^"]+)"/)?.[1] || ''
+const captchaGlyphKeys = [...captchaFunction.matchAll(/^\\s*"([A-Z0-9])": \\[/gm)].map(match => match[1])
+assert.ok(captchaAlphabet.length === 32 && [...captchaAlphabet].every(char => captchaGlyphKeys.includes(char)), 'fallback CAPTCHA must provide a vector glyph for every generated character')
 
 const productIds = [...gameStore.matchAll(/\{ id: '([^']+)'/g)].map((match) => match[1])
 assert.ok(productIds.length > 0, 'developer store should declare products')
