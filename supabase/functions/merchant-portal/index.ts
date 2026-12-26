@@ -423,11 +423,6 @@ Deno.serve(async (req: Request) => {
         if (/already|registered|exists/i.test(createError.message)) return json({ error: "该商家账号已被注册，请更换账号。" }, 409);
         throw createError;
       }
-      const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, created.user.id, "merchant");
-      if (!deviceBinding.allowed) {
-        await supabase.auth.admin.deleteUser(created.user.id);
-        return json({ error: deviceBinding.error }, 429);
-      }
       const { error: profileError } = await supabase.from("store_merchants").insert({
         user_id: created.user.id, login_mode: "username_password", username,
         store_name: storeName, contact, description, status: "pending", slug: username,
@@ -437,6 +432,16 @@ Deno.serve(async (req: Request) => {
         await supabase.auth.admin.deleteUser(created.user.id);
         if (profileError.code === "23505") return json({ error: "该商家账号已被注册，请更换账号。" }, 409);
         throw profileError;
+      }
+      try {
+        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, created.user.id, "merchant");
+        if (!deviceBinding.allowed) {
+          await supabase.auth.admin.deleteUser(created.user.id);
+          return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
+        }
+      } catch (bindingError) {
+        await supabase.auth.admin.deleteUser(created.user.id);
+        throw bindingError;
       }
       await writeSecurityAudit(supabase, "merchant", created.user.id, "register_username", {});
       return json({ success: true, status: "pending", login_email: internalEmail }, 201);
@@ -532,8 +537,6 @@ Deno.serve(async (req: Request) => {
       if (contact.length > 120 || description.length > 500) return json({ error: "联系方式或店铺简介过长。" }, 400);
       const { data: existing } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
       if (existing) return json({ error: "该账号已提交商家入驻申请。" }, 409);
-      const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
-      if (!deviceBinding.allowed) return json({ error: deviceBinding.error }, 429);
       const { data, error } = await supabase.from("store_merchants").insert({
         user_id: user.id, login_mode: "email_otp", email: user.email.toLowerCase(),
         store_name: storeName, contact, description, status: "pending",
@@ -541,6 +544,16 @@ Deno.serve(async (req: Request) => {
         server_enabled: true, server_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), server_suspended_at: null,
       }).select("id,store_name,status,created_at,slug").single();
       if (error) throw error;
+      try {
+        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
+        if (!deviceBinding.allowed) {
+          await supabase.auth.admin.deleteUser(user.id);
+          return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
+        }
+      } catch (bindingError) {
+        await supabase.auth.admin.deleteUser(user.id);
+        throw bindingError;
+      }
       return json({ merchant: data }, 201);
     }
 
