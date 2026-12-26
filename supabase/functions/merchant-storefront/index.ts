@@ -168,14 +168,19 @@ Deno.serve(async(req:Request)=>{
    ]);
    if(le)throw le;if(me)throw me;
    let license:any=licenseRecord||null;
-   if(license?.id && license.status==="active" && new Date(license.expires_at).getTime()>Date.now() && o.payment_status==="paid" && o.payment_review_status==="approved" && o.delivery_status==="delivered"){
+   const licenseStartsAt=license?.starts_at?new Date(license.starts_at).getTime():Number.NaN;
+   const licenseExpiry=license?.expires_at?new Date(license.expires_at).getTime():Number.NaN;
+   const licenseStarted=Number.isFinite(licenseStartsAt)&&licenseStartsAt<=Date.now();
+   if(license?.status==="active"&&Number.isFinite(licenseExpiry)&&licenseExpiry<=Date.now())license={...license,status:"expired"};
+   else if(license?.status==="active"&&Number.isFinite(licenseStartsAt)&&licenseStartsAt>Date.now())license={...license,status:"not_started"};
+   if(license?.id&&license.status==="active"&&licenseStarted&&licenseExpiry>Date.now()&&o.payment_status==="paid"&&o.payment_review_status==="approved"&&o.delivery_status==="delivered"){
     const {data:keyRows,error:keyError}=await db.rpc("get_store_license_keys",{p_license_ids:[license.id]});
     if(keyError)throw keyError;
     license={...license,license_key:keyRows?.[0]?.license_key||null};
    }
    const custom=m&&m.status==="approved"?qrUrl(url,o.payment_method==="wechat"?m.wechat_qr_path:m.alipay_qr_path):null;
    let files:any[]=[];
-   const licenseAllowsFiles=!license||(license.status==="active"&&new Date(license.expires_at).getTime()>Date.now());
+   const licenseAllowsFiles=!license||(license.status==="active"&&licenseStarted&&licenseExpiry>Date.now());
    if(o.payment_status==="paid"&&o.payment_review_status==="approved"&&["delivered","merchant_managed"].includes(o.delivery_status)&&licenseAllowsFiles){
     const {data:fileRows,error:fileError}=await db.from("store_product_files").select("id,owner_type,merchant_id,file_name,file_size,mime_type,description,created_at,storage_path").eq("product_id",o.product_id).eq("status","active").order("created_at",{ascending:false});
     if(fileError)throw fileError;
