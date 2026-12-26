@@ -5,6 +5,7 @@ import PageHead from '../components/PageHead'
 import '../styles/store.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import ShopAccessGate from '../components/ShopAccessGate'
+import { buyerAuthenticatedFetch } from '../services/buyerSession'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -18,6 +19,8 @@ export default function StoreDownloads() {
     try { return JSON.parse(localStorage.getItem(merchantOrderKey) || 'null') } catch { return null }
   })
   const [files, setFiles] = useState([])
+  const [orders, setOrders] = useState([])
+  const [selectedOrderId, setSelectedOrderId] = useState(() => { try { return JSON.parse(localStorage.getItem(merchantOrderKey) || 'null')?.id || '' } catch { return '' } })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -25,22 +28,78 @@ export default function StoreDownloads() {
 
   const refresh = useCallback(async () => {
     const saved = (() => { try { return JSON.parse(localStorage.getItem(merchantOrderKey) || 'null') } catch { return null } })()
-    setOrder(saved)
-    if (!saved?.id || !saved?.guest_token) {
-      setFiles([])
-      setError('本设备暂未找到订单查询凭证。请使用创建订单时的设备和浏览器，或返回商城完成下单。')
-      return
-    }
     setLoading(true)
     setError('')
     try {
+      // Signed-in buyers can recover all account-linked orders, not just the latest localStorage order.
+      const historyResult = await buyerAuthenticatedFetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list_my_orders' })
+      })
+      if (historyResult.response?.ok) {
+        const historyData = await historyResult.response.json().catch(() => ({}))
+        const accountOrders = (historyData.orders || []).filter(item => slug
+          ? item.merchant_store_slug === slug
+          : !item.merchant_store_slug)
+        const mergedOrders = [...accountOrders]
+        if (saved?.id && (!slug || saved.merchant_store_slug === slug) && !mergedOrders.some(item => item.id === saved.id)) {
+          mergedOrders.push(saved)
+        } else if (saved?.id) {
+          const existing = mergedOrders.find(item => item.id === saved.id)
+          if (existing && saved.guest_token) existing.guest_token = saved.guest_token
+        }
+        mergedOrders.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+        setOrders(mergedOrders)
+        if (mergedOrders.length) {
+          const selected = mergedOrders.find(item => item.id === selectedOrderId) || mergedOrders[0]
+          if (selected.id !== selectedOrderId) setSelectedOrderId(selected.id)
+          let detailData
+          if (historyResult.session?.access_token) {
+            const detailResult = await buyerAuthenticatedFetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+              method: 'POST',
+              headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'lookup_my_order', order_id: selected.id })
+            })
+            if (detailResult.response?.ok) detailData = await detailResult.response.json().catch(() => ({}))
+          }
+          // Older guest orders remain accessible with their original device-held token.
+          if (!detailData && selected.guest_token) {
+            const isMerchantOrder = !!selected.merchant_store_slug
+            const response = await fetch(SUPABASE_URL + '/functions/v1/' + (isMerchantOrder ? 'merchant-storefront' : 'create-store-order'), {
+              method: 'POST',
+              headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'lookup', order_id: selected.id, guest_token: selected.guest_token, ...(isMerchantOrder ? { slug: selected.merchant_store_slug } : {}) })
+            })
+            detailData = await response.json().catch(() => ({}))
+            if (!response.ok) throw new Error(detailData.error || '订单文件查询失败，请稍后重试。')
+          }
+          if (!detailData?.order) throw new Error('订单详情暂时无法读取，请刷新后重试。')
+          const next = { ...selected, ...detailData.order, license: detailData.license || null, files: detailData.files || [] }
+          setOrder(next)
+          setFiles(detailData.files || [])
+          setUpdatedAt(new Date().toLocaleTimeString())
+          return
+        }
+      }
+
+      // Fallback for older guest orders that are not linked to a buyer account.
+      if (!saved?.id || !saved?.guest_token || (slug && saved.merchant_store_slug !== slug) || (!slug && saved.merchant_store_slug)) {
+        setOrders([])
+        setOrder(null)
+        setFiles([])
+        setError('当前账号暂无此店铺订单；旧版访客订单请使用创建订单时的设备和浏览器查询。')
+        return
+      }
+      setOrders([saved])
+      if (selectedOrderId !== saved.id) setSelectedOrderId(saved.id)
       const isMerchantOrder = !!saved.merchant_store_slug
       const response = await fetch(SUPABASE_URL + '/functions/v1/' + (isMerchantOrder ? 'merchant-storefront' : 'create-store-order'), {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'lookup', order_id: saved.id, guest_token: saved.guest_token, ...(isMerchantOrder ? { slug: saved.merchant_store_slug } : {}) })
       })
-      const data = await response.json()
+      const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || '订单文件查询失败，请稍后重试。')
       const next = { ...saved, ...data.order, license: data.license || null, files: data.files || [] }
       localStorage.setItem(merchantOrderKey, JSON.stringify(next))
@@ -54,7 +113,7 @@ export default function StoreDownloads() {
     } finally {
       setLoading(false)
     }
-  }, [merchantOrderKey])
+  }, [merchantOrderKey, selectedOrderId, slug])
 
   useEffect(() => { refresh() }, [refresh])
 
@@ -80,11 +139,17 @@ export default function StoreDownloads() {
 
   return <main className="store-v2 store-ambient-page arx-review-ambient store-download-shell"><ShopAccessGate /><div className="store-v2-topbar"><a className="store-v2-brand" href={slug ? "#/merchant/"+slug : "#/game-store"}><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>SECURE DOWNLOAD CENTER</small></span></a><StoreThemeToggle /></div><section className="section store-download-page">
     <div className="container">
-      <PageHead eyebrow="AERIFVX / DOWNLOAD CENTER" title="项目文件下载中心" lede="集中查看已购项目文件、文件详情与下载权限。文件下载权限以服务器实时审核状态为准。" crumbs={slug ? [{ label: '商家店铺', to: '/merchant/' + slug }, { label: '买家下载中心' }] : [{ label: 'GAME STORE', to: '/game-store' }, { label: 'DOWNLOAD CENTER' }]} />
+      <PageHead eyebrow="AERIFVX / DOWNLOAD CENTER" title="项目文件下载中心" lede="集中查看多笔已购订单、授权密钥与项目文件。下载权限以服务器实时审核及交付状态为准。" crumbs={slug ? [{ label: '商家店铺', to: '/merchant/' + slug }, { label: '买家下载中心' }] : [{ label: 'GAME STORE', to: '/game-store' }, { label: 'DOWNLOAD CENTER' }]} />
       <div className="store-download-toolbar">
-        <div><span className="index-no">SECURE FILE ACCESS</span><h2 className="display-s">我的项目文件</h2><p className="muted">仅显示当前设备保存的订单凭证所对应的文件。商家店铺订单与开发商商城订单分别查询。</p></div>
+        <div><span className="index-no">SECURE FILE ACCESS</span><h2 className="display-s">我的项目文件</h2><p className="muted">优先显示当前登录账号的订单历史；旧版访客订单仍可使用原设备保存的订单凭证查询。</p></div>
         <button className="btn btn--primary" type="button" onClick={refresh} disabled={loading}>{loading ? '正在同步…' : '刷新文件列表 ↻'}</button>
       </div>
+      {orders.length > 1 && <div className="store-download-history">
+        <label htmlFor="store-download-order-select">订单记录（共 {orders.length} 笔）</label>
+        <select id="store-download-order-select" value={order?.id || selectedOrderId} onChange={event => setSelectedOrderId(event.target.value)}>
+          {orders.map(item => <option key={item.id} value={item.id}>{item.selected_game || 'AeRifvX 项目'} · ¥{((item.amount_cents || 0) / 100).toFixed(2)} · {item.payment_status === 'cancelled' ? '已取消' : item.payment_review_status === 'pending' ? '审核中' : item.payment_review_status === 'rejected' ? '审核未通过' : item.payment_status === 'paid' ? '已付款' : '待付款'} · {String(item.id).slice(0, 8)}</option>)}
+        </select>
+      </div>}
 
       {!order?.id ? <div className="store-download-empty"><span className="index-no">NO ORDER CREDENTIAL</span><h3>暂时没有可显示的订单</h3><p>{error || '请先在商城创建订单。订单凭证会安全保存在当前设备。'}</p><a className="btn btn--primary" href={slug ? "#/merchant/" + slug : "#/game-store"}>{slug ? "返回商家店铺" : "返回游戏工具商城"}</a></div> : <>
         <article className="store-download-order">
