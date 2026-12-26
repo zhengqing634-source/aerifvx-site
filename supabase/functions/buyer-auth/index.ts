@@ -30,9 +30,9 @@ Deno.serve(async(req)=>{
   const deviceId=String(b.device_id||"");
   if(requiresDeviceBinding&&(deviceId.length<16||deviceId.length>200))
    return json({error:"设备标识无效，请刷新页面重试。"},400);
-  const deviceHash=await hash(deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
+  const deviceHash=await hash(deviceId+":"+service),merchantDeviceHash=await hash("account-device:"+deviceId+":"+service),uaHash=await hash(ua),ipHash=await hash((ip||"unknown")+":"+service),deviceModel=String(b.device_model||"Browser device").slice(0,120);
   async function bind(userId:string){
-   const {data,error}=await admin.rpc("bind_store_account_device",{p_device_hash:deviceHash,p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
+   const {data,error}=await admin.rpc("bind_store_account_device_multi",{p_device_hashes:[deviceHash,merchantDeviceHash],p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
    if(error)throw new Error("设备绑定校验失败，请稍后重试。");
    if(!data?.allowed)throw new Error("该设备已绑定4个账号，无法继续创建或登录新账号。");
   }
