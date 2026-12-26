@@ -20,6 +20,7 @@ export default function StoreDownloads() {
   const [files, setFiles] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [updatedAt, setUpdatedAt] = useState('')
 
   const refresh = useCallback(async () => {
@@ -58,9 +59,24 @@ export default function StoreDownloads() {
   useEffect(() => { refresh() }, [refresh])
 
   const approved = order?.payment_status === 'paid' && order?.payment_review_status === 'approved'
-  const merchantDeliveryReady = !order?.merchant_store_slug || ['delivered', 'merchant_managed'].includes(order?.delivery_status)
+  const merchantDeliveryReady = order?.merchant_store_slug
+    ? ['delivered', 'merchant_managed'].includes(order?.delivery_status)
+    : order?.delivery_status === 'delivered'
   const canDownload = approved && merchantDeliveryReady
+  const licenseActive = canDownload && order?.license?.status === 'active' && typeof order?.license?.license_key === 'string' && order.license.license_key.length > 0
+  const licenseRevoked = canDownload && order?.license?.status === 'revoked'
+  const licenseExpired = canDownload && order?.license?.status === 'expired'
   const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
+
+  async function copyLicenseKey() {
+    if (!licenseActive) return
+    try {
+      await navigator.clipboard.writeText(order.license.license_key)
+      setNotice('授权密钥已复制。')
+    } catch {
+      setNotice('自动复制失败，请长按上方密钥文本手动复制。')
+    }
+  }
 
   return <main className="store-v2 store-ambient-page arx-review-ambient store-download-shell"><ShopAccessGate /><div className="store-v2-topbar"><a className="store-v2-brand" href={slug ? "#/merchant/"+slug : "#/game-store"}><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>SECURE DOWNLOAD CENTER</small></span></a><StoreThemeToggle /></div><section className="section store-download-page">
     <div className="container">
@@ -77,9 +93,19 @@ export default function StoreDownloads() {
           {!canDownload && <p className="store-download-lock">{order.payment_status === 'cancelled' ? '该订单已取消，不能下载文件。' : order.payment_review_status === 'pending' ? '管理员正在审核付款凭证。审核通过且交付完成后，本页面会开放对应项目文件下载。' : order.payment_review_status === 'rejected' ? '该订单未通过审核，暂不开放文件下载。请返回店铺查看订单处理结果。' : approved && !merchantDeliveryReady ? (order.delivery_status === 'awaiting_integration' ? '付款已核实，中央授权适配仍在处理中，暂不开放下载。' : '付款已核实，商品授权模式仍待确认，暂不开放下载。') : '完成付款并提交支付订单号，且管理员审核通过后，文件下载权限才会开放。'}</p>}
         </article>
 
+        {licenseActive && <article className="store-download-license">
+          <div className="store-download-license-head"><div><span className="index-no">AERIFVX / LICENSE DELIVERY</span><h3>授权密钥已发放</h3><p>该密钥仅对应当前已审核通过的订单，请妥善保管。</p></div><span className="store-download-status is-approved">正常使用</span></div>
+          <code className="store-download-license-key">{order.license.license_key}</code>
+          <div className="store-download-license-actions"><small>有效期至：{order.license.expires_at ? new Date(order.license.expires_at).toLocaleString() : '以授权服务返回为准'}</small><button className="btn btn--primary" type="button" onClick={copyLicenseKey}>复制授权密钥</button></div>
+        </article>}
+        {licenseRevoked && <article className="store-download-license is-revoked"><span className="index-no">AERIFVX / LICENSE STATUS</span><h3>授权已撤销</h3><p>该订单对应的授权已被管理员撤销，密钥不再展示，也不能继续使用。</p></article>}
+        {licenseExpired && <article className="store-download-license is-revoked"><span className="index-no">AERIFVX / LICENSE STATUS</span><h3>授权已过期</h3><p>该授权已超过有效期，密钥不再展示。</p></article>}
+        {canDownload && order?.license?.status === 'active' && !licenseActive && <p className="store-download-lock">授权状态已确认，但密钥暂时无法读取。请刷新页面；若仍无法显示，请联系平台支持。</p>}
+
         <div className="store-download-list-head"><div><span className="index-no">AVAILABLE ASSETS</span><h3>可下载文件 <small>({canDownload ? files.length : 0})</small></h3></div>{updatedAt && <small>最近同步：{updatedAt}</small>}</div>
-        {canDownload && files.length > 0 ? <div className="store-download-grid">{files.map(file => <article className="store-download-file" key={file.id}><div className="store-download-file-icon">↓</div><div className="store-download-file-copy"><strong>{file.file_name}</strong><p>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.mime_type || '项目文件'}</p><small>{file.description || 'AeRifvX 项目资源文件'} · 下载链接有效期约10分钟</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer" download>下载文件 ↗</a></article>)}</div> : <div className="store-download-empty compact"><h3>{canDownload ? '该商品暂未配置可下载文件' : '文件暂未开放'}</h3><p>{canDownload ? '付款审核已通过，但开发商或商家尚未为此商品上传文件。' : '当前订单尚未获得文件下载权限。'}</p></div>}
+        {canDownload && files.length > 0 ? <div className="store-download-grid">{files.map(file => <article className="store-download-file" key={file.id}><div className="store-download-file-icon">↓</div><div className="store-download-file-copy"><strong>{file.file_name}</strong><p>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.mime_type || '项目文件'}</p><small>{file.description || 'AeRifvX 项目资源文件'} · 下载链接有效期约10分钟</small></div><a className="btn btn--primary" href={file.download_url} target="_blank" rel="noreferrer" download>下载文件 ↗</a></article>)}</div> : <div className="store-download-empty compact"><h3>{canDownload ? (licenseActive ? '授权已发放，暂无额外文件' : '该商品暂未配置可下载文件') : '文件暂未开放'}</h3><p>{canDownload ? (licenseActive ? '授权密钥已在上方显示；此商品当前未配置额外运行文件。' : '付款审核已通过，但开发商或商家尚未为此商品上传文件。') : '当前订单尚未获得文件下载权限。'}</p></div>}
       </>}
+      {notice && <p className="store-download-notice" role="status">{notice}</p>}
       {error && order?.id && <p className="store-download-error">{error}</p>}
       <div className="store-download-footer"><a href={slug ? "#/merchant/" + slug : "#/game-store"}>← 返回{slug ? "商家店铺" : "商城"}</a><span>下载链接由服务器签发；已被开发商删除的文件不会出现在列表中。</span></div>
     </div>
