@@ -424,7 +424,8 @@ export default function GameStoreAdmin() {
   }
 
   async function register() {
-    if (!captchaToken) { setNotice('请先完成人机验证。'); return }
+    const isDeveloperAdmin = username.trim() === ADMIN_USERNAME
+    if (!isDeveloperAdmin && !captchaToken) { setNotice('请先完成人机验证。'); return }
     setBusy(true)
     setNotice('')
     try {
@@ -443,7 +444,7 @@ export default function GameStoreAdmin() {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'signup', identity: username.trim(), password, captcha_proof: captchaToken })
+        body: JSON.stringify({ action: 'signup', identity: username.trim(), password })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
@@ -454,7 +455,8 @@ export default function GameStoreAdmin() {
   }
 
   async function login() {
-    if (!captchaToken) { setNotice('请先完成人机验证。'); return }
+    const isDeveloperAdmin = username.trim() === ADMIN_USERNAME
+    if (!isDeveloperAdmin && !captchaToken) { setNotice('请先完成人机验证。'); return }
     setBusy(true)
     setNotice('')
     try {
@@ -476,7 +478,7 @@ export default function GameStoreAdmin() {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'login', identity: username.trim(), password, captcha_proof: captchaToken })
+        body: JSON.stringify({ action: 'login', identity: username.trim(), password })
       })
       const data = await response.json()
       const authSession = data.session
@@ -863,10 +865,10 @@ export default function GameStoreAdmin() {
             <input id="admin-username" className="store-input" type="text" value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" />
             <label className="store-label" htmlFor="admin-password">密码</label>
             <input id="admin-password" className="store-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" />
-            <TurnstileCaptcha key={captchaAttempt} onToken={setCaptchaToken} />
+            {username.trim() !== ADMIN_USERNAME && <TurnstileCaptcha key={captchaAttempt} onToken={setCaptchaToken} />}
             <div className="auth-actions">
               <button className="btn btn--primary" disabled={busy || !password || !username.trim()} onClick={login}>{busy ? <LoadingIndicator label="正在验证登录" variant="inline" /> : '登录'}</button>
-              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME || !captchaToken} onClick={register}>首次注册管理员</button>
+              <button className="btn btn--ghost" disabled={busy || !password || username.trim() !== ADMIN_USERNAME} onClick={register}>首次注册管理员</button>
             </div>
             {busy && <LoadingIndicator label="正在验证身份并获取管理数据…" variant="bar" />}
             <p className="store-note">商家直接使用商家入驻平台已注册的账号密码登录，无需再次注册。管理员使用原管理员账号密码登录。商家登录后仅显示本店订单与维护费页面。</p>
