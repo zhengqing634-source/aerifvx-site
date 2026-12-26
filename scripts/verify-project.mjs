@@ -27,6 +27,8 @@ const appRouter = read('../src/App.jsx')
 const buyerSession = read('../src/services/buyerSession.js')
 
 assert.ok(shopGate.includes('未完成 · 请先阅读公告并确认合规协议') && shopGate.includes('readAccepted(accountId)'), 'consent status must render immediately before storefront access')
+assert.ok(shopGate.includes('createPortal(<div className="arx-consent-backdrop"') && shopGate.includes('document.body.style.overflow=\'hidden\''), 'store consent gate must portal to the document top layer and lock background scrolling')
+assert.ok(storeCss.includes('z-index:2147483647') && storeCss.includes('@keyframes arxConsentCardIn') && storeCss.includes('translate3d(0,-34px,0)'), 'store consent card must be the highest-priority overlay with a vertical entrance animation')
 assert.ok((merchantStore.match(/<ShopAccessGate buyerSession={buyerSession} \/>/g)||[]).length >= 3, 'merchant consent gate must remain mounted while loading, on error and after storefront data loads')
 assert.ok(downloads.includes("import ShopAccessGate from '../components/ShopAccessGate'") && downloads.includes('<ShopAccessGate />'), 'merchant order and download route must enforce the same consent gate')
 assert.ok(shopGate.includes("fetch(SUPABASE_URL+'/auth/v1/user'") && shopGate.includes('DEVELOPER_ADMIN_EMAIL') && shopGate.includes('email_confirmed_at||user.confirmed_at'), 'developer admin exemption must verify the signed-in identity with Supabase')
