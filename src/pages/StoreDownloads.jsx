@@ -63,9 +63,9 @@ export default function StoreDownloads() {
     ? ['delivered', 'merchant_managed'].includes(order?.delivery_status)
     : order?.delivery_status === 'delivered'
   const canDownload = approved && merchantDeliveryReady
-  const licenseActive = canDownload && order?.license?.status === 'active' && typeof order?.license?.license_key === 'string' && order.license.license_key.length > 0
+  const licenseActive = canDownload && order?.license?.status === 'active' && Number.isFinite(Date.parse(order?.license?.expires_at)) && Date.parse(order.license.expires_at) > Date.now() && typeof order?.license?.license_key === 'string' && order.license.license_key.length > 0
   const licenseRevoked = canDownload && order?.license?.status === 'revoked'
-  const licenseExpired = canDownload && order?.license?.status === 'expired'
+  const licenseExpired = canDownload && (order?.license?.status === 'expired' || (order?.license?.status === 'active' && Number.isFinite(Date.parse(order?.license?.expires_at)) && Date.parse(order.license.expires_at) <= Date.now()))
   const status = !order ? '尚无订单' : order.payment_status === 'cancelled' ? '订单已取消' : order.payment_review_status === 'pending' ? '付款审核中' : order.payment_review_status === 'rejected' ? '付款审核未通过' : approved && !merchantDeliveryReady ? '交付处理中' : canDownload ? '已开放下载' : '等待付款确认'
 
   async function copyLicenseKey() {
