@@ -33,7 +33,7 @@ const captchaComponent = read('../src/components/TurnstileCaptcha.jsx')
 
 const migrationFiles = fs.readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(name => name.endsWith('.sql'))
 const migrationVersions = migrationFiles.map(name => name.slice(0, 14))
-assert.ok(migrationFiles.every(name => /^\\d{14}_.+\\.sql$/.test(name)), 'every SQL migration must use a 14-digit version prefix')
+assert.ok(migrationFiles.every(name => name.length > 19 && name[14] === '_' && [...name.slice(0, 14)].every(char => char >= '0' && char <= '9')), 'every SQL migration must use a 14-digit version prefix')
 assert.equal(new Set(migrationVersions).size, migrationVersions.length, 'SQL migration version prefixes must be unique')
 
 
