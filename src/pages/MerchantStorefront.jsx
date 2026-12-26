@@ -60,8 +60,8 @@ export default function MerchantStorefront(){
    <a className="store-v2-brand" href={"#/merchant/"+encodeURIComponent(slug)} aria-label="返回当前商家店铺"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></a>
    <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a>{buyerSession?.access_token?<><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>账号中心</a><button type="button" className="store-v2-logout" onClick={buyerLogout}>退出登录</button></>:<><Link className="store-v2-logout" to="/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>账号登录</Link><Link className="store-v2-logout" to="/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>注册账号</Link><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>忘记密码</a></>}</div>
   </div>
-  <nav className="store-v2-actionbar" aria-label="店铺导航">
-   <a href="#merchant-products" onClick={e=>{e.preventDefault();document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}>店铺首页</a>
+  <nav className="store-v2-actionbar arx-liquid-nav" aria-label="店铺导航">
+   <a href="#merchant-home" onClick={e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}}>店铺首页</a>
    <a href="#merchant-products" onClick={e=>{e.preventDefault();document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}>全部商品</a>
    <a href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}>订单与下载</a>
    <a href="#/merchant-admin">商家入口</a>

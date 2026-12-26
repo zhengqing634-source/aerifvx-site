@@ -253,3 +253,14 @@ assert.ok(developerStorageMigration.includes("lower(u.email) = 'zhengqing634@gma
 assert.ok(developerStorageMigration.includes("v_parts[2] IN ('developer', 'developer-source')") && developerStorageMigration.includes('cardinality(v_parts) = 3'), 'developer Storage uploads must be restricted to exact developer path shapes')
 assert.ok(developerStorageMigration.includes("m.status = 'approved'") && developerStorageMigration.includes('m.server_enabled = true') && developerStorageMigration.includes('m.server_expires_at > now()'), 'merchant project-file upload checks must remain unchanged and require active service')
 console.log('AeRifvX developer Storage verification passed: admin-only developer uploads and unchanged merchant gates.')
+
+
+// Shared Liquid Glass storefront navigation must stay consistent and accessible.
+assert.ok(gameStore.includes('className="store-v2-actionbar arx-liquid-nav"') && merchantStore.includes('className="store-v2-actionbar arx-liquid-nav"'), 'developer and merchant storefronts must share the Liquid Glass navigation');
+for (const label of ['店铺首页','全部商品','订单与下载','商家入口','立即选购']) {
+  assert.ok(gameStore.includes(label) && merchantStore.includes(label), 'both storefront navigations must expose the shared entry: ' + label);
+}
+assert.ok(gameStore.includes('id="store-v2-catalog"') && gameStore.includes("scrollIntoView({behavior:'smooth',block:'start'})"), 'developer storefront catalog navigation must smoothly scroll to all products');
+assert.ok(merchantStore.includes("window.scrollTo({top:0,behavior:'smooth'})") && merchantStore.includes("getElementById('merchant-products')?.scrollIntoView"), 'merchant storefront home and catalog navigation must scroll to their matching sections');
+assert.ok(storeCss.includes('.store-v2-actionbar.arx-liquid-nav') && storeCss.includes('backdrop-filter:blur(24px)') && storeCss.includes('arxLiquidNavShine'), 'Liquid Glass navigation must include translucent blur, specular sheen and interaction motion');
+assert.ok(storeCss.includes('body.light .store-v2-actionbar.arx-liquid-nav') && storeCss.includes('prefers-reduced-motion:reduce'), 'Liquid Glass navigation must support light theme and reduced-motion preferences');
