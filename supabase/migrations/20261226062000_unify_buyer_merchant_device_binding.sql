@@ -20,10 +20,13 @@ DECLARE
 BEGIN
   IF p_device_hashes IS NULL
      OR cardinality(p_device_hashes) <> 2
+     OR p_device_hashes[1] IS NULL
+     OR p_device_hashes[2] IS NULL
      OR p_device_hashes[1] = p_device_hashes[2]
      OR p_device_hashes[1] !~ '^[a-f0-9]{64}$'
      OR p_device_hashes[2] !~ '^[a-f0-9]{64}$'
      OR p_user_id IS NULL
+     OR p_account_type IS NULL
      OR p_account_type NOT IN ('merchant', 'buyer')
      OR coalesce(p_device_model, '') <> left(coalesce(p_device_model, ''), 120)
      OR coalesce(p_user_agent_hash, '') !~ '^[a-f0-9]{64}$'
