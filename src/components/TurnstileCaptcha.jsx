@@ -46,6 +46,8 @@ export default function TurnstileCaptcha({onToken}){
   let timeoutId=null
   let pollId=null
   let script=null
+  let onScriptLoad=null
+  let onScriptError=null
   const fallback=reason=>{
    if(cancelled)return
    setMessage((reason||'原有人机验证暂不可用。')+' 正在自动切换备用验证。')
@@ -79,11 +81,11 @@ export default function TurnstileCaptcha({onToken}){
     script.remove()
     script=null
    }
-   const onScriptLoad=()=>{
+   onScriptLoad=()=>{
     if(script)script.dataset.aerifvxLoadState='loaded'
     tryMount()
    }
-   const onScriptError=()=>{
+   onScriptError=()=>{
     if(script)script.dataset.aerifvxLoadState='error'
     fallback('原有人机验证脚本无法连接。')
    }
@@ -119,12 +121,12 @@ export default function TurnstileCaptcha({onToken}){
  },[mode,attempt,exchangeTurnstile,notify])
 
  const issue=useCallback(async()=>{
-  setLoading(true);setMessage('');setAnswer('');notify('')
+  setLoading(true);setAnswer('');notify('')
   try{
    const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'issue'})})
    const data=await response.json().catch(()=>({}))
    if(!response.ok||!data.challenge_id||!data.image)throw new Error(data.error||'备用验证码暂时无法加载，请重试。')
-   setChallenge(data)
+   setChallenge(data);setMessage('')
   }catch(error){
    setChallenge(null)
    setMessage(error.name==='AbortError'?'备用验证码请求超时，请检查网络后重试。':(error.message||'备用验证码服务暂时不可用。'))
