@@ -33,9 +33,6 @@ assert.ok(gameStore.includes('保留可用商品列表'), 'developer store must 
 assert.ok(gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'developer store account navigation must use router links')
 assert.ok(merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'merchant store account navigation must use router links')
 
-
-const developerStore = read('../src/pages/GameStore.jsx')
-const merchantStore = read('../src/pages/MerchantStorefront.jsx')
 assert.ok(gameStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'developer storefront must mount the consent gate')
 assert.ok(merchantStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'merchant storefront must mount the consent gate after loading')
 
