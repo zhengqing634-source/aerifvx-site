@@ -20,6 +20,61 @@ const navbar = read('../src/components/Navbar.jsx')
 const siteData = read('../src/data/siteData.js')
 const adminFunction = read('../supabase/functions/store-admin/index.ts')
 const merchantPortalFunction = read('../supabase/functions/merchant-portal/index.ts')
+const captchaComponent = read('../src/components/TurnstileCaptcha.jsx')
+
+const shopGate = read('../src/components/ShopAccessGate.jsx')
+const appRouter = read('../src/App.jsx')
+const buyerSession = read('../src/services/buyerSession.js')
+
+assert.ok(shopGate.includes('未完成 · 请先阅读公告并确认合规协议') && shopGate.includes('readAccepted(accountId)'), 'consent status must render immediately before storefront access')
+assert.ok(shopGate.includes('createPortal(<div className="arx-consent-backdrop"') && shopGate.includes('document.body.style.overflow=\'hidden\''), 'store consent gate must portal to the document top layer and lock background scrolling')
+assert.ok(storeCss.includes('z-index:2147483647') && storeCss.includes('@keyframes arxConsentCardIn') && storeCss.includes('translate3d(0,-34px,0)'), 'store consent card must be the highest-priority overlay with a vertical entrance animation')
+assert.ok((merchantStore.match(/<ShopAccessGate buyerSession={buyerSession} \/>/g)||[]).length >= 3, 'merchant consent gate must remain mounted while loading, on error and after storefront data loads')
+assert.ok(downloads.includes("import ShopAccessGate from '../components/ShopAccessGate'") && downloads.includes('<ShopAccessGate />'), 'merchant order and download route must enforce the same consent gate')
+assert.ok(shopGate.includes("fetch(SUPABASE_URL+'/auth/v1/user'") && shopGate.includes('DEVELOPER_ADMIN_EMAIL') && shopGate.includes('email_confirmed_at||user.confirmed_at'), 'developer admin exemption must verify the signed-in identity with Supabase')
+assert.ok(!shopGate.includes('aerifvx_merchant_session'), 'merchant sessions must not be treated as developer administrator sessions')
+assert.ok(gameStore.includes('return serverProducts.length ? serverProducts : PRODUCTS'), 'developer store must retain built-in products if server catalog is empty')
+assert.ok(gameStore.includes('保留可用商品列表'), 'developer store must preserve products when catalog API fails')
+assert.ok(gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && gameStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'developer store account navigation must use router links')
+assert.ok(merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=login"') && merchantStore.includes('<Link className="store-v2-logout" to="/buyer-account?mode=register"'), 'merchant store account navigation must use router links')
+
+assert.ok(gameStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'developer storefront must mount the consent gate')
+assert.ok(merchantStore.includes('<ShopAccessGate buyerSession={buyerSession} />'), 'merchant storefront must mount the consent gate after loading')
+
+assert.ok(shopGate.includes('announcements.slice(0,2)') && shopGate.includes('合规使用协议'), 'both storefronts must show current announcements and compliance terms before use')
+assert.ok(shopGate.includes('我已阅读并同意，继续使用') && shopGate.includes('您已拒绝本店使用协议') && shopGate.includes('返回 AeRifvX 官网首页'), 'store access requires explicit agreement and refusal must provide an exit path')
+assert.ok(shopGate.includes('aerifvx_store_session') && shopGate.includes('aerifvx_store_consent_v1:'), 'developer admin and account-scoped consent keys must be present')
+assert.ok(shopGate.includes('CONSENT_PREFIX+accountId') && buyerSession.includes('aerifvx_store_consent_v1:'), 'store consent must be scoped to the signed-in account')
+assert.ok(buyerSession.includes('sessionStorage.removeItem(\'aerifvx_store_consent_guest_v1\')'), 'buyer logout must clear guest consent')
+assert.ok(appRouter.includes('routePreloaders') && appRouter.includes("addEventListener('pointerdown', prefetch"), 'route chunks must preload on user interaction to reduce navigation latency')
+
+const captchaFunction = read('../supabase/functions/aerifvx-captcha/index.ts')
+
+const corsFunctionPaths = [
+  '../supabase/functions/buyer-auth/index.ts',
+  '../supabase/functions/developer-auth/index.ts',
+  '../supabase/functions/merchant-auth/index.ts',
+  '../supabase/functions/merchant-login/index.ts',
+  '../supabase/functions/merchant-portal/index.ts',
+  '../supabase/functions/merchant-storefront/index.ts',
+  '../supabase/functions/store-admin/index.ts',
+  '../supabase/functions/aerifvx-captcha/index.ts',
+  '../supabase/functions/create-store-order/index.ts',
+]
+for (const path of corsFunctionPaths) {
+  const source = read(path)
+  assert.ok(source.includes('https://zhengqing634-source.github.io') && source.includes('https://aerifvx-site.pages.dev'), 'CORS allowlist must preserve GitHub Pages and Cloudflare Pages: ' + path)
+  assert.ok(source.includes('responseHeaders.delete("Access-Control-Allow-Origin")') && source.includes('responseHeaders.set("Access-Control-Allow-Origin", origin)'), 'CORS response must echo only an explicitly allowlisted request origin: ' + path)
+  assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'), 'wildcard CORS must not be used: ' + path)
+}
+
+assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS'), 'Turnstile network failures must automatically switch to the first-party CAPTCHA')
+assert.ok(captchaComponent.includes("script.dataset.aerifvxLoadState='error'") && captchaComponent.includes("script?.dataset.aerifvxLoadState==='error'"), 'failed Turnstile scripts must be reset before retry')
+assert.ok(captchaComponent.includes('clearTimeout(timeoutId);timeoutId=null'), 'Turnstile load timeout must stop once its API is ready')
+assert.ok(captchaComponent.includes("data.proof") && captchaComponent.includes("notify(data.proof)"), 'CAPTCHA client must only emit a server-issued proof')
+assert.ok(captchaFunction.includes('TURNSTILE_SECRET_KEY') && captchaFunction.includes('siteverify'), 'Turnstile tokens must be verified server-side')
+assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.includes('verify_aerifvx_captcha'), 'first-party fallback CAPTCHA must use server-side challenge verification')
+assert.ok(captchaFunction.includes('issue_aerifvx_turnstile_proof') && captchaFunction.includes('expires_in: 120'), 'Turnstile proof must remain short-lived and server-issued')
 
 const productIds = [...gameStore.matchAll(/\{ id: '([^']+)'/g)].map((match) => match[1])
 assert.ok(productIds.length > 0, 'developer store should declare products')

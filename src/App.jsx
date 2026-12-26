@@ -108,6 +108,41 @@ function RouteShell() {
   )
 }
 
+const routePreloaders = [
+  [/^\/(?:$|\?)/, () => import('./pages/Home')],
+  [/^\/crypto\/[^/]+/, () => import('./pages/CryptoProject')],
+  [/^\/crypto(?:\/|$)/, () => import('./pages/Crypto')],
+  [/^\/shop(?:\/|$)/, () => import('./pages/Shop')],
+  [/^\/web4(?:\/|$)/, () => import('./pages/Web4')],
+  [/^\/game-store(?:\/|$)/, () => import('./pages/GameStore')],
+  [/^\/game-store-downloads(?:\/|$)/, () => import('./pages/StoreDownloads')],
+  [/^\/game-store-merchant(?:\/|$)/, () => import('./pages/MerchantPortal')],
+  [/^\/merchant-admin(?:\/|$)/, () => import('./pages/MerchantAdminLogin')],
+  [/^\/merchant\/[^/]+\/downloads/, () => import('./pages/StoreDownloads')],
+  [/^\/merchant\/[^/]+/, () => import('./pages/MerchantStorefront')],
+  [/^\/buyer-account/, () => import('./pages/BuyerAccount')],
+  [/^\/buyer-password-recovery/, () => import('./pages/BuyerPasswordRecovery')],
+  [/^\/services\/[^/]+/, () => import('./pages/ServiceDetail')],
+  [/^\/services/, () => import('./pages/Services')],
+  [/^\/about/, () => import('./pages/About')],
+  [/^\/team/, () => import('./pages/Team')],
+  [/^\/news/, () => import('./pages/News')],
+  [/^\/contact/, () => import('./pages/Contact')],
+  [/^\/search/, () => import('./pages/Search')],
+  [/^\/privacy/, () => import('./pages/Privacy')]
+]
+function prefetchRouteFromTarget(target) {
+  const anchor = target?.closest?.('a[href]')
+  if (!anchor) return
+  const href = anchor.getAttribute('href') || ''
+  let path = href
+  if (href.startsWith('#/')) path = href.slice(1).split('?')[0]
+  else if (href.startsWith('/')) path = href.split('?')[0]
+  else return
+  const match = routePreloaders.find(([pattern]) => pattern.test(path))
+  if (match) match[1]().catch(() => {})
+}
+
 function AppChrome() {
   const location = useLocation()
   const [merchantSession, setMerchantSession] = React.useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
@@ -135,6 +170,15 @@ function AppChrome() {
     document.documentElement.classList.toggle('arx-browser-quark', isQuark)
     return () => {
       document.documentElement.classList.remove('arx-browser-lite', 'arx-browser-quark')
+    }
+  }, [])
+  useEffect(() => {
+    const prefetch = event => prefetchRouteFromTarget(event.target)
+    document.addEventListener('pointerdown', prefetch, {capture:true, passive:true})
+    document.addEventListener('focusin', prefetch, true)
+    return () => {
+      document.removeEventListener('pointerdown', prefetch, true)
+      document.removeEventListener('focusin', prefetch, true)
     }
   }, [])
   const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/merchant/')

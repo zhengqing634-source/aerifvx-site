@@ -7,6 +7,8 @@ const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),x=>x.toString(16).padSta
 const hash=async(v:string)=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
 async function body(req:Request){const raw=await req.text();if(raw.length>12000)throw new Error("请求内容过大");const v=JSON.parse(raw);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("请求格式无效");return v as Record<string,unknown>}
 Deno.serve(async(req)=>{
+  const origin = req.headers.get("Origin");
+  const response = await (async () => {
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"方法不允许"},405);
  if(req.headers.get("origin")&&!ALLOWED_ORIGINS.includes(req.headers.get("origin")||""))return json({error:"来源不允许"},403);
@@ -135,4 +137,10 @@ Deno.serve(async(req)=>{
   }
   return json({error:"未知账号操作"},400);
  }catch(e){return json({error:e instanceof Error?e.message:"账号操作失败"},400)}
+  })();
+  const responseHeaders = new Headers(response.headers);
+  responseHeaders.delete("Access-Control-Allow-Origin");
+  if (origin && ALLOWED_ORIGINS.includes(origin)) responseHeaders.set("Access-Control-Allow-Origin", origin);
+  responseHeaders.set("Vary", "Origin");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers: responseHeaders });
 });

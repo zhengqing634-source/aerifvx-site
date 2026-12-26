@@ -8,6 +8,7 @@ import StoreThemeToggle from '../components/StoreThemeToggle'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
+import ShopAccessGate from '../components/ShopAccessGate'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -68,7 +69,9 @@ export default function GameStore() {
       duration: row.duration, expiryType: 'fixed', category: '开发商自有商品', accent: 'mint',
       description: row.description || ''
     }));
-    return [...legacy, ...custom];
+    const serverProducts = [...legacy, ...custom];
+    // 服务端暂时不可达或返回空目录时，不要把原有商品全部隐藏。
+    return serverProducts.length ? serverProducts : PRODUCTS;
   }, [catalogRows, developerRows]);
   const product = useMemo(() => allProducts.find(p => p.id === productId) || allProducts[0] || PRODUCTS[0], [allProducts, productId]);
   const visibleProducts = useMemo(() => allProducts.filter(item => activeCategory === '全部' || item.category === activeCategory), [allProducts, activeCategory]);
@@ -94,9 +97,8 @@ export default function GameStore() {
         setProductId(current => availableIds.has(current) ? current : (rows[0]?.product_id || data.developer_products?.[0]?.product_id || ''));
       } catch (error) {
         if (!alive) return;
-        setCatalogRows([]);
-        setDeveloperRows([]);
-        setMessage(error.message || '商品目录暂时无法读取，请刷新页面重试。');
+        // 保留本地内置商品目录作为离线兜底；网络错误不能让整个商城变成空目录。
+        setMessage('商品目录暂时无法连接，已保留可用商品列表。' + (error.message ? '（' + error.message + '）' : ''));
       }
     };
     loadStoreCatalog();
@@ -320,6 +322,7 @@ export default function GameStore() {
     currentOrder?.payment_status === 'paid' && currentOrder?.license ? '授权已发放' : '等待付款确认'
 
   return <main className="store-v2">
+    <ShopAccessGate buyerSession={buyerSession} />
     <svg className="store-v2-ribbon-canvas" viewBox="0 0 1440 1800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 
 
@@ -362,7 +365,7 @@ export default function GameStore() {
 
     <div className="store-v2-topbar">
       <Link className="store-v2-brand" to="/game-store" aria-label="返回商城首页"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>GAME STORE / DIGITAL ACCESS</small></span></Link>
-      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><a className="store-v2-logout" href="#/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号登录</a><a className="store-v2-logout" href="#/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>注册账号</a><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>忘记密码</a></>}</div>
+      <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><Link className="store-v2-logout" to="/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号登录</Link><Link className="store-v2-logout" to="/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>注册账号</Link><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>忘记密码</a></>}</div>
     </div>
     <nav className="store-v2-actionbar" aria-label="商城功能导航">
       <Link to="/game-store">商城首页</Link>

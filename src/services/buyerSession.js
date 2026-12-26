@@ -32,6 +32,12 @@ export function saveBuyerSession(session) {
 }
 
 export function clearBuyerSession() {
+  try {
+    const current = readBuyerSession()
+    const accountId = current?.account?.id || current?.account?.user_id || current?.user?.id
+    if (accountId) localStorage.removeItem('aerifvx_store_consent_v1:' + accountId)
+    sessionStorage.removeItem('aerifvx_store_consent_guest_v1')
+  } catch {}
   localStorage.removeItem(BUYER_SESSION_KEY)
   emitSessionChange()
 }
