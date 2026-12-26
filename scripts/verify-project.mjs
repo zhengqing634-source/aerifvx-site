@@ -226,3 +226,11 @@ assert.ok(otaWorkflow.includes('workflow_dispatch:') && otaWorkflow.includes('co
 assert.ok(!otaWorkflow.includes('on:\\n  push:'), 'OTA publishing must not run automatically on source pushes')
 
 console.log('AeRifvX OTA verification passed: Android-only activation, checksum validation, manual publishing gate.')
+
+const developerStorageMigration = read('../supabase/migrations/20261226064733_allow_developer_admin_uploads_to_private_project_bucket.sql')
+const developerAdminUpload = read('../src/pages/GameStoreAdmin.jsx')
+assert.ok(developerAdminUpload.includes("uploadOne(runtimeFile, 'developer')") && developerAdminUpload.includes("uploadOne(sourceFile, 'developer-source')"), 'developer runtime and source uploads must use the dedicated developer storage folders')
+assert.ok(developerStorageMigration.includes("lower(u.email) = 'zhengqing634@gmail.com'") && developerStorageMigration.includes('u.email_confirmed_at IS NOT NULL'), 'developer Storage uploads must require the confirmed first-party admin identity')
+assert.ok(developerStorageMigration.includes("v_parts[2] IN ('developer', 'developer-source')") && developerStorageMigration.includes('cardinality(v_parts) = 3'), 'developer Storage uploads must be restricted to exact developer path shapes')
+assert.ok(developerStorageMigration.includes("m.status = 'approved'") && developerStorageMigration.includes('m.server_enabled = true') && developerStorageMigration.includes('m.server_expires_at > now()'), 'merchant project-file upload checks must remain unchanged and require active service')
+console.log('AeRifvX developer Storage verification passed: admin-only developer uploads and unchanged merchant gates.')
