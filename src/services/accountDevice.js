@@ -2,9 +2,8 @@ const DEVICE_KEY = 'aerifvx_account_device_v1'
 
 export function getAccountDeviceInfo() {
   let deviceId = ''
-  try {
-    deviceId = localStorage.getItem(DEVICE_KEY) || ''
-  } catch {
+  try { deviceId = localStorage.getItem(DEVICE_KEY) || '' } catch {}
+  if (!deviceId) {
     try { deviceId = sessionStorage.getItem(DEVICE_KEY) || '' } catch {}
   }
 
