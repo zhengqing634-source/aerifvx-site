@@ -316,11 +316,11 @@ export default function GameStore() {
   const orderAmount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
   const selectedMethod = currentOrder?.payment_method || paymentMethod
   const orderStatus = currentOrder?.license?.status === 'revoked' ? '授权已撤销' :
-    currentOrder?.license?.status === 'expired' ? '授权已过期' :
+    (currentOrder?.license?.status === 'expired' || (currentOrder?.license?.status === 'active' && Date.parse(currentOrder?.license?.expires_at) <= Date.now())) ? '授权已过期' :
     currentOrder?.payment_status === 'cancelled' ? '订单已取消' :
     currentOrder?.payment_review_status === 'pending' ? '付款审核中' :
     currentOrder?.payment_review_status === 'rejected' ? '付款未通过' :
-    currentOrder?.payment_status === 'paid' && currentOrder?.license?.status === 'active' ? '授权已发放' :
+    currentOrder?.payment_status === 'paid' && currentOrder?.license?.status === 'active' && Date.parse(currentOrder?.license?.expires_at) > Date.now() ? '授权已发放' :
     currentOrder?.payment_status === 'paid' && currentOrder?.delivery_status === 'awaiting_integration' ? '授权适配处理中' :
     currentOrder?.payment_status === 'paid' && currentOrder?.delivery_status === 'awaiting_review' ? '授权模式待确认' :
     currentOrder?.payment_status === 'paid' ? '付款已核实，交付处理中' : '等待付款确认'
@@ -431,7 +431,7 @@ export default function GameStore() {
       <div className="store-v2-order-head"><div><span className="store-v2-kicker">03 / ORDER TRACKING</span><h2>最近订单</h2><p>订单状态通过服务器实时查询，审核期间自动刷新。</p></div><span className={'store-v2-status ' + (currentOrder.payment_review_status === 'pending' ? 'pending' : currentOrder.payment_status === 'paid' ? 'success' : currentOrder.payment_review_status === 'rejected' ? 'rejected' : '')}>{orderStatus}</span></div>
       {currentOrder.payment_review_status === 'pending' && <LoadingIndicator label="等待管理员审核 · 系统将自动刷新审核结果" variant="bar" />}
       <div className="store-v2-order-meta"><div><small>订单编号</small><code>{currentOrder.id}</code></div><div><small>商品</small><strong>{currentOrder.selected_game} · {orderProduct.name}</strong></div><div><small>订单金额</small><strong>¥{orderAmount}</strong></div><div><small>付款方式</small><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div></div>
-      {currentOrder.license?.status === 'active' && currentOrder.license.license_key && <div className="store-v2-license"><span>授权密钥</span><code>{currentOrder.license.license_key}</code><small>有效期至 {new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
+      {currentOrder.license?.status === 'active' && Date.parse(currentOrder.license.expires_at) > Date.now() && currentOrder.license.license_key && <div className="store-v2-license"><span>授权密钥</span><code>{currentOrder.license.license_key}</code><small>有效期至 {new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
       <div className="store-v2-order-actions"><button type="button" onClick={() => setShowPaymentModal(true)}>打开付款 / 订单窗口</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? <LoadingIndicator label="查询中" variant="inline" /> : '刷新订单状态'}</button>{currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <button type="button" className="primary" onClick={goToAccountDownloads}>前往下载中心 ↗</button>}{currentOrder.payment_status === 'pending' && currentOrder.payment_review_status === 'not_submitted' && <button type="button" className="subtle" disabled={busy} onClick={cancelOrder}>取消订单</button>}<button type="button" className="subtle" onClick={clearOrder}>清除本机订单凭证</button></div>
       {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && <div className="store-v2-files" id="merchant-order-files"><button type="button" onClick={() => setFilesOpen(v => !v)}>{filesOpen ? '收起文件列表' : '查看已授权文件'}</button>{filesOpen && (currentOrder.files?.length ? currentOrder.files.map(file => <a key={file.id} href={file.download_url} target="_blank" rel="noreferrer"><span>{file.file_name}</span><small>{(file.file_size / 1048576).toFixed(2)} MB</small>下载 ↗</a>) : <p>该商品暂未配置可下载文件。</p>)}</div>}
     </section>}
@@ -445,11 +445,11 @@ export default function GameStore() {
         <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button>
         <div className="store-v2-modal-order"><span>订单号</span><code>{currentOrder.id}</code><span>商品</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong><span>付款方式</span><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div>
         {currentOrder.license?.status === 'revoked' ? <div className="store-v2-review rejected"><b>授权已撤销</b><p>该订单对应的授权已被管理员撤销，密钥不再展示。</p></div> :
-          currentOrder.license?.status === 'expired' ? <div className="store-v2-review rejected"><b>授权已过期</b><p>该授权已超过有效期，密钥不再展示。</p></div> :
+          (currentOrder.license?.status === 'expired' || (currentOrder.license?.status === 'active' && Date.parse(currentOrder.license?.expires_at) <= Date.now())) ? <div className="store-v2-review rejected"><b>授权已过期</b><p>该授权已超过有效期，密钥不再展示。</p></div> :
           currentOrder.payment_status === 'cancelled' ? <div className="store-v2-review rejected"><b>订单已取消</b><p>该订单已在服务器取消，不会进入付款审核或发放授权。</p></div> :
            currentOrder.payment_review_status === 'pending' ? <div className="store-v2-review pending"><b>付款审核中</b><p>管理员正在核验支付订单号，系统会自动刷新状态。</p><LoadingIndicator label="等待管理员审核 · 正在自动查询最新状态" variant="bar" /></div> :
           currentOrder.payment_review_status === 'rejected' ? <div className="store-v2-review rejected"><b>被 AeRifvX 拒绝</b><p>{currentOrder.payment_rejection_reason || '该笔付款信息未通过审核。'}</p></div> :
-          currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active' ? <div className="store-v2-review success"><b>审核通过 · 授权已发放</b><p>你的授权密钥已发放，项目文件下载权限按订单交付状态开放。</p><button type="button" onClick={openOrderDownloads}>前往下载中心 ↗</button></div> :
+          currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active' && Date.parse(currentOrder.license?.expires_at) > Date.now() ? <div className="store-v2-review success"><b>审核通过 · 授权已发放</b><p>你的授权密钥已发放，项目文件下载权限按订单交付状态开放。</p><button type="button" onClick={openOrderDownloads}>前往下载中心 ↗</button></div> :
           currentOrder.payment_status === 'paid' && currentOrder.delivery_status === 'awaiting_integration' ? <div className="store-v2-review pending"><b>中央授权适配处理中</b><p>付款已核实，授权适配尚未完成，当前不会展示密钥或开放下载。请稍后刷新订单。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
           currentOrder.payment_status === 'paid' && currentOrder.delivery_status === 'awaiting_review' ? <div className="store-v2-review pending"><b>授权模式待确认</b><p>付款已核实，商品授权模式仍在确认中，当前不会展示密钥或开放下载。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
           currentOrder.payment_status === 'paid' ? <div className="store-v2-review pending"><b>付款已核实，正在处理交付</b><p>订单已付款，系统正在同步授权与文件状态。请刷新订单查看最新结果。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
