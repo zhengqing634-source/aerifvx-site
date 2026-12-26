@@ -1,5 +1,6 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
 import App from './App'
 import { initializeAndroidOta } from './services/androidOta'
 import './styles/global.css'
