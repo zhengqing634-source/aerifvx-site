@@ -8,6 +8,7 @@ import StoreThemeToggle from '../components/StoreThemeToggle'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
+import ShopAccessGate from '../components/ShopAccessGate'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -320,6 +321,7 @@ export default function GameStore() {
     currentOrder?.payment_status === 'paid' && currentOrder?.license ? '授权已发放' : '等待付款确认'
 
   return <main className="store-v2">
+    <ShopAccessGate buyerSession={buyerSession} />
     <svg className="store-v2-ribbon-canvas" viewBox="0 0 1440 1800" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 
 
