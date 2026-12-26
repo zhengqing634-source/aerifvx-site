@@ -3313,3 +3313,136 @@ body.light .store-download-history{border-color:rgba(69,120,159,.20);background:
 body.light .store-download-history label{color:#426783}
 body.light .store-download-history select{border-color:rgba(69,120,159,.24);background:rgba(255,255,255,.9);color:#234b68}
 @media(max-width:640px){.store-download-history{grid-template-columns:1fr;gap:8px}}
+
+
+/* AeRifvX Liquid Glass navigation — shared by developer and merchant storefronts.
+   Interaction-only highlights keep idle mobile rendering inexpensive. */
+.store-v2-actionbar.arx-liquid-nav{
+  position:relative;
+  isolation:isolate;
+  gap:7px;
+  padding:9px;
+  overflow:hidden;
+  border:1px solid rgba(206,231,250,.30);
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(215,241,255,.17),transparent 44%),
+    linear-gradient(132deg,rgba(154,195,225,.16),rgba(57,91,124,.10) 48%,rgba(190,221,245,.13));
+  -webkit-backdrop-filter:blur(24px) saturate(170%);
+  backdrop-filter:blur(24px) saturate(170%);
+  box-shadow:0 14px 38px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(205,230,250,.12);
+  transition:border-color .28s ease,box-shadow .28s ease,background .28s ease;
+}
+.store-v2-actionbar.arx-liquid-nav:before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:1px;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(112deg,rgba(255,255,255,.11),transparent 28%,rgba(255,255,255,.045) 62%,transparent);
+  opacity:.9;
+}
+.store-v2-actionbar.arx-liquid-nav a{
+  position:relative;
+  z-index:1;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:48px;
+  border:1px solid rgba(215,235,250,.20);
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(235,247,255,.105),rgba(129,170,205,.055));
+  color:#e4f2fc;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(150,195,225,.08),0 4px 12px rgba(0,0,0,.07);
+  -webkit-backdrop-filter:blur(13px) saturate(155%);
+  backdrop-filter:blur(13px) saturate(155%);
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),border-color .24s ease,background .24s ease,box-shadow .24s ease,color .24s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.store-v2-actionbar.arx-liquid-nav a:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(112deg,transparent 20%,rgba(255,255,255,.06) 38%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.08) 61%,transparent 80%);
+  transform:translate3d(-115%,0,0);
+}
+.store-v2-actionbar.arx-liquid-nav a:hover,
+.store-v2-actionbar.arx-liquid-nav a:focus-visible{
+  transform:translateY(-2px);
+  border-color:rgba(208,235,255,.48);
+  background:linear-gradient(145deg,rgba(215,239,255,.19),rgba(120,175,215,.11));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 8px 20px rgba(80,150,205,.14);
+  color:#fff;
+}
+.store-v2-actionbar.arx-liquid-nav a:hover:before,
+.store-v2-actionbar.arx-liquid-nav a:focus-visible:before{
+  opacity:1;
+  animation:arxLiquidNavShine .72s ease-out both;
+}
+.store-v2-actionbar.arx-liquid-nav a:active{
+  transform:translateY(1px) scale(.965);
+  border-color:rgba(218,241,255,.62);
+  background:linear-gradient(145deg,rgba(210,238,255,.25),rgba(120,180,220,.16));
+  box-shadow:inset 0 2px 8px rgba(4,16,28,.20),inset 0 1px 0 rgba(255,255,255,.28);
+  transition-duration:.10s;
+}
+.store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{
+  border-color:rgba(220,241,255,.46);
+  background:linear-gradient(118deg,rgba(207,235,255,.34),rgba(134,190,230,.24) 52%,rgba(177,213,245,.30));
+  color:#f3faff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 5px 16px rgba(90,157,208,.16);
+}
+.store-v2-actionbar.arx-liquid-nav a.store-v2-action-download:hover{
+  background:linear-gradient(118deg,rgba(225,243,255,.48),rgba(149,205,242,.34) 52%,rgba(196,226,250,.42));
+  color:#fff;
+}
+@keyframes arxLiquidNavShine{
+  from{transform:translate3d(-115%,0,0)}
+  to{transform:translate3d(115%,0,0)}
+}
+body.light .store-v2-actionbar.arx-liquid-nav{
+  border-color:rgba(93,139,174,.26);
+  background:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.78),transparent 44%),linear-gradient(132deg,rgba(255,255,255,.76),rgba(191,219,240,.48) 48%,rgba(226,240,250,.70));
+  box-shadow:0 14px 34px rgba(57,100,135,.12),inset 0 1px 0 rgba(255,255,255,.88),inset 0 -1px 0 rgba(89,139,177,.12);
+}
+body.light .store-v2-actionbar.arx-liquid-nav a{
+  border-color:rgba(90,137,174,.22);
+  background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(194,220,239,.38));
+  color:#234b68;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 4px 12px rgba(46,91,128,.07);
+}
+body.light .store-v2-actionbar.arx-liquid-nav a:hover,
+body.light .store-v2-actionbar.arx-liquid-nav a:focus-visible{
+  border-color:rgba(59,125,174,.42);
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(175,213,239,.62));
+  color:#123d5c;
+  box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(55,121,169,.14);
+}
+body.light .store-v2-actionbar.arx-liquid-nav a:active{
+  background:linear-gradient(145deg,rgba(188,220,242,.78),rgba(160,203,232,.58));
+}
+body.light .store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{
+  border-color:rgba(67,125,168,.34);
+  background:linear-gradient(118deg,rgba(207,232,249,.92),rgba(162,207,236,.82) 52%,rgba(218,238,250,.94));
+  color:#163e5b;
+}
+@media(max-width:620px){
+  .store-v2-actionbar.arx-liquid-nav{gap:5px;padding:7px;border-radius:16px}
+  .store-v2-actionbar.arx-liquid-nav a{min-height:44px;padding:8px 4px;border-radius:11px;font-size:10px;letter-spacing:-.02em}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .store-v2-actionbar.arx-liquid-nav{background:linear-gradient(132deg,rgba(31,53,72,.94),rgba(20,37,54,.96));}
+  .store-v2-actionbar.arx-liquid-nav a{background:rgba(122,164,197,.18)}
+  body.light .store-v2-actionbar.arx-liquid-nav{background:linear-gradient(132deg,rgba(239,248,255,.98),rgba(213,232,246,.98))}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-v2-actionbar.arx-liquid-nav,
+  .store-v2-actionbar.arx-liquid-nav a{transition:none!important}
+  .store-v2-actionbar.arx-liquid-nav a:hover:before,
+  .store-v2-actionbar.arx-liquid-nav a:focus-visible:before{animation:none!important}
+  .store-v2-actionbar.arx-liquid-nav a:hover,
+  .store-v2-actionbar.arx-liquid-nav a:active{transform:none!important}
+}
