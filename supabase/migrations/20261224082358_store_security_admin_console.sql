@@ -31,8 +31,13 @@ begin
       where blocked_until > now()
       order by blocked_until desc limit p_limit
     ) b;
-  return jsonb_build_object('events_24h',v_event_count,'active_blocks',v_block_count,
-    'events',v_events,'blocks',v_blocks,'generated_at',now());
+  return jsonb_build_object(
+    'events_24h', v_event_count,
+    'active_blocks', v_block_count,
+    'events', v_events,
+    'blocks', v_blocks,
+    'generated_at', now()
+  );
 end;
 $$;
 
@@ -42,14 +47,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_deleted integer;
+declare
+  v_deleted integer;
 begin
   if p_fingerprint_hash !~ '^[a-f0-9]{64}$' then
     raise exception 'INVALID_FINGERPRINT' using errcode = '22023';
   end if;
-  delete from private.store_security_ip_blocks where fingerprint_hash = p_fingerprint_hash;
+  delete from private.store_security_ip_blocks
+    where fingerprint_hash = p_fingerprint_hash;
   get diagnostics v_deleted = row_count;
-  return jsonb_build_object('success',v_deleted = 1,'released',v_deleted);
+  return jsonb_build_object('success', v_deleted = 1, 'released', v_deleted);
 end;
 $$;
 
