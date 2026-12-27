@@ -251,7 +251,7 @@ export default function MerchantPortal(){
    <p>{maintenance?.active?'服务器维护服务正常运行。':'当前服务器维护服务欠费或已到期，请在商家管理后台完成续费申请。'}</p>
    <div className="merchant-maintenance-meta"><strong>¥6.45 / 24小时</strong>{maintenance?.server_expires_at&&<span>服务到期：{new Date(maintenance.server_expires_at).toLocaleString()}</span>}</div>
     <div className="maintenance-credit-summary">
-     <div className="maintenance-credit-total"><span>当前剩余维护额度</span><strong>{(Number(maintenance?.credits?.total_seconds||0)/86400).toFixed(2)} 天</strong></div>
+     <div className="maintenance-credit-total"><span>当前剩余维护额度</span><strong>{Math.floor(Number(maintenance?.credits?.total_seconds||0)/3600).toLocaleString()} 小时</strong></div>
      {[
       {key:'self_purchase',label:'自主购买剩余',seconds:Number(maintenance?.credits?.self_purchase_seconds||0),tone:'purchase'},
       {key:'developer_gift',label:'开发商赠送剩余',seconds:Number(maintenance?.credits?.developer_gift_seconds||0),tone:'gift'},
@@ -261,7 +261,7 @@ export default function MerchantPortal(){
       const total=grants.reduce((sum,g)=>sum+Number(g.granted_seconds||0),0);
       const percent=total>0?Math.max(0,Math.min(100,item.seconds/total*100)):(item.seconds>0?100:0);
       return <div className="maintenance-credit-row" key={item.key}>
-       <div className="maintenance-credit-label"><span>{item.label}</span><strong>{(item.seconds/86400).toFixed(2)} 天</strong></div>
+       <div className="maintenance-credit-label"><span>{item.label}</span><strong>{Math.floor(item.seconds/3600).toLocaleString()} 小时</strong></div>
        <div className="maintenance-credit-track"><i className={'maintenance-credit-fill '+item.tone} style={{width:percent+'%'}}/></div>
       </div>
      })}
