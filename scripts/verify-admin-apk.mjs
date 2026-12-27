@@ -16,7 +16,7 @@ assert.match(html, /src\/admin-mobile\/main\.jsx/, 'admin APK must use its dedic
 assert.match(entry, /from '\.\.\/pages\/GameStoreAdmin'/, 'developer administrator page must be included')
 assert.match(entry, /from '\.\.\/pages\/MerchantPortal'/, 'merchant onboarding and management portal must be included')
 assert.match(entry, /from '\.\.\/pages\/MerchantAdminLogin'/, 'merchant administrator login must be included')
-assert.doesNotMatch(entry, /pages\/(Home|Shop|GameStore|BuyerAccount|Crypto|Web4)/, 'public site, buyer and unrelated project pages must not be imported')
+assert.doesNotMatch(entry, /pages\/(Home|Shop|GameStore(?!Admin)|BuyerAccount|Crypto|Web4)/, 'public site, buyer and unrelated project pages must not be imported')
 assert.match(entry, /path="\/game-store-admin"/, 'developer admin route must exist')
 assert.match(entry, /path="\/game-store-merchant"/, 'merchant onboarding route must exist')
 assert.match(entry, /path="\/merchant-admin"/, 'merchant administrator login route must exist')
