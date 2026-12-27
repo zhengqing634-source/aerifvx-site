@@ -3588,3 +3588,46 @@ body.light .arx-maintenance-gift-dialog__summary span{color:#617b91}
 body.light .arx-maintenance-gift-dialog__summary strong{color:#244d69}
 @keyframes arxGiftSuccessPop{0%{opacity:0;transform:translateY(10px) scale(.72)}65%{transform:translateY(-2px) scale(1.06)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.arx-maintenance-gift-dialog__icon{animation:none}}
+
+/* Reliability fixes: keep the developer gift dialog outside animated/clipped admin layers. */
+.arx-maintenance-gift-backdrop{
+  position:fixed!important;inset:0!important;z-index:2147483647!important;
+  display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;
+  padding:18px;isolation:isolate;background:rgba(2,5,9,.78);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.arx-maintenance-gift-dialog{
+  position:relative;z-index:1;max-height:min(90dvh,760px);
+  overflow:auto;overscroll-behavior:contain;
+  -webkit-backdrop-filter:blur(14px) saturate(130%);
+  backdrop-filter:blur(14px) saturate(130%);
+}
+.arx-maintenance-gift-dialog__spinner{
+  display:block;width:25px;height:25px;border:2px solid rgba(140,229,191,.28);
+  border-top-color:#8ce5bf;border-radius:50%;animation:arxGiftSpin .8s linear infinite;
+}
+@keyframes arxGiftSpin{to{transform:rotate(360deg)}}
+.developer-admin-legacy.arx-review-ambient::after{
+  animation:none!important;transform:translate3d(0,0,0) rotate(-7deg);
+  will-change:auto;contain:none;
+}
+.developer-admin-legacy.arx-review-ambient{overflow:visible}
+.maintenance-gift-control{contain:layout style}
+.maintenance-gift-control .arx-maintenance-gift-range{
+  display:block;width:100%;min-height:34px;margin:10px 0 4px;
+  touch-action:pan-y;cursor:pointer;accent-color:#71aecd;
+}
+.maintenance-gift-control .arx-maintenance-gift-range::-webkit-slider-thumb{
+  transition:none;box-shadow:0 0 0 4px rgba(91,165,205,.12),0 0 12px rgba(91,165,205,.24);
+}
+.maintenance-gift-control .arx-maintenance-gift-range:active::-webkit-slider-thumb{
+  transform:none;box-shadow:0 0 0 5px rgba(91,165,205,.16),0 0 15px rgba(91,165,205,.32);
+}
+@media(max-width:700px){
+  .arx-maintenance-gift-backdrop{padding:12px}
+  .arx-maintenance-gift-dialog{width:min(460px,100%);padding:24px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .arx-maintenance-gift-dialog__spinner{animation:none}
+  .developer-admin-legacy.arx-review-ambient::after{animation:none!important}
+}
