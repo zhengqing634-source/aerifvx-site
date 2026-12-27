@@ -19,6 +19,8 @@ if (fs.existsSync(generatedAdminHtml) && !fs.existsSync(generatedAdminIndex)) {
 assert.equal(config.appId, 'com.aerifvx.admin', 'admin APK must have its own Android application ID')
 assert.equal(config.appName, 'AeRifvX管理中心', 'admin APK must have a dedicated app name')
 assert.equal(config.webDir, 'dist-admin', 'admin APK must use an isolated web output directory')
+assert.equal(config.server?.hostname, 'aerifvx-site.pages.dev', 'native WebView must use the verified Turnstile hostname')
+assert.ok(!config.server?.url, 'admin APK must continue serving its bundled local assets')
 assert.equal(config.plugins?.CapacitorUpdater?.autoUpdate, false, 'OTA must remain disabled')
 assert.match(html, /src\/admin-mobile\/main\.jsx/, 'admin APK must use its dedicated HTML entry')
 assert.match(entry, /from '\.\.\/pages\/GameStoreAdmin'/, 'developer administrator page must be included')
