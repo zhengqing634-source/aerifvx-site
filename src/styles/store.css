@@ -3758,3 +3758,18 @@ body:not(.light) .merchant-maintenance-actions .maintenance-refresh-loading .arx
 }
 .maintenance-credit-total strong,.maintenance-credit-label strong{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 @media(prefers-reduced-motion:reduce){.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track i{animation-duration:3s}}
+
+
+/* Merchant quota bars: source shares update from the live second-level total. */
+.maintenance-credit-label strong small{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:6px;color:var(--sv-muted,#718397);font-size:10px;font-weight:700;background:rgba(125,155,180,.12);font-variant-numeric:tabular-nums}
+.maintenance-credit-track{position:relative}
+.maintenance-credit-fill{position:relative;overflow:hidden;min-width:0}
+.maintenance-credit-fill:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.04) 34%,rgba(255,255,255,.62) 52%,rgba(255,255,255,.06) 70%,transparent 100%);transform:translateX(-110%);animation:maintenanceCreditLiveSweep 2.8s ease-in-out infinite}
+.maintenance-credit-fill.gift:after{animation-delay:.45s}.maintenance-credit-fill.legacy:after{animation-delay:.9s}
+@keyframes maintenanceCreditLiveSweep{0%,12%{transform:translateX(-110%);opacity:0}38%{opacity:.75}78%,100%{transform:translateX(110%);opacity:0}}
+.merchant-connect-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:22px;background:rgba(5,13,25,.58);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.merchant-connect-panel{width:min(100%,420px);padding:26px;border:1px solid rgba(147,194,224,.3);border-radius:22px;color:#eaf5ff;background:linear-gradient(135deg,rgba(19,48,69,.97),rgba(31,36,68,.97));box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.merchant-connect-panel h2{margin:9px 0 7px;font-size:clamp(20px,4vw,25px)}.merchant-connect-panel p{margin:0 0 12px;color:#b9cfe1;font-size:13px;line-height:1.75}
+.merchant-connect-panel .arx-loading--fluent-bar{width:100%;color:#d5eaff}.merchant-connect-panel .arx-loading-track{height:4px;background:rgba(202,228,246,.18)}.merchant-connect-panel .arx-loading-track i{background:linear-gradient(90deg,transparent,#58a9dc 34%,#d2f1ff 57%,#8ab8f0 78%,transparent)}
+body.light .merchant-connect-overlay{background:rgba(226,237,246,.62)}body.light .merchant-connect-panel{color:#24435d;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(232,241,250,.98));border-color:rgba(65,130,171,.25)}body.light .merchant-connect-panel p{color:#5e758a}body.light .merchant-connect-panel .arx-loading--fluent-bar{color:#315873}
+@media(prefers-reduced-motion:reduce){.maintenance-credit-fill:after{animation-duration:6s}}
