@@ -5,7 +5,7 @@ import ThemeToggle from './ThemeToggle'
 import { company } from '../data/siteData'
 
 const NAV_ITEMS = [
-  { to: '/', label: '首页', idx: '01' },
+  { to: '/home', label: '首页', idx: '01' },
   { to: '/crypto', label: '加密生态', idx: '02' },
   { to: '/web4', label: 'Web4 技术', idx: '03' },
   { to: '/game-store', label: '游戏商城', idx: '04' },
@@ -82,7 +82,7 @@ export default function Navbar() {
     <>
       <header className={`nav${scrolled ? ' scrolled' : ''}`}>
         <div className="nav-inner">
-          <Link to="/" className="brand" aria-label={`${company.brand} 首页`}>
+          <Link to="/home" className="brand" aria-label={`${company.brand} 首页`}>
             <BrandMark size={28} />
             <span>{company.brand}</span>
           </Link>
