@@ -302,3 +302,16 @@ assert.ok(serviceWorker.includes('isHashedAsset') && serviceWorker.includes('aer
 assert.ok(mainEntry.includes("import.meta.env.PROD") && mainEntry.includes('!Capacitor.isNativePlatform()') && mainEntry.includes("serviceWorker.register"), 'PWA service worker must only register in web production, never in the native app')
 assert.ok(fs.existsSync(new URL('../public/offline.html', import.meta.url)), 'PWA offline fallback page must exist')
 console.log('AeRifvX PWA manifest, offline boundary and service-worker safeguards passed.')
+
+
+// Animation lifecycle regressions: modal exit state must reset on each open,
+// route transitions must remain lightweight, and native SVG motion must respect
+// reduced-motion preferences without removing the ribbon artwork.
+const quickPaymentModal = read('../src/components/QuickPaymentModal.jsx')
+const globalMotion = read('../src/styles/global.css')
+const storeMotion = read('../src/styles/motion.css')
+assert.ok(quickPaymentModal.includes('closingRef.current=false') && quickPaymentModal.includes('setClosing(false)'), 'quick payment modal must reset its close latch when reopened')
+assert.ok(globalMotion.includes('pageIn 0.48s') && globalMotion.includes('translateY(10px)'), 'route entrance must use a short, low-distance transition')
+assert.ok(globalMotion.includes('.page-enter { animation: none !important; }'), 'route entrance must respect reduced-motion preferences')
+assert.ok(storeMotion.includes('.store-v2-ribbon-canvas animateTransform { display: none !important; }'), 'native SVG ribbons must stop moving when reduced motion is requested')
+console.log('AeRifvX route, modal lifecycle and reduced-motion animation checks passed.')
