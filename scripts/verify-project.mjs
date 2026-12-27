@@ -312,3 +312,12 @@ assert.ok(gameStore.includes('useStoreInteractionEffects()') && merchantStore.in
 assert.ok(interactionHook.includes('pointerdown') && interactionHook.includes('arx-ripple-active'), 'click feedback must be delegated and pointer-position aware')
 assert.ok(storeCss.includes('arxStoreControlRipple') && storeCss.includes('scroll-snap-type:x proximity'), 'store controls and mobile navigation must include ripple and swipe feedback')
 console.log('AeRifvX developer admin entry and storefront interaction checks passed.')
+
+
+// Developer admin entry must lead to the real existing route and remain
+// protected by the administrator authentication flow.
+const appSource = read('../src/App.jsx')
+const developerAdminSource = read('../src/pages/GameStoreAdmin.jsx')
+assert.ok(appSource.includes('path="/game-store-admin"') && appSource.includes('element={<GameStoreAdmin />}'), 'developer administrator route must remain registered in the website router')
+assert.ok(developerAdminSource.includes("const ADMIN_EMAIL = 'zhengqing634@gmail.com'") && developerAdminSource.includes("authUser?.email?.toLowerCase() !== ADMIN_EMAIL"), 'developer admin page must continue verifying the administrator identity server session')
+console.log('AeRifvX developer administrator route and identity checks passed.')
