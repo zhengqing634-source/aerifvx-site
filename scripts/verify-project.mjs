@@ -292,6 +292,14 @@ for (const header of ['X-Content-Type-Options: nosniff','Referrer-Policy: strict
   assert.ok(responseHeaders.includes(header), 'Cloudflare Pages security headers must include ' + header);
 }
 
+// Cloudflare Pages must enforce the same origin allowlist as the document CSP.
+const enforcedCsp = responseHeaders.match(/Content-Security-Policy:\s*(.+)/)?.[1] || ''
+for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-src 'self' https://challenges.cloudflare.com", "form-action 'self'", "upgrade-insecure-requests"]) {
+  assert.ok(enforcedCsp.includes(directive), 'response CSP must enforce ' + directive)
+}
+assert.ok(enforcedCsp.includes("connect-src 'self'") && enforcedCsp.includes('https://pgcveuohlpvygipzbqio.supabase.co') && enforcedCsp.includes('https://api.coingecko.com') && enforcedCsp.includes('https://api.dexscreener.com'), 'response CSP must preserve only the configured Supabase and market-data connections')
+assert.ok(responseHeaders.includes('X-Permitted-Cross-Domain-Policies: none') && responseHeaders.includes('X-DNS-Prefetch-Control: off'), 'Cloudflare Pages must disable legacy cross-domain policies and DNS prefetch')
+
 // Dependency automation is review-only: it opens PRs rather than silently upgrading production packages.
 const dependabot = read('../.github/dependabot.yml');
 assert.ok(dependabot.includes('package-ecosystem: npm') && dependabot.includes('package-ecosystem: github-actions') && dependabot.includes('interval: weekly'), 'Dependabot must monitor npm and GitHub Actions dependencies weekly');
