@@ -92,6 +92,7 @@ export default function TurnstileCaptcha({onToken}){
     const id=window.turnstile.render(mountRef.current,{
      sitekey:TURNSTILE_SITE_KEY,
      theme:'auto',
+     action:'aerifvx_auth',
      callback:token=>exchangeTurnstile(token),
      'expired-callback':()=>{
       clearProof()
@@ -144,7 +145,7 @@ export default function TurnstileCaptcha({onToken}){
    script.addEventListener('load',onScriptLoad)
    script.addEventListener('error',onScriptError)
    pollId=setInterval(tryMount,100)
-   timeoutId=setTimeout(()=>fallback('原有人机验证加载超时。'),TURNSTILE_TIMEOUT_MS)
+   timeoutId=setTimeout(()=>{if(script)script.dataset.aerifvxLoadState='error';fallback('原有人机验证加载超时。')},TURNSTILE_TIMEOUT_MS)
    tryMount()
   }
   return()=>{
@@ -211,8 +212,8 @@ export default function TurnstileCaptcha({onToken}){
     <button type="button" onClick={()=>setAttempt(v=>v+1)} disabled={loading||verifying} aria-label="刷新验证码" style={{padding:'9px 12px',borderRadius:10}}>换一张</button>
    </div>
    <div style={{display:'flex',gap:8,marginTop:9,alignItems:'center'}}>
-    <input value={answer} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g,'').slice(0,6))} maxLength={6} inputMode="text" autoComplete="off" aria-label="输入图形验证码" placeholder="输入图片中的6位字符" disabled={!challenge||loading||verifying}/>
-    <button type="button" onClick={verify} disabled={!challenge||answer.length!==6||loading||verifying}>{verifying?'验证中…':'验证'}</button>
+    <input value={answer} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g,'').slice(0,6))} maxLength={6} inputMode="text" autoComplete="off" aria-label="输入图形验证码" placeholder="输入图片中的6位字符" disabled={!challenge||loading||verifying} style={{minWidth:0,flex:1}}/>
+    <button type="button" onClick={verify} disabled={!challenge||answer.length!==6||loading||verifying} style={{padding:"10px 14px",borderRadius:10,whiteSpace:"nowrap"}}>{verifying?'验证中…':'验证'}</button>
    </div>
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
