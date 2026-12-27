@@ -86,7 +86,7 @@ async function bindAccountDevice(supabase: any, req: Request, serviceKey: string
   if (error) throw error;
   return data?.allowed === true
     ? { allowed: true }
-    : { allowed: false, error: "此设备已达到最多绑定 4 个普通用户/商家账号的限制。" };
+    : { allowed: false, error: "此设备已达到最多绑定 2 个普通用户/商家账号的限制。" };
 }
 
 async function consumeCaptchaProof(supabase: any, proof: string) {
