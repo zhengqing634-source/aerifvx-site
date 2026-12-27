@@ -64,7 +64,7 @@ Deno.serve(async(req)=>{
   async function bind(userId:string){
    const {data,error}=await admin.rpc("bind_store_account_device_multi",{p_device_hashes:[deviceHash,merchantDeviceHash],p_user_id:userId,p_account_type:"buyer",p_device_model:deviceModel,p_user_agent_hash:uaHash,p_ip_hash:ipHash});
    if(error)throw new Error("设备绑定校验失败，请稍后重试。");
-   if(!data?.allowed)throw Object.assign(new Error("该设备已绑定4个账号，无法继续创建或登录新账号。"),{status:429,code:"DEVICE_ACCOUNT_LIMIT"});
+   if(!data?.allowed)throw Object.assign(new Error("该设备已达到2个账号上限，无法继续创建或登录新账号。"),{status:429,code:"DEVICE_ACCOUNT_LIMIT"});
   }
   async function finishLogin(data:any){
    if(!data?.user?.id||!data?.session?.access_token)throw new Error("登录验证失败。请检查邮箱和密码。");

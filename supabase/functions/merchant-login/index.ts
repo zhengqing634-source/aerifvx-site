@@ -103,7 +103,7 @@ Deno.serve(async(req:Request)=>{
    p_ip_hash:ipHash
   });
   if(bindingError)throw bindingError;
-  if(!binding?.allowed)return reply({error:"该设备已绑定4个账号，无法继续登录新的商家账号。",code:"DEVICE_ACCOUNT_LIMIT",account_count:Number(binding.account_count||4)},429);
+  if(!binding?.allowed)return reply({error:"该设备已达到2个账号上限，无法继续登录新的商家账号。",code:"DEVICE_ACCOUNT_LIMIT",account_count:Number(binding.account_count||2)},429);
   return reply({session:data.session,user:data.user});
  }catch(error){
   const status=Number((error as any)?.status||500);
