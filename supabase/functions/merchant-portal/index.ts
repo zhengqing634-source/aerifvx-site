@@ -563,10 +563,7 @@ Deno.serve(async (req: Request) => {
         .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       if (!data) return json({ error: "尚未找到商家资料，请先完成入驻申请。" }, 404);
-      if (body.device_id) {
-        const deviceBinding = await bindAccountDevice(supabase, req, serviceKey, body, user.id, "merchant");
-        if (!deviceBinding.allowed) return json({ error: deviceBinding.error, code: "DEVICE_ACCOUNT_LIMIT" }, 429);
-      }
+      // Device/account quota applies to new merchant registration only, never to an existing merchant profile/login.
       return json({ merchant: data });
     }
 
