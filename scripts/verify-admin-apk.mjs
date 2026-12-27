@@ -38,7 +38,7 @@ if (fs.existsSync(outDir)) {
     }
   }
   walk(outDir)
-  assert.ok(files.some(file => file.pathname.endsWith('.html')), 'admin build must contain an HTML entry')
+  assert.ok(files.some(file => file.pathname.endsWith('/index.html')), 'admin build must contain the Capacitor index.html entry')
   assert.ok(files.some(file => file.pathname.endsWith('.js')), 'admin build must contain JavaScript')
 }
 console.log('Admin APK scope checks passed: developer admin + merchant portal/onboarding + merchant admin login only.')
