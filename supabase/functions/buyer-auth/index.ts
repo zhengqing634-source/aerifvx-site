@@ -5,6 +5,25 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:cors});
 const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const hash=async(v:string)=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));
+async function verifyTurnstileToken(token:string,req:Request){
+ const secret=Deno.env.get("TURNSTILE_SECRET_KEY");
+ if(!secret)throw Object.assign(new Error("原有人机验证服务未配置，请联系平台管理员。"),{status:503,code:"CAPTCHA_CONFIG"});
+ if(!token||token.length>2048)throw Object.assign(new Error("原有人机验证凭证无效，请重新验证。"),{status:400,code:"CAPTCHA_FAILED"});
+ const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-real-ip")||"";
+ const form=new URLSearchParams({secret,response:token,remoteip:ip,idempotency_key:crypto.randomUUID()});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+ let response:Response;
+ try{response=await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form,signal:controller.signal})}
+ catch(error){if(error instanceof Error&&error.name==="AbortError")throw Object.assign(new Error("人机验证服务响应超时，请重试。"),{status:503,code:"CAPTCHA_TIMEOUT"});throw Object.assign(new Error("人机验证服务暂时无法连接，请重试。"),{status:503,code:"CAPTCHA_UNAVAILABLE"})}
+ finally{clearTimeout(timer)}
+ const result=await response.json().catch(()=>({}));
+ const allowedHostnames=new Set(ALLOWED_ORIGINS.map(value=>new URL(value).hostname));
+ const origin=req.headers.get("origin"),expectedHostname=origin?new URL(origin).hostname:null;
+ if(!response.ok||result.success!==true||!allowedHostnames.has(String(result.hostname||"").toLowerCase())||(expectedHostname&&String(result.hostname||"").toLowerCase()!==expectedHostname)||result.action!=="aerifvx_auth"){
+  console.warn("buyer-auth Turnstile rejected",{codes:result["error-codes"]||[],hostname:result.hostname||null,action:result.action||null});
+  throw Object.assign(new Error("原有人机验证未通过，请重新验证。"),{status:400,code:"CAPTCHA_FAILED"});
+ }
+}
 async function body(req:Request){const raw=await req.text();if(raw.length>12000)throw new Error("请求内容过大");const v=JSON.parse(raw);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("请求格式无效");return v as Record<string,unknown>}
 Deno.serve(async(req)=>{
   const origin = req.headers.get("Origin");
@@ -15,13 +34,24 @@ Deno.serve(async(req)=>{
  try{
   const b=await body(req),action=String(b.action||""),url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!anon||!service)return json({error:"账号服务配置不完整"},503);
-  const proof=String(b.captcha_proof||""),ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
+  const credential=String(b.captcha_proof||"");
+  const proof=credential.startsWith("proof:")?credential.slice("proof:".length):"";
+  const captchaToken=credential.startsWith("turnstile:")?credential.slice("turnstile:".length):"";
+  const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  if(["register_email","register_username","login","verify_email","create_recovery_codes","reset_password"].includes(action)){
-   if(!proof||proof.length>256)return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
-   const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await hash(proof)});
-   if(consumeError)throw consumeError;
-   if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  const captchaActions=["register_email","register_username","login","verify_email","create_recovery_codes","reset_password"];
+  if(captchaActions.includes(action)){
+   if(["register_email","login"].includes(action)){
+    if(!captchaToken||captchaToken.length>2048)return json({error:"登录和邮箱注册必须完成人机验证。请重新加载原有验证后再试。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
+   }else if(proof){
+    const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await hash(proof)});
+    if(consumeError)throw consumeError;
+    if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
+   }else if(captchaToken){
+    await verifyTurnstileToken(captchaToken,req);
+   }else{
+    return json({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
+   }
   }
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   // 设备绑定只用于注册、登录和邮箱验证；密码恢复由 CAPTCHA + 一次性恢复码验证，
@@ -47,7 +77,7 @@ Deno.serve(async(req)=>{
   if(action==="register_email"){
    const email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128)return json({error:"请输入有效邮箱，密码需为8–128位（恰好8位也可以）。"},400);
-   const {data,error}=await auth.auth.signUp({email,password,options:{data:{account_type:"buyer",login_mode:"email_otp"}}});
+   const {data,error}=await auth.auth.signUp({email,password,options:{captchaToken,data:{account_type:"buyer",login_mode:"email_otp"}}});
    if(error)throw error;
    if(!data.user?.id)return json({error:"注册请求未完成，请重试。"},400);
    if(data.user.identities&&data.user.identities.length===0)return json({error:"该邮箱已注册，请直接登录或使用找回密码功能。"},409);
@@ -97,7 +127,7 @@ Deno.serve(async(req)=>{
     if(error||!row||row.login_mode!=="username_password")return json({error:"账号或密码错误。"},401);
     email=identity+"@buyer.aerifvx.invalid";
    }
-   const {data,error}=await auth.auth.signInWithPassword({email,password,options:{}});
+   const {data,error}=await auth.auth.signInWithPassword({email,password,options:{captchaToken}});
    if(error)return json({error:"账号或密码错误。",code:"INVALID_CREDENTIALS"},401);
    const result=await finishLogin(data);
    return json({ok:true,...result});
