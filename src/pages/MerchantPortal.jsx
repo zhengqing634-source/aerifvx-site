@@ -12,23 +12,36 @@ const PUBLIC_STORE_ORIGIN='https://aerifvx-site.pages.dev'
 const merchantStoreUrl=slug=>PUBLIC_STORE_ORIGIN+'/#/merchant/'+encodeURIComponent(slug)
 const formatMaintenanceDuration=seconds=>{const value=Math.max(0,Math.ceil(Number(seconds)||0));const days=Math.floor(value/86400),hours=Math.floor(value%86400/3600),minutes=Math.floor(value%3600/60),secs=value%60;return days>0?`${days}天 ${String(hours).padStart(2,'0')}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`:`${hours}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`}
 const maintenanceRemainingSeconds=(credits,source,now,fetchedAt)=>{const grants=Array.isArray(credits?.grants)?credits.grants:[];const relevant=source==='total'?grants:grants.filter(g=>g.source===source);if(relevant.length){const remainingMs=relevant.reduce((sum,g)=>{const start=new Date(g.starts_at||0).getTime(),end=new Date(g.expires_at||0).getTime();if(!Number.isFinite(end)||end<=0)return sum;return sum+Math.max(0,end-Math.max(now,Number.isFinite(start)?start:now))},0);return Math.max(0,Math.ceil(remainingMs/1000))}const raw=Number(credits?.[source==='total'?'total_seconds':source+'_seconds']||0);return Math.max(0,Math.ceil(raw-Math.max(0,now-fetchedAt)/1000))}
+const maintenanceUsedSeconds=(credits,source,now)=>{
+ const grants=Array.isArray(credits?.grants)?credits.grants.filter(g=>g.source===source):[]
+ return Math.max(0,Math.floor(grants.reduce((sum,g)=>{
+  const start=new Date(g.starts_at||0).getTime(),end=new Date(g.expires_at||0).getTime()
+  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return sum
+  const granted=Math.max(0,Number(g.granted_seconds)||Math.floor((end-start)/1000))
+  const elapsed=Math.max(0,Math.min(end,now)-start)/1000
+  return sum+Math.min(granted,elapsed)
+ },0)))
+}
 function MaintenanceCreditSummary({credits,fetchedAt}){
  const [now,setNow]=useState(()=>Date.now())
  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[])
+ const legacyGrants=Array.isArray(credits?.grants)?credits.grants.filter(g=>g.source==='legacy'):[]
+ const legacyGrantedSeconds=legacyGrants.reduce((sum,g)=>sum+Math.max(0,Number(g.granted_seconds)||0),0)
  const items=[
   {key:'self_purchase',label:'自主购买剩余',tone:'purchase'},
   {key:'developer_gift',label:'开发商赠送剩余',tone:'gift'},
-  {key:'legacy',label:'历史维护额度',tone:'legacy'}
- ].map(item=>({...item,seconds:maintenanceRemainingSeconds(credits,item.key,now,fetchedAt)}))
- // The displayed total is reconciled with all visible buckets so each bar has one shared, accurate denominator.
- const totalSeconds=Math.max(items.reduce((sum,item)=>sum+item.seconds,0),maintenanceRemainingSeconds(credits,'total',now,fetchedAt))
+  {key:'legacy',label:'历史维护额度（已用）',tone:'legacy'}
+ ].map(item=>({...item,seconds:item.key==='legacy'?maintenanceUsedSeconds(credits,'legacy',now):maintenanceRemainingSeconds(credits,item.key,now,fetchedAt),capacitySeconds:item.key==='legacy'?legacyGrantedSeconds:0}))
+ // The displayed total is reconciled with all visible remaining buckets; legacy usage is tracked separately.
+ const totalSeconds=Math.max(items.filter(item=>item.key!=='legacy').reduce((sum,item)=>sum+item.seconds,0),maintenanceRemainingSeconds(credits,'total',now,fetchedAt))
  return <div className="maintenance-credit-summary">
   <div className="maintenance-credit-total"><span>当前剩余维护额度</span><strong>{formatMaintenanceDuration(totalSeconds)}</strong></div>
   {items.map(item=>{
-   const percent=totalSeconds>0?Math.max(0,Math.min(100,item.seconds/totalSeconds*100)):0
+   const denominator=item.key==='legacy'?item.capacitySeconds:totalSeconds
+    const percent=denominator>0?Math.max(0,Math.min(100,item.seconds/denominator*100)):0
    return <div className="maintenance-credit-row" key={item.key}>
     <div className="maintenance-credit-label"><span>{item.label}</span><strong>{formatMaintenanceDuration(item.seconds)} <small>{percent.toFixed(1)}%</small></strong></div>
-    <div className="maintenance-credit-track" role="progressbar" aria-label={item.label+'占当前总维护额度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percent.toFixed(1))}><i className={'maintenance-credit-fill '+item.tone} style={{'--maintenance-credit-percent':percent+'%'}}/></div>
+    <div className="maintenance-credit-track" role="progressbar" aria-label={item.key==='legacy'?'历史维护额度已使用比例':item.label+'占当前剩余维护额度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percent.toFixed(1))}><i className={'maintenance-credit-fill '+item.tone} style={{'--maintenance-credit-percent':percent+'%'}}/></div>
    </div>
   })}
  </div>
