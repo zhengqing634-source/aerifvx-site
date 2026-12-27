@@ -15,6 +15,11 @@ on:
       - 'src/pages/MerchantPortal.jsx'
       - 'src/pages/MerchantAdminLogin.jsx'
       - 'scripts/verify-admin-apk.mjs'
+      - 'supabase/functions/aerifvx-captcha/**'
+      - 'supabase/functions/developer-auth/**'
+      - 'supabase/functions/merchant-login/**'
+      - 'supabase/functions/merchant-portal/**'
+      - 'supabase/functions/store-admin/**'
       - 'package.json'
       - '.github/workflows/android-apk.yml'
   pull_request:
@@ -27,6 +32,11 @@ on:
       - 'src/pages/MerchantPortal.jsx'
       - 'src/pages/MerchantAdminLogin.jsx'
       - 'scripts/verify-admin-apk.mjs'
+      - 'supabase/functions/aerifvx-captcha/**'
+      - 'supabase/functions/developer-auth/**'
+      - 'supabase/functions/merchant-login/**'
+      - 'supabase/functions/merchant-portal/**'
+      - 'supabase/functions/store-admin/**'
       - 'package.json'
       - '.github/workflows/android-apk.yml'
 
