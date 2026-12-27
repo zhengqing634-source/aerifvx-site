@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import GameStore from '../pages/GameStore'
 import StoreDownloads from '../pages/StoreDownloads'
+import MerchantStorefront from '../pages/MerchantStorefront'
 import BuyerAccount from '../pages/BuyerAccount'
 import BuyerPasswordRecovery from '../pages/BuyerPasswordRecovery'
 import GameStoreAdmin from '../pages/GameStoreAdmin'
@@ -28,6 +29,7 @@ function AdminRouteShell() {
         <Route path="/game-store" element={<GameStore />} />
         <Route path="/game-store-downloads" element={<StoreDownloads />} />
         <Route path="/merchant/:slug/downloads" element={<StoreDownloads />} />
+        <Route path="/merchant/:slug" element={<MerchantStorefront />} />
         <Route path="/buyer-account" element={<BuyerAccount />} />
         <Route path="/buyer-password-recovery" element={<BuyerPasswordRecovery />} />
         <Route path="/game-store-admin" element={<GameStoreAdmin />} />
