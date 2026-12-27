@@ -3,6 +3,18 @@ name: Build AeRifvX Admin Center APK
 on:
   # Deliberate manual build only; this package contains admin/onboarding features, not the public store.
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'admin-mobile.html'
+      - 'capacitor.admin.config.json'
+      - 'vite.admin.config.js'
+      - 'src/admin-mobile/**'
+      - 'src/pages/GameStoreAdmin.jsx'
+      - 'src/pages/MerchantPortal.jsx'
+      - 'src/pages/MerchantAdminLogin.jsx'
+      - 'scripts/verify-admin-apk.mjs'
+      - 'package.json'
+      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
