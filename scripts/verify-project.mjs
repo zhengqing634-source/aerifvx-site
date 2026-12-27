@@ -392,3 +392,21 @@ assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" repla
 const securityReviewDoc = read('../security/PRODUCTION_SECURITY_REVIEW.md')
 assert.ok(securityReviewDoc.includes('Manual dashboard action still required') && securityReviewDoc.includes('leaked-password protection disabled'), 'security review must clearly disclose Supabase dashboard-only hardening still pending')
 console.log('AeRifvX storefront default and retained company homepage navigation checks passed.')
+
+
+// Client-rendering and IDOR regression guards.
+function listSourceFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const fullPath = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory)
+    return entry.isDirectory() ? listSourceFiles(fullPath) : [fullPath]
+  })
+}
+const clientSourceText = listSourceFiles(new URL('../src/', import.meta.url))
+  .filter(path => /\\.(?:js|jsx|ts|tsx)$/.test(path.pathname))
+  .map(path => fs.readFileSync(path, 'utf8')).join('\\n')
+assert.ok(!clientSourceText.includes('dangerouslySetInnerHTML') && !clientSourceText.includes('new Function(') && !/\\beval\\s*\\(/.test(clientSourceText), 'client code must not introduce raw HTML injection or dynamic code evaluation sinks')
+assert.ok(orderFunction.includes('.eq("guest_token_hash", tokenHash)') && orderFunction.includes('delivery_status === "delivered"'), 'guest order lookups and file release must require the order-specific secret and delivered state')
+assert.ok(orderFunction.includes('file.owner_type === "developer"') && orderFunction.includes('file.merchant_id === order.merchant_id'), 'order file access must preserve developer/merchant ownership boundaries')
+assert.ok(merchantFunction.includes('.eq("guest_token_hash", tokenHash)') && merchantFunction.includes('file.merchant_id===o.merchant_id'), 'merchant storefront order/file access must be bound to the order token and matching merchant')
+assert.ok(orderFunction.includes('createSignedUrl(file.storage_path, 600') && merchantFunction.includes('createSignedUrl(file.storage_path,600'), 'project downloads must use short-lived signed URLs rather than public object paths')
+console.log('AeRifvX client injection and order/file IDOR regression guards passed.')
