@@ -3851,3 +3851,16 @@ body.light .merchant-connect-overlay{background:rgba(226,237,246,.62)}body.light
 @media(prefers-reduced-motion:reduce){
   .maintenance-credit-summary .maintenance-credit-fill{transition:none}
 }
+
+/* A visible one-second heartbeat confirms the bar is live even when a single second is a sub-pixel change. */
+.maintenance-credit-summary .maintenance-credit-track[data-live-second="0"]{
+  box-shadow:inset 0 1px 2px rgba(12,25,42,.14),0 0 0 1px rgba(111,159,190,.08);
+}
+.maintenance-credit-summary .maintenance-credit-track[data-live-second="1"]{
+  box-shadow:inset 0 1px 2px rgba(12,25,42,.1),0 0 0 1px rgba(111,177,211,.42),0 0 8px rgba(111,177,211,.2);
+}
+.maintenance-credit-summary .maintenance-credit-fill .maintenance-credit-live-edge{
+  width:3px;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),#fff,rgba(255,255,255,.65));
+  box-shadow:0 0 8px 1px rgba(255,255,255,.8);
+}
