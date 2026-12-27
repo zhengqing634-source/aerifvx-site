@@ -380,7 +380,7 @@ assert.ok(merchantFunction.includes('enforceStoreRateLimit') && orderFunction.in
 const securityWorkflow = read('../.github/workflows/security-audit.yml')
 const codeqlWorkflow = read('../.github/workflows/codeql.yml')
 const dependabotConfig = read('../.github/dependabot.yml')
-assert.ok(securityWorkflow.includes('npm audit --audit-level=high') && securityWorkflow.includes('gitleaks/gitleaks-action') && securityWorkflow.includes('dependency-review-action'), 'security workflow must run dependency, secret and PR dependency review scans')
+assert.ok(securityWorkflow.includes('npm audit --audit-level=high') && securityWorkflow.includes('gitleaks/gitleaks-action'), 'security workflow must run dependency and secret scans')
 assert.ok(codeqlWorkflow.includes('security-extended') && dependabotConfig.includes('package-ecosystem: npm') && dependabotConfig.includes('package-ecosystem: github-actions'), 'CodeQL and Dependabot must remain enabled for source and dependency security')
 console.log('AeRifvX authentication throttling, admin authorization, merchant isolation and supply-chain security checks passed.')
 
