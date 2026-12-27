@@ -42,26 +42,15 @@ function AdminHub() {
   )
 }
 
-function AdminPageFrame({ children }) {
-  return (
-    <>
-      <nav className="admin-apk-subnav" aria-label="管理中心导航">
-        <button type="button" className="admin-apk-back" onClick={() => { window.location.hash = "#/" }}>← 返回管理中心</button>
-      </nav>
-      {children}
-    </>
-  )
-}
-
 function AdminApp() {
   return (
     <HashRouter>
       <Routes>
         <Route path="/" element={<AdminHub />} />
         <Route path="/admin-hub" element={<AdminHub />} />
-        <Route path="/game-store-admin" element={<AdminPageFrame><GameStoreAdmin /></AdminPageFrame>} />
-        <Route path="/game-store-merchant" element={<AdminPageFrame><MerchantPortal /></AdminPageFrame>} />
-        <Route path="/merchant-admin" element={<AdminPageFrame><MerchantAdminLogin /></AdminPageFrame>} />
+        <Route path="/game-store-admin" element={<GameStoreAdmin />} />
+        <Route path="/game-store-merchant" element={<MerchantPortal />} />
+        <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
