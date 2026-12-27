@@ -9,6 +9,7 @@ import QuickPaymentModal from '../components/QuickPaymentModal'
 import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import ShopAccessGate from '../components/ShopAccessGate'
+import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -34,6 +35,7 @@ const ORDER_STORAGE_KEY = 'aerifvx_guest_store_order'
 const CATEGORIES = ['全部', '射击竞技', '动作冒险', '开放世界', '开发商自有商品']
 
 export default function GameStore() {
+  useStoreInteractionEffects()
   useSEO({ title: '游戏工具商城', description: 'AeRifvX 游戏效率工具独立商城，注册登录后下单，扫码支付，订单与授权统一管理。' })
   const [productId, setProductId] = useState('delta_day')
   const [catalogRows, setCatalogRows] = useState(null);
@@ -377,10 +379,11 @@ export default function GameStore() {
       <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={()=>setShowQuickPayment(true)}>快捷缴费</button><button type="button" className="store-v2-logout" onClick={copyDeveloperStoreUrl}>复制商城网址</button>{buyerSession?.access_token ? <><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号中心</a><button type="button" className="store-v2-logout" onClick={quickLogout}>退出登录</button></> : <><Link className="store-v2-logout" to="/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>账号登录</Link><Link className="store-v2-logout" to="/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>注册账号</Link><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/game-store')}>忘记密码</a></>}</div>
     </div>
     <nav className="store-v2-actionbar arx-liquid-nav" aria-label="商城功能导航">
-      <Link to="/game-store">店铺首页</Link>
+      <Link to="/game-store" aria-current="page">店铺首页</Link>
       <a href="#store-v2-catalog" onClick={e=>{e.preventDefault();document.getElementById('store-v2-catalog')?.scrollIntoView({behavior:'smooth',block:'start'})}}>全部商品</a>
       <Link to="/game-store-downloads">订单与下载</Link>
       <Link to="/merchant-admin">商家入口</Link>
+      <Link to="/game-store-admin">开发商管理</Link>
       <a className="store-v2-action-download" href="#store-order-configuration" onClick={e=>{e.preventDefault();document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'start'})}}>立即选购 ↗</a>
     </nav>
 
