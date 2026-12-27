@@ -3773,3 +3773,53 @@ body:not(.light) .merchant-maintenance-actions .maintenance-refresh-loading .arx
 .merchant-connect-panel .arx-loading--fluent-bar{width:100%;color:#d5eaff}.merchant-connect-panel .arx-loading-track{height:4px;background:rgba(202,228,246,.18)}.merchant-connect-panel .arx-loading-track i{background:linear-gradient(90deg,transparent,#58a9dc 34%,#d2f1ff 57%,#8ab8f0 78%,transparent)}
 body.light .merchant-connect-overlay{background:rgba(226,237,246,.62)}body.light .merchant-connect-panel{color:#24435d;background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(232,241,250,.98));border-color:rgba(65,130,171,.25)}body.light .merchant-connect-panel p{color:#5e758a}body.light .merchant-connect-panel .arx-loading--fluent-bar{color:#315873}
 @media(prefers-reduced-motion:reduce){.maintenance-credit-fill:after{animation-duration:6s}}
+
+
+/* Merchant maintenance quota bars: explicit independent percentages, visible live motion. */
+.maintenance-credit-summary .maintenance-credit-row{min-width:0}
+.maintenance-credit-summary .maintenance-credit-track{
+  position:relative;display:block;width:100%;height:8px;overflow:hidden;
+  border-radius:999px;background:rgba(130,151,174,.2);
+  box-shadow:inset 0 1px 2px rgba(12,25,42,.14);
+}
+.maintenance-credit-summary .maintenance-credit-fill{
+  display:block;position:relative;height:100%;min-width:0;max-width:100%;
+  width:var(--maintenance-credit-percent,0%)!important;
+  border-radius:inherit;overflow:hidden;transform:translateZ(0);
+  transition:width .9s cubic-bezier(.22,.75,.25,1);
+  box-shadow:0 0 9px rgba(102,174,219,.24);
+}
+.maintenance-credit-summary .maintenance-credit-fill.purchase{
+  background:linear-gradient(90deg,#55a7d4 0%,#86c6e7 55%,#a9d8f0 100%);
+}
+.maintenance-credit-summary .maintenance-credit-fill.gift{
+  background:linear-gradient(90deg,#39a989 0%,#6fc7a7 55%,#a1dfb8 100%);
+  box-shadow:0 0 10px rgba(73,190,148,.25);
+}
+.maintenance-credit-summary .maintenance-credit-fill.legacy{
+  background:linear-gradient(90deg,#8794a5,#b5bfca);
+}
+.maintenance-credit-summary .maintenance-credit-fill:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.06) 35%,rgba(255,255,255,.58) 50%,rgba(255,255,255,.08) 65%,transparent 100%);
+  transform:translateX(-120%);animation:maintenanceCreditLiveSweep 2.4s ease-in-out infinite;
+}
+.maintenance-credit-summary .maintenance-credit-fill.gift:after{animation-delay:.5s}
+.maintenance-credit-summary .maintenance-credit-fill.legacy:after{animation-delay:1s}
+.maintenance-credit-summary .maintenance-credit-label strong small{
+  display:inline-block;min-width:42px;margin-left:3px;opacity:.8;
+  font-variant-numeric:tabular-nums;
+}
+@keyframes maintenanceCreditLiveSweep{
+  0%{transform:translateX(-120%);opacity:.3}
+  35%{opacity:1}
+  100%{transform:translateX(120%);opacity:.45}
+}
+.merchant-profile-loading>.arx-loading--fluent-bar{
+  display:flex;width:100%;margin:14px 0 8px;
+}
+.merchant-profile-loading>.arx-loading--fluent-bar .arx-loading-track{height:4px}
+@media(prefers-reduced-motion:reduce){
+  .maintenance-credit-summary .maintenance-credit-fill{transition:none}
+  .maintenance-credit-summary .maintenance-credit-fill:after{animation-duration:6s}
+}
