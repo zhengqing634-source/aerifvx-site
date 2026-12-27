@@ -341,6 +341,13 @@ assert.ok(developerAdminSource.includes("const ADMIN_EMAIL = 'zhengqing634@gmail
 console.log('AeRifvX developer administrator route and identity checks passed.')
 
 
+const globalStyles = read('../src/styles/global.css')
+const storeStyles = read('../src/styles/store.css')
+assert.ok(globalStyles.includes('body.light .btn--primary,') && globalStyles.includes('background:#174b70!important;') && globalStyles.includes('-webkit-text-fill-color:#fff!important;'), 'light theme primary buttons must use a high-contrast dark surface and white text')
+assert.ok(globalStyles.includes('--text-on-light-faint:#64788b;') && globalStyles.includes('body.light input::placeholder'), 'light theme faint text and form placeholders must remain readable')
+assert.ok(storeStyles.includes('body.light .store-v2{--sv-muted:#536b80;}') && storeStyles.includes('body.light .store-v2 input::placeholder') && storeStyles.includes('body.light .store-v2 .store-v2-filter button.active'), 'light theme storefront muted text, placeholders and selected controls must have explicit contrast')
+assert.ok(storeStyles.includes('body.light .merchant-store-account-main h3{color:#1e4563!important;}') && storeStyles.includes('body.light .merchant-product-detail-heading h3'), 'merchant account and product detail text must be legible in light mode')
+
 const twoAccountDeviceLimitMigration = read('../supabase/migrations/20261227124953_restore_two_account_device_limit.sql')
 assert.ok(twoAccountDeviceLimitMigration.includes('IF v_count >= 2') && twoAccountDeviceLimitMigration.includes('row_number() OVER') && twoAccountDeviceLimitMigration.includes('device_rank <= 2'), 'device binding must restore the two-account limit and deterministically grandfather only the first two existing accounts')
 assert.ok(buyerAuthFunction.includes('已达到2个账号上限'), 'buyer account limit error must remain enforced')
