@@ -53,10 +53,7 @@ Deno.serve(async(req:Request)=>{
   const password=String(body.password||"");
   const captchaCredential=String(body.captcha_proof||"");
   const captchaToken=captchaCredential.startsWith("turnstile:")?captchaCredential.slice("turnstile:".length):"";
-  const deviceId=String(body.device_id||"");
-  const deviceModel=String(body.device_model||"Browser device").slice(0,120);
   if(rawIdentity.length<3||rawIdentity.length>254||password.length<1||password.length>128)return reply({error:"请输入有效账号和密码。"},400);
-  if(!/^[a-f0-9-]{32,64}$/i.test(deviceId))return reply({error:"无法识别当前设备，请刷新页面后重试。",code:"DEVICE_ID_REQUIRED"},400);
   const supabaseUrl=Deno.env.get("SUPABASE_URL")!;
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")!;
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -88,25 +85,8 @@ Deno.serve(async(req:Request)=>{
   if(!merchantAccount)return reply({error:"该账号尚未绑定商家店铺，无法使用商家登录入口。",code:"MERCHANT_ACCOUNT_REQUIRED"},403);
   const {error:clearError}=await admin.rpc("record_store_merchant_login_result",{p_identity_hash:identityHash,p_success:true});
   if(clearError)console.error("login failure counter clear failed");
-  const userAgent=(req.headers.get("user-agent")||"").slice(0,512);
-  const forwarded=(req.headers.get("x-forwarded-for")||"").split(",").map(value=>value.trim()).filter(Boolean);
-  const ip=req.headers.get("cf-connecting-ip")||forwarded[forwarded.length-1]||"";
-  const [merchantDeviceHash,buyerDeviceHash,userAgentHash,ipHash]=await Promise.all([
-   sha256("account-device:"+deviceId+":"+serviceKey),
-   sha256(deviceId+":"+serviceKey),
-   sha256(userAgent),
-   sha256((ip||"unknown")+":"+serviceKey)
-  ]);
-  const {data:binding,error:bindingError}=await admin.rpc("bind_store_account_device_multi",{
-   p_device_hashes:[merchantDeviceHash,buyerDeviceHash],
-   p_user_id:data.user.id,
-   p_account_type:"merchant",
-   p_device_model:deviceModel,
-   p_user_agent_hash:userAgentHash,
-   p_ip_hash:ipHash
-  });
-  if(bindingError)throw bindingError;
-  if(!binding?.allowed)return reply({error:"该设备已达到2个账号上限，无法继续登录新的商家账号。",code:"DEVICE_ACCOUNT_LIMIT",account_count:Number(binding.account_count||2)},429);
+  // Device/account quota is enforced only when a new merchant account is registered.
+  // Existing merchant administrators may sign in from any device; abuse protection remains via rate limits and account lockout.
   return reply({session:data.session,user:data.user});
  }catch(error){
   const status=Number((error as any)?.status||500);
