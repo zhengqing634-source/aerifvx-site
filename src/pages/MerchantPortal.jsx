@@ -41,7 +41,7 @@ function MaintenanceCreditSummary({credits,fetchedAt}){
     const percent=denominator>0?Math.max(0,Math.min(100,item.seconds/denominator*100)):0
    return <div className="maintenance-credit-row" key={item.key}>
     <div className="maintenance-credit-label"><span>{item.label}</span><strong>{formatMaintenanceDuration(item.seconds)} <small>{percent.toFixed(1)}%</small></strong></div>
-    <div className="maintenance-credit-track" role="progressbar" aria-label={item.key==='legacy'?'全部维护额度累计已使用比例':item.label+'占当前剩余维护额度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percent.toFixed(1))}><i className={'maintenance-credit-fill '+item.tone} style={{'--maintenance-credit-percent':percent+'%'}}/></div>
+    <div className="maintenance-credit-track" data-live-second={Math.floor(now/1000)%2} role="progressbar" aria-label={item.key==='legacy'?'全部维护额度累计已使用比例':item.label+'占当前剩余维护额度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percent.toFixed(4))}><i className={'maintenance-credit-fill '+item.tone} style={{'--maintenance-credit-percent':percent+'%'}}><b className="maintenance-credit-live-edge" aria-hidden="true"/></i></div>
    </div>
   })}
  </div>
