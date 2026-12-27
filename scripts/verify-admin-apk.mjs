@@ -35,6 +35,18 @@ assert.match(workflow, /com\.aerifvx\.admin/, 'APK workflow must verify the dedi
 assert.doesNotMatch(workflow, /npm run build\s*$/m, 'APK workflow must not build the full public website')
 assert.match(workflow, /workflow_dispatch:/, 'APK build must remain manual only')
 
+// The Android WebView uses https://localhost. Keep this exact origin allowlisted
+// for every Edge Function used by the isolated admin app, without widening CORS.
+for (const path of [
+  '../supabase/functions/aerifvx-captcha/index.ts',
+  '../supabase/functions/developer-auth/index.ts',
+  '../supabase/functions/merchant-login/index.ts',
+  '../supabase/functions/merchant-portal/index.ts',
+  '../supabase/functions/store-admin/index.ts'
+]) {
+  assert.match(read(path), /https:\\/\\/localhost/, path + ' must allow the Android WebView origin')
+}
+
 const outDir = new URL('../dist-admin/', import.meta.url)
 if (fs.existsSync(outDir)) {
   const files = []
