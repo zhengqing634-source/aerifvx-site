@@ -6,6 +6,7 @@ import MerchantPortal from '../pages/MerchantPortal'
 import MerchantAdminLogin from '../pages/MerchantAdminLogin'
 import SiteLegalNotice from '../components/SiteLegalNotice'
 import '../styles/global.css'
+import './admin.css'
 
 function AdminHub() {
   return (
