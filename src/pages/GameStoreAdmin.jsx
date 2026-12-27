@@ -11,6 +11,7 @@ const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const ADMIN_USERNAME = '202636915fuip'
 const ADMIN_EMAIL = 'zhengqing634@gmail.com'
+const formatMaintenanceCountdown=(credits,now,fetchedAt)=>{const grants=Array.isArray(credits?.grants)?credits.grants:[];const seconds=grants.length?grants.reduce((sum,g)=>{const start=new Date(g.starts_at||0).getTime(),end=new Date(g.expires_at||0).getTime();return sum+(Number.isFinite(end)&&end>0?Math.max(0,Math.ceil((end-Math.max(now,Number.isFinite(start)?start:now))/1000)):0)},0):Math.max(0,Math.ceil(Number(credits?.total_seconds||0)-Math.max(0,now-fetchedAt)/1000));const days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;return `${days}天 ${String(hours).padStart(2,'0')}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`}
 
 function MaintenanceGiftPanel({ merchants, busy, onGift }) {
   const [merchantId, setMerchantId] = useState('')
@@ -45,6 +46,9 @@ export default function GameStoreAdmin() {
   const [merchantOrders, setMerchantOrders] = useState([])
   const [merchantLicenses, setMerchantLicenses] = useState([])
   const [maintenance, setMaintenance] = useState(null)
+  const [maintenanceClock, setMaintenanceClock] = useState(() => Date.now())
+  const [maintenanceFetchedAt, setMaintenanceFetchedAt] = useState(() => Date.now())
+  useEffect(() => { const timer = window.setInterval(() => setMaintenanceClock(Date.now()), 1000); return () => window.clearInterval(timer) }, [])
   const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
   const [maintenanceReference, setMaintenanceReference] = useState('')
   const [maintenanceHours, setMaintenanceHours] = useState(24)
@@ -243,7 +247,7 @@ export default function GameStoreAdmin() {
     localStorage.setItem('aerifvx_merchant_session', JSON.stringify(syncedSession))
     setMerchantSession(syncedSession)
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
-    setMaintenance(maintenanceData.maintenance)
+    setMaintenance(maintenanceData.maintenance); setMaintenanceFetchedAt(Date.now())
     const [orderData, licenseData] = await Promise.all([callMerchant({ action: 'merchant_orders' }, activeSession), callMerchant({ action: 'merchant_licenses' }, activeSession)])
     setMerchantOrders(orderData.orders || [])
     setMerchantLicenses(licenseData.licenses || [])
@@ -886,7 +890,7 @@ export default function GameStoreAdmin() {
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
             <strong>{merchantProfile?.status === 'pending' ? '入驻审核中 · 账号可正常登录和配置' : merchantProfile?.status === 'rejected' ? '入驻申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停，请联系开发商' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
-            <p>维护费用：¥6.45 / 24小时</p><p>当前剩余额度：{Math.floor(Number(maintenance?.credits?.total_seconds||0)/3600).toLocaleString()} 小时</p>
+            <p>维护费用：¥6.45 / 24小时</p><p>当前剩余额度：{formatMaintenanceCountdown(maintenance?.credits,maintenanceClock,maintenanceFetchedAt)}</p>
             <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
             {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
           </div>
