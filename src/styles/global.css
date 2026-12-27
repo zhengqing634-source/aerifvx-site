@@ -389,9 +389,11 @@ h1, h2, h3, h4 {
 }
 .reveal.is-in { opacity: 1; transform: none; }
 
-.page-enter { animation: pageIn 0.65s var(--ease-expo) both; }
+/* Short, low-distance route entrance: avoid large transforms and blur filters
+   that can trigger extra compositing work in Android WebView. */
+.page-enter { animation: pageIn 0.48s var(--ease-expo) both; }
 @keyframes pageIn {
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -1296,6 +1298,7 @@ h1, h2, h3, h4 {
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
+  .page-enter { animation: none !important; }
   .hero-scroll i { display: none; }
 }
 
