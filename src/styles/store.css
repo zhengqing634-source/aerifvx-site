@@ -3550,3 +3550,24 @@ body.light .store-v2-actionbar.arx-liquid-nav a[aria-current="page"]{
   .store-v2-modal-close{transition:none!important;animation:none!important}
   .store-v2 .arx-ripple-active:after{animation:none!important;opacity:0!important}
 }
+
+
+/* Maintenance quota centre: purchased and developer-gifted time are tracked separately. */
+.maintenance-credit-summary{display:grid;gap:12px;margin:18px 0 8px;padding:16px;border:1px solid var(--hairline,rgba(120,150,175,.2));border-radius:16px;background:linear-gradient(120deg,rgba(93,165,205,.07),rgba(151,130,210,.06))}
+.maintenance-credit-total,.maintenance-credit-label,.maintenance-purchase-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.maintenance-credit-total span,.maintenance-credit-label span{color:var(--sv-muted,#718397);font-size:13px}
+.maintenance-credit-total strong{font-size:20px;font-variant-numeric:tabular-nums}
+.maintenance-credit-label strong{font-size:13px;font-variant-numeric:tabular-nums}
+.maintenance-credit-track{height:7px;margin-top:7px;border-radius:99px;overflow:hidden;background:rgba(125,145,165,.16)}
+.maintenance-credit-fill{display:block;height:100%;border-radius:inherit;transition:width .45s cubic-bezier(.2,.75,.25,1);background:linear-gradient(90deg,#6aa9ce,#8e9cdb);transform-origin:left center}
+.maintenance-credit-fill.gift{background:linear-gradient(90deg,#54b99d,#8dcf9e)}
+.maintenance-credit-fill.legacy{background:linear-gradient(90deg,#a6aeb8,#c7ccd3)}
+.maintenance-purchase-control{margin-top:16px;padding:15px 16px;border:1px solid rgba(105,157,190,.2);border-radius:15px;background:rgba(120,165,195,.055)}
+.maintenance-purchase-heading strong{font-size:17px;font-variant-numeric:tabular-nums}
+.maintenance-purchase-control input[type=range],.maintenance-gift-control input[type=range]{width:100%;accent-color:#71aecd;cursor:pointer;margin:14px 0 4px}
+.maintenance-range-ends{display:flex;justify-content:space-between;gap:10px;color:var(--sv-muted,#718397);font-size:11px}
+.maintenance-gift-control{margin:16px 0;padding:18px;border:1px solid rgba(77,175,145,.24);border-radius:16px;background:linear-gradient(120deg,rgba(73,179,143,.08),rgba(105,150,205,.06))}
+.maintenance-gift-preview{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-weight:650}
+.maintenance-purchase-control input[type=range]::-webkit-slider-thumb,.maintenance-gift-control input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(91,165,205,.12),0 0 18px rgba(91,165,205,.32);transition:box-shadow .2s ease,transform .2s ease}
+.maintenance-purchase-control input[type=range]:active::-webkit-slider-thumb,.maintenance-gift-control input[type=range]:active::-webkit-slider-thumb{transform:scale(1.16);box-shadow:0 0 0 8px rgba(91,165,205,.16),0 0 24px rgba(91,165,205,.5)}
+@media(prefers-reduced-motion:reduce){.maintenance-credit-fill{transition:none}.maintenance-purchase-control input[type=range]::-webkit-slider-thumb,.maintenance-gift-control input[type=range]::-webkit-slider-thumb{transition:none}}

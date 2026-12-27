@@ -309,7 +309,7 @@ Deno.serve(async (req: Request) => {
     const auditedAdminActions = new Set([
       "archive_order", "archive_all_pending_orders", "reject_payment", "confirm_paid",
       "restore_license", "revoke_license", "create_activation_project", "set_activation_project",
-      "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment",
+      "rotate_activation_project_key", "confirm_maintenance_payment", "reject_maintenance_payment", "gift_merchant_maintenance",
       "register_developer_source", "analyze_developer_source", "register_developer_file",
       "delete_product_file", "set_merchant_ban", "review_merchant", "release_security_ip_block", "blacklist_security_ip", "set_security_emergency_mode", "set_security_event_review"
     ]);
@@ -620,7 +620,7 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "list_maintenance_payments") {
       const { data, error } = await supabase.from("store_maintenance_payments")
-        .select("id,merchant_id,user_id,amount_cents,payment_method,payment_reference,status,created_at,reviewed_at,review_note,store_merchants(store_name,username,slug,server_enabled,server_expires_at)")
+        .select("id,merchant_id,user_id,amount_cents,requested_days,payment_method,payment_reference,status,created_at,reviewed_at,review_note,store_merchants(store_name,username,slug,server_enabled,server_expires_at)")
         .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
       if (error) throw error;
       return json({ payments: data || [] });
@@ -632,6 +632,16 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await supabase.rpc("admin_confirm_merchant_maintenance_payment", { p_payment_id: paymentId, p_reviewed_by: user.id });
       if (error) throw error;
       return json({ result: data });
+    }
+
+    if (body.action === "gift_merchant_maintenance") {
+      const merchantId = String(body.merchant_id || "");
+      const days = Number(body.days);
+      const note = String(body.note || "").trim().slice(0, 300);
+      if (!/^[0-9a-f-]{36}$/i.test(merchantId) || !Number.isInteger(days) || days < 1 || days > 365) return json({ error: "请选择有效商家，并设置1–365天的赠送时长。" }, 400);
+      const { data, error } = await supabase.rpc("admin_gift_merchant_maintenance", { p_merchant_id: merchantId, p_days: days, p_reviewed_by: user.id, p_note: note || "开发商赠送服务器维护时间" });
+      if (error) throw error;
+      return json({ result: data, message: "已成功赠送" + days + "天服务器维护时间。" });
     }
 
     if (body.action === "reject_maintenance_payment") {

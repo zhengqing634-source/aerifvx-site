@@ -575,13 +575,17 @@ Deno.serve(async (req: Request) => {
       const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status,server_enabled,server_expires_at,server_suspended_at,server_fee_cents").eq("user_id", user.id).maybeSingle();
       if (me) throw me;
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
-      const { data: latest, error: pe } = await supabase.from("store_maintenance_payments").select("id,amount_cents,payment_method,payment_reference,status,created_at,reviewed_at,review_note").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: latest, error: pe } = await supabase.from("store_maintenance_payments").select("id,amount_cents,requested_days,payment_method,payment_reference,status,created_at,reviewed_at,review_note").eq("merchant_id", merchant.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (pe) throw pe;
+      const { data: credits, error: creditError } = await supabase.rpc("get_merchant_maintenance_breakdown", { p_merchant_id: merchant.id });
+      if (creditError) throw creditError;
       const active = merchant.status === "approved" && merchant.server_enabled && merchant.server_expires_at && new Date(merchant.server_expires_at).getTime() > Date.now();
-      return json({ maintenance: { ...merchant, active: !!active, latest_payment: latest || null, fee_cents: merchant.server_fee_cents || 250 } });
+      return json({ maintenance: { ...merchant, active: !!active, latest_payment: latest || null, credits: credits || {}, fee_cents: 645 } });
     }
     if (action === "submit_maintenance_payment") {
       const method = String(body.payment_method || ""), reference = String(body.payment_reference || "").trim();
+      const requestedDays = Number(body.requested_days);
+      if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 365) return json({ error: "购买时长须为1–365天。" }, 400);
       if (!["wechat","alipay"].includes(method)) return json({ error: "请选择微信或支付宝付款方式。" }, 400);
       if (reference.length < 4 || reference.length > 100 || !/^[A-Za-z0-9-]+$/.test(reference)) return json({ error: "请输入有效的支付工具订单号。" }, 400);
       const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
@@ -590,10 +594,11 @@ Deno.serve(async (req: Request) => {
       const { data: pending, error: pe } = await supabase.from("store_maintenance_payments").select("id").eq("merchant_id", merchant.id).eq("status", "pending").limit(1).maybeSingle();
       if (pe) throw pe;
       if (pending) return json({ error: "已有维护费申请正在审核，请勿重复提交。" }, 409);
-      const { data, error } = await supabase.from("store_maintenance_payments").insert({ merchant_id: merchant.id, user_id: user.id, amount_cents: 250, payment_method: method, payment_reference: reference }).select("id,amount_cents,payment_method,payment_reference,status,created_at").single();
+      const amountCents = requestedDays * 645;
+      const { data, error } = await supabase.from("store_maintenance_payments").insert({ merchant_id: merchant.id, user_id: user.id, amount_cents: amountCents, requested_days: requestedDays, payment_method: method, payment_reference: reference }).select("id,amount_cents,requested_days,payment_method,payment_reference,status,created_at").single();
       if (error?.code === "23505") return json({ error: "该支付订单号已被其他付款记录使用，请核对后提交。" }, 409);
       if (error) throw error;
-      return json({ payment: data, message: "维护费申请已提交，等待开发商核验到账。" }, 201);
+      return json({ payment: data, message: "已提交" + requestedDays + "天服务器维护费申请（¥" + (amountCents / 100).toFixed(2) + "），等待开发商核验到账。" }, 201);
     }
 
     if (action === "merchant_catalog") {

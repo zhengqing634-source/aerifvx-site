@@ -23,6 +23,9 @@ export default function GameStoreAdmin() {
   const [maintenance, setMaintenance] = useState(null)
   const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
   const [maintenanceReference, setMaintenanceReference] = useState('')
+  const [maintenanceDays, setMaintenanceDays] = useState(1)
+  const [maintenanceGiftMerchantId, setMaintenanceGiftMerchantId] = useState('')
+  const [maintenanceGiftDays, setMaintenanceGiftDays] = useState(1)
   const [maintenancePayments, setMaintenancePayments] = useState([])
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
@@ -226,7 +229,7 @@ export default function GameStoreAdmin() {
   async function submitMaintenancePayment() {
     setBusy(true); setNotice('')
     try {
-      await callMerchant({ action: 'submit_maintenance_payment', payment_method: maintenanceMethod, payment_reference: maintenanceReference })
+      await callMerchant({ action: 'submit_maintenance_payment', requested_days: maintenanceDays, payment_method: maintenanceMethod, payment_reference: maintenanceReference })
       setMaintenanceReference('')
       await loadMerchantAccount()
       setNotice('维护费申请已提交，等待开发商核验真实到账。')
@@ -234,6 +237,18 @@ export default function GameStoreAdmin() {
     finally { setBusy(false) }
   }
 
+
+  async function giftMerchantMaintenance() {
+    if (!maintenanceGiftMerchantId) { setNotice('请先选择需要赠送维护时间的商家。'); return }
+    setBusy(true); setNotice('')
+    try {
+      const result = await callAdmin({ action: 'gift_merchant_maintenance', merchant_id: maintenanceGiftMerchantId, days: maintenanceGiftDays, note: '开发商赠送服务器维护时间' })
+      setNotice(result.message || '服务器维护时间赠送成功。')
+      setMaintenanceGiftDays(1)
+      await loadOrders()
+    } catch (error) { setNotice(error.message || '赠送维护时间失败。') }
+    finally { setBusy(false) }
+  }
 
   async function loadSecurityOverview(activeSession = session) {
     if (!activeSession?.access_token || securityRequestRef.current) return
@@ -845,13 +860,14 @@ export default function GameStoreAdmin() {
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
             <strong>{merchantProfile?.status === 'pending' ? '入驻审核中 · 账号可正常登录和配置' : merchantProfile?.status === 'rejected' ? '入驻申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停，请联系开发商' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
-            <p>维护费用：¥2.50 / 24小时</p>
+            <p>维护费用：¥6.45 / 24小时</p><p>当前剩余额度：{((Number(maintenance?.credits?.total_seconds||0))/86400).toFixed(2)} 天</p>
             <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
             {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
           </div>
-          {merchantProfile?.status === 'approved' && !active && <div className="merchant-manage-block">
+          {merchantProfile?.status === 'approved' && <div className="merchant-manage-block">
             <h3>缴纳服务器维护费</h3>
-            <p className="store-note">请支付 ¥2.50，并填写支付工具订单号。开发商核实真实到账、审核通过后，服务器自动恢复24小时。</p>
+            <p className="store-note">自主购买维护时间：¥6.45 / 24小时。选择天数后自动计算金额，审核通过后累计到现有维护期限。</p>
+            <div className="maintenance-purchase-control"><div className="maintenance-purchase-heading"><span>选择购买时长</span><strong>{maintenanceDays} 天 · ¥{(maintenanceDays*6.45).toFixed(2)}</strong></div><input type="range" min="1" max="365" step="1" value={maintenanceDays} onChange={e=>setMaintenanceDays(Number(e.target.value))}/><div className="maintenance-range-ends"><span>1天 · ¥6.45</span><span>365天 · ¥2,354.25</span></div></div>
             <div className="merchant-qr-grid">
               <div><strong>开发商微信收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png" alt="开发商微信收款码" style={{width:'100%',maxWidth:220}} /></div>
               <div><strong>开发商支付宝收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg" alt="开发商支付宝收款码" style={{width:'100%',maxWidth:220}} /></div>
@@ -861,7 +877,7 @@ export default function GameStoreAdmin() {
               <select className="store-input" value={maintenanceMethod} onChange={e=>setMaintenanceMethod(e.target.value)}><option value="wechat">微信支付</option><option value="alipay">支付宝</option></select>
               <label className="store-label">支付工具订单号</label>
               <input className="store-input" value={maintenanceReference} onChange={e=>setMaintenanceReference(e.target.value)} placeholder="填写微信 / 支付宝交易订单号" />
-              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥2.50）</button>
+              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥{(maintenanceDays*6.45).toFixed(2)}）</button>
             </>}
             {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
           </div>}
@@ -1146,20 +1162,35 @@ export default function GameStoreAdmin() {
             </div>
           </details>
             <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
-            <p className="store-note">商家维护费 ¥2.50 / 24小时。请先核实开发商微信 / 支付宝账单真实到账；通过后自动续期24小时并恢复服务。</p>
+            <p className="store-note">商家自主购买维护费 ¥6.45 / 24小时。核实真实到账后，按申请天数自动累计维护期限。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
               <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
-                <strong>{payment.store_merchants?.store_name || '商家'} · ¥2.50</strong>
+                <strong>{payment.store_merchants?.store_name || '商家'} · ¥{(payment.amount_cents/100).toFixed(2)} · {payment.requested_days||1}天</strong>
                 <small>账号：{payment.store_merchants?.username || payment.user_id}</small>
                 <small>方式：{payment.payment_method === 'wechat' ? '微信支付' : '支付宝'} · 交易订单号：{payment.payment_reference}</small>
                 <small>提交：{new Date(payment.created_at).toLocaleString()}</small>
                 <div className="admin-review-actions">
-                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥2.50。审核通过将自动续期24小时并恢复服务。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，商家服务器已恢复并续期24小时。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并恢复24小时</button>
+                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥'+(payment.amount_cents/100).toFixed(2)+'。审核通过将自动增加'+(payment.requested_days||1)+'天维护时间。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，已累计'+(payment.requested_days||1)+'天服务器维护时间。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并增加{payment.requested_days||1}天</button>
                   <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={async () => { if (!window.confirm('确定拒绝该笔维护费申请？')) return; setBusy(true); try { await callAdmin({action:'reject_maintenance_payment',payment_id:payment.id,review_note:'未核实到账'}); await loadOrders(); setNotice('维护费申请已拒绝。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>拒绝申请</button>
                 </div>
               </article>
             )) : <p className="muted">暂无待审核维护费申请。</p>}
 
+            <section className="maintenance-gift-control" aria-label="开发商赠送服务器维护时间">
+              <span className="index-no">— DEVELOPER COMPLIMENTARY QUOTA</span>
+              <h3>开发商赠送服务器维护时间</h3>
+              <p className="store-note">赠送额度独立记录，不产生付款订单；商家端会单独显示“开发商赠送剩余”。赠送时间将累计到店铺当前到期时间之后。</p>
+              <label className="store-label">选择商家店铺</label>
+              <select className="store-input" value={maintenanceGiftMerchantId} onChange={e=>setMaintenanceGiftMerchantId(e.target.value)}>
+                <option value="">请选择已审核通过的商家</option>
+                {merchants.filter(m=>m.status==='approved').map(m=><option key={m.id} value={m.id}>{m.store_name||m.username||m.slug} · {m.slug||'无店铺地址'}</option>)}
+              </select>
+              <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{maintenanceGiftDays} 天 · 免费</strong></div>
+              <input aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={maintenanceGiftDays} onChange={e=>setMaintenanceGiftDays(Number(e.target.value))}/>
+              <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
+              <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{maintenanceGiftDays*24} 小时</strong><span>应付 ¥0.00</span></div>
+              <button className="btn btn--primary" disabled={busy||!maintenanceGiftMerchantId} onClick={giftMerchantMaintenance}>确认赠送 {maintenanceGiftDays} 天</button>
+            </section>
             <details className="admin-section-accordion" open>
               <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
               <div className="admin-section-accordion-body">
