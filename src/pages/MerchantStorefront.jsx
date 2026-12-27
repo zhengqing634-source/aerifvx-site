@@ -9,9 +9,11 @@ import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, getBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import ShopAccessGate from '../components/ShopAccessGate'
+import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantStorefront(){
+ useStoreInteractionEffects()
  const {slug}=useParams()
  const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
@@ -61,7 +63,7 @@ export default function MerchantStorefront(){
    <div className="store-v2-tools"><StoreThemeToggle /><button type="button" className="store-v2-logout" onClick={copyStoreUrl}>分享店铺</button><a className="store-v2-logout" href="#/merchant-admin">商家入口</a>{buyerSession?.access_token?<><a className="store-v2-logout" href="#/buyer-account" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>账号中心</a><button type="button" className="store-v2-logout" onClick={buyerLogout}>退出登录</button></>:<><Link className="store-v2-logout" to="/buyer-account?mode=login" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>账号登录</Link><Link className="store-v2-logout" to="/buyer-account?mode=register" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>注册账号</Link><a className="store-v2-logout" href="#/buyer-password-recovery" onClick={()=>localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug))}>忘记密码</a></>}</div>
   </div>
   <nav className="store-v2-actionbar arx-liquid-nav" aria-label="店铺导航">
-   <a href="#merchant-home" onClick={e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}}>店铺首页</a>
+   <a href="#merchant-home" aria-current="page" onClick={e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}}>店铺首页</a>
    <a href="#merchant-products" onClick={e=>{e.preventDefault();document.getElementById('merchant-products')?.scrollIntoView({behavior:'smooth',block:'start'})}}>全部商品</a>
    <a href={'#/merchant/'+encodeURIComponent(slug)+'/downloads'}>订单与下载</a>
    <a href="#/merchant-admin">商家入口</a>
