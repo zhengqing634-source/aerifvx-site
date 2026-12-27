@@ -15,29 +15,26 @@ Deno.serve(async(req)=>{
  try{
   const raw=await req.text();if(raw.length>4096)return json({error:"请求内容过大"},413);
   const b=JSON.parse(raw),action=String(b.action||""),identity=String(b.identity||"").trim();
-  const password=String(b.password||""),proof=String(b.captcha_proof||"");
+  const password=String(b.password||""),credential=String(b.captcha_proof||"");
+  const captchaToken=credential.startsWith("turnstile:")?credential.slice("turnstile:".length):"";
   if(!["login","signup"].includes(action))return json({error:"未知管理员操作"},400);
   if(identity!=="202636915fuip"||password.length<8||password.length>128)return json({error:"管理员账号或密码格式无效"},400);
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!anon||!service)return json({error:"管理员认证服务配置不完整"},503);
-  if(!proof||proof.length>256)return json({error:"请先完成人机验证"},400);
-  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:consumed,error:consumeError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await sha256(proof)});
-  if(consumeError)throw consumeError;
-  if(consumed!==true)return json({error:"验证码凭证无效、过期或已使用，请重新验证",code:"CAPTCHA_FAILED"},400);
+  if(!captchaToken||captchaToken.length>2048)return json({error:"请完成原有人机验证后再继续。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   if(action==="signup"){
-   const {data,error}=await auth.auth.signUp({email:"zhengqing634@gmail.com",password,options:{data:{account_type:"developer_admin"}}});
+   const {data,error}=await auth.auth.signUp({email:"zhengqing634@gmail.com",password,options:{captchaToken,data:{account_type:"developer_admin"}}});
    if(error)throw error;
    if(data.user?.identities&&data.user.identities.length===0)return json({error:"管理员账号已存在，请直接登录。",code:"ACCOUNT_EXISTS"},409);
    return json({ok:true,needs_email_confirmation:!data.session,message:data.session?"管理员账号注册成功。":"注册申请已提交，请完成管理员邮箱验证。"});
   }
-  const {data,error}=await auth.auth.signInWithPassword({email:"zhengqing634@gmail.com",password});
+  const {data,error}=await auth.auth.signInWithPassword({email:"zhengqing634@gmail.com",password,options:{captchaToken}});
   if(error){
    const detail=String(error.message||"");
    if(/captcha|bot protection|request disallowed/i.test(detail)){
     console.error("developer-auth blocked by Supabase built-in CAPTCHA", {code:error.code||null});
-    return json({error:"Supabase 内置人机验证仍在拦截登录请求。当前尚不能判断密码是否正确，请关闭项目原有 CAPTCHA Protection 后重试。",code:"BUILT_IN_CAPTCHA_REQUIRED"},503);
+    return json({error:"原有人机验证凭证已过期或未被 Supabase Auth 接受，请重新完成验证。",code:"CAPTCHA_FAILED"},400);
    }
    if(/invalid login credentials|invalid_credentials/i.test(detail))
     return json({error:"管理员账号尚未注册，或密码不正确。",code:"INVALID_CREDENTIALS"},401);
