@@ -3684,3 +3684,46 @@ body.light .merchant-product-detail-contact>span,
 body.light .merchant-product-detail-no-image{
   color:#5e758a!important;
 }
+
+
+/* Merchant maintenance refresh: Fluent horizontal progress feedback and stable button sizing. */
+.merchant-maintenance-actions .maintenance-refresh-button{
+  min-height:46px;
+  min-width:190px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:2px;
+}
+.merchant-maintenance-actions .maintenance-refresh-loading{
+  display:block;
+  width:100%;
+  max-width:230px;
+  text-align:left;
+}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading--fluent-bar{
+  display:flex;
+  width:100%;
+  padding:2px 0 0;
+  gap:3px;
+  font-size:10px;
+}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track{
+  flex-basis:100%;
+  height:3px;
+}
+.merchant-maintenance-actions .maintenance-refresh-button:disabled{
+  cursor:progress;
+  opacity:.92;
+}
+.maintenance-credit-total strong,
+.maintenance-credit-label strong{
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+}
+.maintenance-credit-total strong{font-size:clamp(14px,2vw,18px);line-height:1.5}
+.maintenance-credit-label strong{font-size:clamp(11px,1.5vw,13px);line-height:1.6}
+@media(max-width:680px){
+  .merchant-maintenance-actions .maintenance-refresh-button{width:100%;min-width:0}
+}
