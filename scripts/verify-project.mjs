@@ -316,3 +316,14 @@ assert.ok(globalMotion.includes('pageIn 0.48s') && globalMotion.includes('transl
 assert.ok(globalMotion.includes('.page-enter { animation: none !important; }'), 'route entrance must respect reduced-motion preferences')
 assert.ok(storeMotion.includes('.store-v2-ribbon-canvas animateTransform { display: none !important; }'), 'native SVG ribbons must stop moving when reduced motion is requested')
 console.log('AeRifvX route, modal lifecycle and reduced-motion animation checks passed.')
+
+
+// Shared storefront interaction layer: pointer-position ripple, current-route
+// feedback, and mobile swipe rails must remain lightweight and accessible.
+const interactionHook = read('../src/hooks/useStoreInteractionEffects.js')
+assert.ok(gameStore.includes('useStoreInteractionEffects()') && merchantStore.includes('useStoreInteractionEffects()'), 'developer and merchant storefronts must share the interaction feedback hook')
+assert.ok(interactionHook.includes('pointerdown') && interactionHook.includes('arx-ripple-active'), 'store controls must receive pointer-position click feedback')
+assert.ok(interactionHook.includes('prefers-reduced-motion'), 'interaction effects must respect reduced-motion preferences')
+assert.ok(storeCss.includes('arxStoreControlRipple') && storeCss.includes('scroll-snap-type:x proximity'), 'navigation must include ripple feedback and swipe-friendly rails')
+assert.ok(gameStore.includes('aria-current="page"') && merchantStore.includes('aria-current="page"'), 'current storefront navigation item must be visibly identified')
+console.log('AeRifvX storefront interaction and swipe navigation checks passed.')
