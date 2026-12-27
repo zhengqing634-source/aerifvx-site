@@ -381,3 +381,12 @@ const dependabotConfig = read('../.github/dependabot.yml')
 assert.ok(securityWorkflow.includes('npm audit --audit-level=high') && securityWorkflow.includes('gitleaks/gitleaks-action') && securityWorkflow.includes('dependency-review-action'), 'security workflow must run dependency, secret and PR dependency review scans')
 assert.ok(codeqlWorkflow.includes('security-extended') && dependabotConfig.includes('package-ecosystem: npm') && dependabotConfig.includes('package-ecosystem: github-actions'), 'CodeQL and Dependabot must remain enabled for source and dependency security')
 console.log('AeRifvX authentication throttling, admin authorization, merchant isolation and supply-chain security checks passed.')
+
+
+// The public navigation keeps the corporate homepage available without making it the default landing page.
+const navbarSource = read('../src/components/Navbar.jsx')
+assert.ok(navbarSource.includes("{ to: '/home', label: '首页'") && navbarSource.includes('<Link to="/home" className="brand"'), 'navbar home navigation must point to the retained company homepage route')
+assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" replace />}') && appSource.includes('path="/home" element={<Home />}'), 'the domain root must land on the storefront and the company homepage must remain directly accessible')
+const securityReviewDoc = read('../security/PRODUCTION_SECURITY_REVIEW.md')
+assert.ok(securityReviewDoc.includes('Manual dashboard action still required') && securityReviewDoc.includes('leaked-password protection disabled'), 'security review must clearly disclose Supabase dashboard-only hardening still pending')
+console.log('AeRifvX storefront default and retained company homepage navigation checks passed.')
