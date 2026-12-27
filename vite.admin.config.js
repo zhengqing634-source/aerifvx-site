@@ -16,7 +16,7 @@ export default defineConfig({
     target: 'es2018',
     cssCodeSplit: true,
     rollupOptions: {
-      input: path.resolve(root, 'admin-mobile.html')
+      input: { index: path.resolve(root, 'admin-mobile.html') }
     },
     chunkSizeWarningLimit: 900
   }
