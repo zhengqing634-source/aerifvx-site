@@ -3823,3 +3823,31 @@ body.light .merchant-connect-overlay{background:rgba(226,237,246,.62)}body.light
   .maintenance-credit-summary .maintenance-credit-fill{transition:none}
   .maintenance-credit-summary .maintenance-credit-fill:after{animation-duration:6s}
 }
+
+
+/* Visible second-by-second feedback on the exact quota progress width. */
+.maintenance-credit-summary .maintenance-credit-fill{
+  width:var(--maintenance-credit-percent,0%)!important;
+  transition:width .85s linear,filter .25s ease,box-shadow .25s ease;
+  will-change:width;
+}
+.maintenance-credit-summary .maintenance-credit-track[data-live-second="0"] .maintenance-credit-fill{
+  filter:brightness(1);
+  box-shadow:0 0 5px rgba(117,190,226,.28);
+}
+.maintenance-credit-summary .maintenance-credit-track[data-live-second="1"] .maintenance-credit-fill{
+  filter:brightness(1.2);
+  box-shadow:0 0 12px rgba(145,211,241,.72);
+}
+.maintenance-credit-summary .maintenance-credit-fill .maintenance-credit-live-edge{
+  position:absolute;right:0;top:0;bottom:0;width:2px;display:block;
+  background:rgba(255,255,255,.95);
+  box-shadow:0 0 7px rgba(255,255,255,.85);
+  opacity:.9;
+}
+.maintenance-credit-summary .maintenance-credit-track[data-live-second="1"] .maintenance-credit-live-edge{
+  opacity:1;box-shadow:0 0 10px 2px rgba(255,255,255,.9);
+}
+@media(prefers-reduced-motion:reduce){
+  .maintenance-credit-summary .maintenance-credit-fill{transition:none}
+}
