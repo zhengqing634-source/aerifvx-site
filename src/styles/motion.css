@@ -13,3 +13,10 @@
   .store-v2 > .store-v2-ribbon-canvas{min-height:1800px;opacity:.19}
   .store-v2-ribbon-canvas .silk-thread{stroke-width:.85px;opacity:.78}
 }
+
+
+/* Preserve the ribbon artwork while respecting system-level reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .store-v2-ribbon-canvas animateTransform { display: none !important; }
+  .store-v2-ribbon-canvas .ribbon-pair { transform: none !important; }
+}
