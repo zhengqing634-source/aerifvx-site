@@ -23,7 +23,12 @@ assert.equal(config.server?.hostname, 'aerifvx-site.pages.dev', 'native WebView 
 assert.ok(!config.server?.url, 'admin APK must continue serving its bundled local assets')
 assert.equal(config.plugins?.CapacitorUpdater?.autoUpdate, false, 'OTA must remain disabled')
 assert.match(html, /src\/admin-mobile\/main\.jsx/, 'admin APK must use its dedicated HTML entry')
-assert.ok(html.includes('fonts.googleapis.com'), 'admin APK must load the same Google Fonts stylesheet as the desktop website')
+const fontStylesheetHref = html.match(/href="(https:\/\/fonts\.googleapis\.com\/css2\?[^"]+)"/)?.[1]
+assert.ok(fontStylesheetHref, 'admin APK must load the same Google Fonts stylesheet as the desktop website')
+const fontStylesheetUrl = new URL(fontStylesheetHref)
+assert.equal(fontStylesheetUrl.protocol, 'https:', 'Google Fonts stylesheet must use HTTPS')
+assert.equal(fontStylesheetUrl.hostname, 'fonts.googleapis.com', 'Google Fonts stylesheet must use the exact trusted host')
+assert.equal(fontStylesheetUrl.pathname, '/css2', 'Google Fonts stylesheet must use the CSS2 endpoint')
 assert.ok(html.includes('family=Sora:') && html.includes('family=Manrope:') && html.includes('family=Noto+Sans+SC'), 'admin APK must preserve the desktop typography families')
 assert.match(html, /Content-Security-Policy/, 'admin APK must retain the desktop resource security policy')
 assert.match(entry, /from '\.\.\/pages\/GameStoreAdmin'/, 'developer administrator page must be included')
