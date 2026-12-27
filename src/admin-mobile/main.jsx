@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import GameStore from '../pages/GameStore'
 import GameStoreAdmin from '../pages/GameStoreAdmin'
 import MerchantPortal from '../pages/MerchantPortal'
 import MerchantAdminLogin from '../pages/MerchantAdminLogin'
@@ -19,12 +20,13 @@ function AdminRouteShell() {
   return (
     <div className="page-enter" key={location.pathname}>
       <Routes location={location}>
-        <Route path="/" element={<Navigate to="/game-store-admin" replace />} />
+        <Route path="/" element={<Navigate to="/game-store" replace />} />
         <Route path="/admin-hub" element={<Navigate to="/game-store-admin" replace />} />
+        <Route path="/game-store" element={<GameStore />} />
         <Route path="/game-store-admin" element={<GameStoreAdmin />} />
         <Route path="/game-store-merchant" element={<MerchantPortal />} />
         <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
-        <Route path="*" element={<Navigate to="/game-store-admin" replace />} />
+        <Route path="*" element={<Navigate to="/game-store" replace />} />
       </Routes>
     </div>
   )
