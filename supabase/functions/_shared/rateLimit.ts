@@ -1,5 +1,3 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 type EndpointCategory = "auth_login" | "auth_registration" | "auth_recovery";
 
 async function sha256(value: string) {
@@ -14,7 +12,7 @@ async function sha256(value: string) {
  * block escalation and administrator review/release.
  */
 export async function enforceRateLimit(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   req: Request,
   serviceKey: string,
   scope: string,
