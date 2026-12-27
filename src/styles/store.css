@@ -3727,3 +3727,34 @@ body.light .merchant-product-detail-no-image{
 @media(max-width:680px){
   .merchant-maintenance-actions .maintenance-refresh-button{width:100%;min-width:0}
 }
+
+
+/* 2026-12-27: Fluent-style maintenance refresh feedback, clearly visible in both themes. */
+.merchant-maintenance-actions .maintenance-refresh-button[aria-busy="true"]{
+  min-height:58px;border-color:rgba(76,151,198,.48);
+  background:rgba(92,157,197,.09);color:var(--sv-text,#294b66);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 16px rgba(49,116,158,.1);
+}
+.merchant-maintenance-actions .maintenance-refresh-loading{
+  width:100%;max-width:240px;display:flex;flex-direction:column;gap:5px;
+}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading--fluent-bar{
+  display:flex;width:100%;gap:3px;padding:0;color:var(--sv-text,#294b66);font-size:10px;line-height:1.3;
+}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-label{font-weight:750;letter-spacing:.015em}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track{
+  flex:1 0 100%;height:4px;background:rgba(100,145,175,.2);box-shadow:inset 0 1px 2px rgba(25,55,78,.08);
+}
+.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track i{
+  width:34%;left:-34%;background:linear-gradient(90deg,transparent 0%,#398ec1 35%,#a6e5f4 58%,#5babe0 78%,transparent 100%);
+  box-shadow:0 0 8px rgba(83,167,216,.35);animation:arxMaintenanceFluentSweep 1.35s cubic-bezier(.4,0,.2,1) infinite;
+}
+body.light .merchant-maintenance-actions .maintenance-refresh-loading .arx-loading--fluent-bar{color:#315873}
+body.light .merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track{background:rgba(61,105,143,.18)}
+body:not(.light) .merchant-maintenance-actions .maintenance-refresh-loading .arx-loading--fluent-bar{color:#d9eafa}
+body:not(.light) .merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track{background:rgba(207,231,249,.2)}
+@keyframes arxMaintenanceFluentSweep{
+  0%{transform:translateX(0);opacity:.65}18%{opacity:1}100%{transform:translateX(395%);opacity:.8}
+}
+.maintenance-credit-total strong,.maintenance-credit-label strong{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+@media(prefers-reduced-motion:reduce){.merchant-maintenance-actions .maintenance-refresh-loading .arx-loading-track i{animation-duration:3s}}
