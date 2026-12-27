@@ -1165,12 +1165,12 @@ export default function GameStoreAdmin() {
             <p className="store-note">商家自主购买维护费 ¥6.45 / 24小时。核实真实到账后，按申请天数自动累计维护期限。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
               <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
-                <strong>{payment.store_merchants?.store_name || '商家'} · ¥{(payment.amount_cents/100).toFixed(2)} · {payment.requested_days||1}天</strong>
+                <strong>{payment.store_merchants?.store_name || '商家'} · ¥{(payment.amount_cents/100).toFixed(2)} · {payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天（旧申请）'}</strong>
                 <small>账号：{payment.store_merchants?.username || payment.user_id}</small>
                 <small>方式：{payment.payment_method === 'wechat' ? '微信支付' : '支付宝'} · 交易订单号：{payment.payment_reference}</small>
                 <small>提交：{new Date(payment.created_at).toLocaleString()}</small>
                 <div className="admin-review-actions">
-                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥'+(payment.amount_cents/100).toFixed(2)+'。审核通过将自动增加'+(payment.requested_days||1)+'天维护时间。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，已累计'+(payment.requested_days||1)+'天服务器维护时间。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并增加{payment.requested_days||1}天</button>
+                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥'+(payment.amount_cents/100).toFixed(2)+'。审核通过将自动增加'+(payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天')+'维护时间。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，已累计'+(payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天')+'服务器维护时间。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并增加{payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天'}</button>
                   <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={async () => { if (!window.confirm('确定拒绝该笔维护费申请？')) return; setBusy(true); try { await callAdmin({action:'reject_maintenance_payment',payment_id:payment.id,review_note:'未核实到账'}); await loadOrders(); setNotice('维护费申请已拒绝。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>拒绝申请</button>
                 </div>
               </article>
