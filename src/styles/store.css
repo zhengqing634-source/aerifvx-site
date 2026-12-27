@@ -3631,3 +3631,56 @@ body.light .arx-maintenance-gift-dialog__summary strong{color:#244d69}
   .arx-maintenance-gift-dialog__spinner{animation:none}
   .developer-admin-legacy.arx-review-ambient::after{animation:none!important}
 }
+
+
+/* 2026-12-27: Light-mode readability pass for storefront and merchant account controls. */
+body.light .store-v2{--sv-muted:#536b80;}
+body.light .store-v2 input::placeholder,
+body.light .store-v2 textarea::placeholder{
+  color:#657c90!important;
+  opacity:1;
+}
+body.light .store-v2 .store-v2-label small,
+body.light .store-v2 .store-v2-selected-line small,
+body.light .store-v2 .store-v2-summary-grid small,
+body.light .store-v2 .store-v2-order-meta small,
+body.light .store-v2 .store-v2-license span,
+body.light .store-v2 .store-v2-modal-order span,
+body.light .store-v2 .store-v2-step,
+body.light .store-v2 .store-v2-secure-note{
+  color:#5c7388!important;
+}
+body.light .store-v2 .store-v2-filter button:not(.active),
+body.light .store-v2 .store-v2-methods button:not(.active),
+body.light .store-v2 .store-v2-modal-actions button{
+  color:#34536d!important;
+  -webkit-text-fill-color:#34536d!important;
+}
+body.light .store-v2 .store-v2-filter button.active,
+body.light .store-v2 .store-v2-methods button.active,
+body.light .store-v2 .store-v2-submit,
+body.light .store-v2 .store-v2-order-actions button.primary{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+body.light .merchant-store-account-main h3{color:#1e4563!important;}
+body.light .merchant-store-account-main>p,
+body.light .merchant-store-account-features span{color:#526b82!important;}
+body.light .merchant-store-account-main .store-v2-account-btn.recovery{
+  color:#285b80!important;
+  -webkit-text-fill-color:#285b80!important;
+  background:#fff!important;
+  border-color:rgba(58,119,159,.3)!important;
+}
+body.light .merchant-product-detail-heading h3,
+body.light .merchant-product-detail-heading>strong,
+body.light .merchant-product-detail-copy p,
+body.light .merchant-product-detail-contact strong{
+  color:#1d3d57!important;
+}
+body.light .merchant-product-detail-heading small,
+body.light .merchant-product-detail-copy>span,
+body.light .merchant-product-detail-contact>span,
+body.light .merchant-product-detail-no-image{
+  color:#5e758a!important;
+}
