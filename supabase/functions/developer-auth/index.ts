@@ -21,7 +21,7 @@ Deno.serve(async(req)=>{
   if(identity!=="202636915fuip"||password.length<8||password.length>128)return json({error:"管理员账号或密码格式无效"},400);
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!anon||!service)return json({error:"管理员认证服务配置不完整"},503);
-  if(!captchaToken||captchaToken.length>2048)return json({error:"请完成原有人机验证后再继续。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
+  if(!captchaToken||captchaToken.length>2048)return json({error:"此登录操作必须通过原有 Cloudflare 人机验证。备用图形验证不能替代 Supabase Auth 验证，请切换回原有验证方式后重试。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   if(action==="signup"){
    const {data,error}=await auth.auth.signUp({email:"zhengqing634@gmail.com",password,options:{captchaToken,data:{account_type:"developer_admin"}}});
