@@ -3446,3 +3446,85 @@ body.light .store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{
   .store-v2-actionbar.arx-liquid-nav a:hover,
   .store-v2-actionbar.arx-liquid-nav a:active{transform:none!important}
 }
+
+
+/* AeRifvX precision interaction layer — shared by the developer and merchant
+   storefronts. Event delegation avoids per-control React state and dependencies. */
+.store-v2-tools .store-v2-logout,
+.store-v2-tools .store-theme-toggle,
+.store-v2-actionbar.arx-liquid-nav a,
+.store-v2-filter button,
+.store-v2-methods button,
+.store-v2-submit,
+.store-v2-order-actions button,
+.store-v2-files > button,
+.store-v2-modal-close {
+  position:relative;isolation:isolate;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.store-v2-tools .store-v2-logout {
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 14px;
+  border:1px solid rgba(190,218,239,.22);border-radius:999px;
+  background:linear-gradient(145deg,rgba(230,244,255,.10),rgba(125,167,202,.055));
+  color:#dcebf7;font-size:11px;font-weight:650;text-decoration:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 12px rgba(0,0,0,.08);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s ease,background .28s ease,box-shadow .28s ease,color .28s ease;
+}
+.store-v2-tools .store-v2-logout:hover,.store-v2-tools .store-v2-logout:focus-visible {
+  transform:translateY(-2px);border-color:rgba(193,229,255,.55);
+  background:linear-gradient(145deg,rgba(223,243,255,.19),rgba(129,184,223,.12));
+  color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 9px 22px rgba(74,146,198,.16);
+}
+.store-v2-tools .store-v2-logout:active,.store-v2-tools .store-theme-toggle:active{transform:translateY(1px) scale(.965);transition-duration:.1s}
+.store-v2-actionbar.arx-liquid-nav a[aria-current="page"] {
+  border-color:rgba(203,234,255,.66);background:linear-gradient(145deg,rgba(217,241,255,.24),rgba(115,174,216,.16));
+  color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 0 0 1px rgba(156,209,245,.12),0 8px 22px rgba(84,157,208,.15);
+}
+.store-v2-actionbar.arx-liquid-nav a[aria-current="page"]:after {
+  content:"";position:absolute;left:22%;right:22%;bottom:4px;height:2px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,#eaf8ff,transparent);box-shadow:0 0 9px rgba(197,232,255,.75);pointer-events:none;
+}
+.store-v2-tools .store-v2-logout:after,.store-v2-tools .store-theme-toggle:after,
+.store-v2-actionbar.arx-liquid-nav a:after,.store-v2-filter button:after,.store-v2-methods button:after,
+.store-v2-submit:after,.store-v2-order-actions button:after,.store-v2-files > button:after,.store-v2-modal-close:after {
+  content:"";position:absolute;z-index:3;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%),rgba(247,252,255,.38),rgba(139,200,255,.16) 30%,transparent 68%);
+  clip-path:circle(0 at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%));
+}
+.store-v2-tools .arx-pointer-active:after,.store-v2-actionbar.arx-liquid-nav .arx-pointer-active:after,
+.store-v2-filter .arx-pointer-active:after,.store-v2-methods .arx-pointer-active:after,.store-v2-order-actions .arx-pointer-active:after {
+  opacity:.7;clip-path:circle(78% at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%));
+  transition:clip-path .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease;
+}
+.store-v2 .arx-ripple-active:after{animation:arxStoreControlRipple .54s cubic-bezier(.18,.72,.2,1) both}
+@keyframes arxStoreControlRipple {
+  0%{opacity:.82;clip-path:circle(0 at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+  48%{opacity:.55;clip-path:circle(72% at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+  100%{opacity:0;clip-path:circle(150% at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+}
+body.light .store-v2-tools .store-v2-logout{border-color:rgba(67,119,158,.24);background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(203,226,242,.56));color:#234c69;box-shadow:inset 0 1px 0 rgba(255,255,255,.94),0 4px 12px rgba(48,99,137,.08)}
+body.light .store-v2-tools .store-v2-logout:hover,body.light .store-v2-tools .store-v2-logout:focus-visible{border-color:rgba(63,130,179,.48);background:linear-gradient(145deg,#fff,rgba(177,216,241,.72));color:#173f5d;box-shadow:inset 0 1px 0 #fff,0 9px 22px rgba(57,121,169,.16)}
+body.light .store-v2-actionbar.arx-liquid-nav a[aria-current="page"]{border-color:rgba(64,132,181,.5);background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(168,210,239,.76));color:#173f5d;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(72,140,188,.08),0 8px 20px rgba(55,121,169,.13)}
+body.light .store-v2-actionbar.arx-liquid-nav a[aria-current="page"]:after{background:linear-gradient(90deg,transparent,#4d91bd,transparent);box-shadow:0 0 8px rgba(68,143,192,.32)}
+/* Keep the desktop composition unchanged. On narrow screens the top action row
+   becomes a deliberate horizontal swipe rail rather than shrinking every item. */
+@media(max-width:620px){
+  .store-v2-topbar{gap:10px}
+  .store-v2-tools{flex:1 1 auto;min-width:0;max-width:calc(100% - 126px);flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;padding:4px 3px 7px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
+  .store-v2-tools::-webkit-scrollbar{display:none}
+  .store-v2-tools>*{flex:0 0 auto;scroll-snap-align:center}
+  .store-v2-tools .store-v2-logout{min-height:36px;padding:8px 10px;font-size:9px}
+  .store-v2-actionbar.arx-liquid-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;touch-action:pan-x pan-y}
+  .store-v2-actionbar.arx-liquid-nav::-webkit-scrollbar{display:none}
+  .store-v2-actionbar.arx-liquid-nav a{flex:0 0 auto;min-width:88px;scroll-snap-align:center}
+  .store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{min-width:104px}
+}
+@media(max-width:380px){.store-v2-tools{max-width:calc(100% - 112px)}.store-v2-tools .store-v2-logout{font-size:8px;padding-inline:8px}.store-v2-actionbar.arx-liquid-nav a{min-width:82px;font-size:9px}}
+@media(hover:none),(pointer:coarse){.store-v2-tools .store-v2-logout:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .store-v2-tools .store-v2-logout,.store-v2-tools .store-theme-toggle,.store-v2-actionbar.arx-liquid-nav a,
+  .store-v2-filter button,.store-v2-methods button,.store-v2-submit,.store-v2-order-actions button,
+  .store-v2-files > button,.store-v2-modal-close{transition:none!important;animation:none!important}
+  .store-v2 .arx-ripple-active:after{animation:none!important;opacity:0!important}
+  .store-v2-actionbar.arx-liquid-nav a[aria-current="page"]:after{box-shadow:none}
+}
