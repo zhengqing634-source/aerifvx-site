@@ -32,7 +32,7 @@ assert.match(entry, /from '\.\.\/pages\/MerchantAdminLogin'/, 'merchant administ
 assert.doesNotMatch(entry, /pages\/(Home|Shop|GameStore(?!Admin)|BuyerAccount|Crypto|Web4)/, 'public site, buyer and unrelated project pages must not be imported')
 assert.match(entry, /path="\/game-store-admin"/, 'developer admin route must exist')
 assert.match(entry, /className="page-enter"/, 'admin routes must use the same page transition wrapper as the desktop website')
-assert.match(entry, /<main>\s*<AdminRouteShell \/> \s*<\/main>/, 'admin routes must use the same outer main landmark as the desktop website')
+assert.match(entry, /<main>\s*<AdminRouteShell \/>\s*<\/main>/, 'admin routes must use the same outer main landmark as the desktop website')
 assert.match(entry, /<SiteLegalNotice \/>/, 'admin routes must place the legal notice in the shared desktop shell')
 assert.match(entry, /path="\/game-store-merchant"/, 'merchant onboarding route must exist')
 assert.match(entry, /path="\/merchant-admin"/, 'merchant administrator login route must exist')
