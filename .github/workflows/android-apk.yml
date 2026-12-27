@@ -102,6 +102,10 @@ jobs:
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.aerifvx.admin'"
+          if unzip -Z1 "$APK" | grep -Eq 'assets/public/(ppt-studio-ai/|manifest\.webmanifest$|sw\.js$|offline\.html$|sitemap\.xml$|robots\.txt$|aerifvx-license-sdk|aerifvx-wechat-payment\.svg$)'; then
+            echo "Unexpected non-admin public website assets found in APK"
+            exit 1
+          fi
 
       - name: Upload standalone admin APK
         uses: actions/upload-artifact@v4
