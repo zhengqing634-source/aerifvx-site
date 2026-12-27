@@ -1,0 +1,17 @@
+{
+  "appId": "com.aerifvx.admin",
+  "appName": "AeRifvX管理中心",
+  "webDir": "dist-admin",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appReadyTimeout": 10000,
+      "keepUrlPathAfterReload": true,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": false
+    }
+  }
+}
