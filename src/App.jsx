@@ -76,7 +76,8 @@ function RouteShell() {
       <Suspense fallback={<RouteLoader />}>
         <div className="page-enter" key={location.pathname}>
           <Routes location={location}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Navigate to="/game-store" replace />} />
+          <Route path="/home" element={<Home />} />
           <Route path="/crypto" element={<Crypto />} />
           <Route path="/crypto/:slug" element={<CryptoProject />} />
           <Route path="/shop" element={<Shop />} />
@@ -109,7 +110,8 @@ function RouteShell() {
 }
 
 const routePreloaders = [
-  [/^\/(?:$|\?)/, () => import('./pages/Home')],
+  [/^\/home(?:\/|$)/, () => import('./pages/Home')],
+  [/^\/(?:$|\?)/, () => import('./pages/GameStore')],
   [/^\/crypto\/[^/]+/, () => import('./pages/CryptoProject')],
   [/^\/crypto(?:\/|$)/, () => import('./pages/Crypto')],
   [/^\/shop(?:\/|$)/, () => import('./pages/Shop')],

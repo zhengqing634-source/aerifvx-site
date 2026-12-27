@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { enforceRateLimit } from "../_shared/rateLimit.ts";
 const ALLOWED_ORIGINS=["https://zhengqing634-source.github.io","https://aerifvx-site.pages.dev"];
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Cache-Control":"no-store","Content-Type":"application/json"};
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:cors});
@@ -40,6 +41,12 @@ Deno.serve(async(req)=>{
   const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",").pop()?.trim()||"",ua=req.headers.get("user-agent")||"";
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const captchaActions=["register_email","register_username","login","verify_email","create_recovery_codes","reset_password"];
+  if(captchaActions.includes(action)){
+   const identity=String(b.identity||b.email||b.username||"unknown");
+   const category=["reset_password","create_recovery_codes"].includes(action)?"auth_recovery":(["register_email","register_username","verify_email"].includes(action)?"auth_registration":"auth_login");
+   const limited=await enforceRateLimit(admin,req,service,"buyer-auth:"+action,identity,category);
+   if(limited)return limited;
+  }
   if(captchaActions.includes(action)){
    if(["register_email","login"].includes(action)){
     if(!captchaToken||captchaToken.length>2048)return json({error:"登录和邮箱注册必须完成人机验证。请重新加载原有验证后再试。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);

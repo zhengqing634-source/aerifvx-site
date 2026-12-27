@@ -292,6 +292,16 @@ for (const header of ['X-Content-Type-Options: nosniff','Referrer-Policy: strict
   assert.ok(responseHeaders.includes(header), 'Cloudflare Pages security headers must include ' + header);
 }
 
+// Cloudflare Pages must enforce the same origin allowlist as the document CSP.
+const enforcedCsp = responseHeaders.match(/Content-Security-Policy:\s*(.+)/)?.[1] || ''
+for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-src 'self' https://challenges.cloudflare.com", "form-action 'self'", "upgrade-insecure-requests"]) {
+  assert.ok(enforcedCsp.includes(directive), 'response CSP must enforce ' + directive)
+}
+const connectDirective = enforcedCsp.split(';').map(value => value.trim()).find(value => value.startsWith('connect-src ')) || ''
+const connectOrigins = new Set(connectDirective.split(/\s+/).filter(value => /^https?:\/\//.test(value)).map(value => new URL(value).origin))
+assert.ok(connectDirective.includes("'self'") && connectOrigins.has('https://pgcveuohlpvygipzbqio.supabase.co') && connectOrigins.has('https://api.coingecko.com') && connectOrigins.has('https://api.dexscreener.com'), 'response CSP must preserve the exact configured Supabase and market-data origins')
+assert.ok(responseHeaders.includes('X-Permitted-Cross-Domain-Policies: none') && responseHeaders.includes('X-DNS-Prefetch-Control: off'), 'Cloudflare Pages must disable legacy cross-domain policies and DNS prefetch')
+
 // Dependency automation is review-only: it opens PRs rather than silently upgrading production packages.
 const dependabot = read('../.github/dependabot.yml');
 assert.ok(dependabot.includes('package-ecosystem: npm') && dependabot.includes('package-ecosystem: github-actions') && dependabot.includes('interval: weekly'), 'Dependabot must monitor npm and GitHub Actions dependencies weekly');
@@ -341,3 +351,62 @@ assert.ok(buyerAccount.includes('最多绑定2个普通用户/商家账号'), 'b
 assert.ok(merchantPortal.includes('!customName.trim()') && merchantPortal.includes('if(!file)') && merchantPortal.includes('if(!source)'), 'merchant self-published products must require name, original runtime file and source ZIP')
 assert.ok(merchantPortal.includes('商品名称 <span>· 发布必填') && merchantPortal.includes('商品原始运行文件 <span>· 发布必填') && merchantPortal.includes('完整源码工程文件 <span>· 发布必填'), 'merchant product form must visibly mark the required fields')
 assert.ok(merchantPortalFunction.includes('PRODUCT_NAME_REQUIRED') && merchantPortalFunction.includes('RUNTIME_FILE_REQUIRED') && merchantPortalFunction.includes('SOURCE_FILE_REQUIRED'), 'merchant product publish API must independently reject missing required fields')
+
+
+// Default website entry must open the full storefront while preserving the company homepage as /home.
+assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" replace />}'), 'root route must redirect visitors to the storefront')
+assert.ok(appSource.includes('path="/home" element={<Home />}'), 'company homepage must remain available at /home')
+assert.ok(appSource.includes('[/^\\/home(?:\\/|$)/, () => import(\'./pages/Home\')]') && appSource.includes('[/^\\/(?:$|\\?)/, () => import(\'./pages/GameStore\')]'), 'route preloading must follow the new default storefront entry')
+console.log('AeRifvX storefront-first landing route checks passed.')
+
+
+// Authentication abuse protection must use the shared, keyed-fingerprint limiter.
+const authRateLimitHelper = read('../supabase/functions/_shared/rateLimit.ts')
+const developerAuthFunction = read('../supabase/functions/developer-auth/index.ts')
+const merchantAuthFunction = read('../supabase/functions/merchant-auth/index.ts')
+const authRateLimitMigration = read('../supabase/migrations/20261227194000_extend_auth_security_event_categories.sql')
+assert.ok(authRateLimitHelper.includes('consume_activation_rate_limit') && authRateLimitHelper.includes('store-api-ip:') && authRateLimitHelper.includes('aerifvx-auth-endpoint:'), 'auth throttling must use the central IP and endpoint limiter with keyed fingerprints')
+assert.ok(!authRateLimitHelper.includes('insert({ ip:') && !authRateLimitHelper.includes('clientIp,'), 'auth throttling must not persist raw IP addresses')
+for (const [name, source] of [['developer auth', developerAuthFunction], ['merchant email auth', merchantAuthFunction], ['merchant login', merchantLoginFunction], ['buyer auth', buyerAuthFunction]]) {
+  assert.ok(source.includes('../_shared/rateLimit.ts') && source.includes('enforceRateLimit('), name + ' must apply shared server-side rate limiting')
+}
+for (const category of ['auth_login','auth_registration','auth_recovery']) {
+  assert.ok(authRateLimitMigration.includes("'" + category + "'"), 'security event migration must allow ' + category + ' audit events')
+}
+assert.ok(adminFunction.includes('supabase.auth.getUser(token)') && adminFunction.includes('user.email?.toLowerCase() !== ADMIN_EMAIL'), 'privileged store admin actions must verify the live Supabase user and developer admin identity')
+assert.ok(adminFunction.includes('get_store_security_overview') && adminFunction.includes('release_store_security_ip_block'), 'security admin must retain threat review and false-positive IP release controls')
+assert.ok(merchantPortalFunction.includes('supabase.auth.getUser(token)') && merchantPortalFunction.includes('.eq("user_id", user.id)'), 'merchant portal must authenticate and scope data to the current merchant account')
+assert.ok(merchantFunction.includes('enforceStoreRateLimit') && orderFunction.includes('enforceStoreRateLimit'), 'storefront and order APIs must retain server-side throttling')
+const securityWorkflow = read('../.github/workflows/security-audit.yml')
+const codeqlWorkflow = read('../.github/workflows/codeql.yml')
+const dependabotConfig = read('../.github/dependabot.yml')
+assert.ok(securityWorkflow.includes('npm audit --audit-level=high') && securityWorkflow.includes('gitleaks/gitleaks-action'), 'security workflow must run dependency and secret scans')
+assert.ok(codeqlWorkflow.includes('security-extended') && dependabotConfig.includes('package-ecosystem: npm') && dependabotConfig.includes('package-ecosystem: github-actions'), 'CodeQL and Dependabot must remain enabled for source and dependency security')
+console.log('AeRifvX authentication throttling, admin authorization, merchant isolation and supply-chain security checks passed.')
+
+
+// The public navigation keeps the corporate homepage available without making it the default landing page.
+const navbarSource = read('../src/components/Navbar.jsx')
+assert.ok(navbarSource.includes("{ to: '/home', label: '首页'") && navbarSource.includes('<Link to="/home" className="brand"'), 'navbar home navigation must point to the retained company homepage route')
+assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" replace />}') && appSource.includes('path="/home" element={<Home />}'), 'the domain root must land on the storefront and the company homepage must remain directly accessible')
+const securityReviewDoc = read('../security/PRODUCTION_SECURITY_REVIEW.md')
+assert.ok(securityReviewDoc.includes('Manual dashboard action still required') && securityReviewDoc.includes('leaked-password protection disabled'), 'security review must clearly disclose Supabase dashboard-only hardening still pending')
+console.log('AeRifvX storefront default and retained company homepage navigation checks passed.')
+
+
+// Client-rendering and IDOR regression guards.
+function listSourceFiles(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const fullPath = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory)
+    return entry.isDirectory() ? listSourceFiles(fullPath) : [fullPath]
+  })
+}
+const clientSourceText = listSourceFiles(new URL('../src/', import.meta.url))
+  .filter(path => /\.(?:js|jsx|ts|tsx)$/.test(path.pathname))
+  .map(path => fs.readFileSync(path, 'utf8')).join('\n')
+assert.ok(!clientSourceText.includes('dangerouslySetInnerHTML') && !clientSourceText.includes('new Function(') && !/\beval\s*\(/.test(clientSourceText), 'client code must not introduce raw HTML injection or dynamic code evaluation sinks')
+assert.ok(orderFunction.includes('.eq("guest_token_hash", tokenHash)') && orderFunction.includes('delivery_status === "delivered"'), 'guest order lookups and file release must require the order-specific secret and delivered state')
+assert.ok(orderFunction.includes('file.owner_type === "developer"') && orderFunction.includes('file.merchant_id === order.merchant_id'), 'order file access must preserve developer/merchant ownership boundaries')
+assert.ok(merchantFunction.includes('.eq("guest_token_hash",tokenHash)') && merchantFunction.includes('file.merchant_id===o.merchant_id'), 'merchant storefront order/file access must be bound to the order token and matching merchant')
+assert.ok(orderFunction.includes('createSignedUrl(file.storage_path, 600') && merchantFunction.includes('createSignedUrl(file.storage_path,600'), 'project downloads must use short-lived signed URLs rather than public object paths')
+console.log('AeRifvX client injection and order/file IDOR regression guards passed.')

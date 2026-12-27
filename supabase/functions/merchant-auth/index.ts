@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { enforceRateLimit } from "../_shared/rateLimit.ts";
 const ALLOWED_ORIGINS=["https://zhengqing634-source.github.io","https://aerifvx-site.pages.dev","https://localhost"];
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Max-Age":"86400","Vary":"Origin","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin","Content-Type":"application/json"};
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:cors});
@@ -18,6 +19,9 @@ Deno.serve(async(req)=>{
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json({error:"请输入有效邮箱地址"},400);
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")!,service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!url||!anon||!service)return json({error:"邮箱认证服务配置不完整"},503);
+  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const limited=await enforceRateLimit(admin,req,service,"merchant-auth:"+action,email,action==="recover"?"auth_recovery":"auth_registration");
+  if(limited)return limited;
   if(!captchaToken||captchaToken.length>2048)return json({error:"此邮箱认证必须通过原有 Cloudflare 人机验证。备用图形验证不能替代 Supabase Auth 验证，请切换回原有验证方式后重试。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   if(action==="otp"){
