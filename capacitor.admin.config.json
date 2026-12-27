@@ -3,7 +3,8 @@
   "appName": "AeRifvX管理中心",
   "webDir": "dist-admin",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "hostname": "aerifvx-site.pages.dev"
   },
   "plugins": {
     "CapacitorUpdater": {
