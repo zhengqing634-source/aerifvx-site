@@ -356,3 +356,28 @@ assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" repla
 assert.ok(appSource.includes('path="/home" element={<Home />}'), 'company homepage must remain available at /home')
 assert.ok(appSource.includes('[/^\\/home(?:\\/|$)/, () => import(\'./pages/Home\')]') && appSource.includes('[/^\\/(?:$|\\?)/, () => import(\'./pages/GameStore\')]'), 'route preloading must follow the new default storefront entry')
 console.log('AeRifvX storefront-first landing route checks passed.')
+
+
+// Authentication abuse protection must use the shared, keyed-fingerprint limiter.
+const authRateLimitHelper = read('../supabase/functions/_shared/rateLimit.ts')
+const developerAuthFunction = read('../supabase/functions/developer-auth/index.ts')
+const merchantAuthFunction = read('../supabase/functions/merchant-auth/index.ts')
+const authRateLimitMigration = read('../supabase/migrations/20261227194000_extend_auth_security_event_categories.sql')
+assert.ok(authRateLimitHelper.includes('consume_activation_rate_limit') && authRateLimitHelper.includes('aerifvx-auth-ip:') && authRateLimitHelper.includes('aerifvx-auth-endpoint:'), 'auth throttling must use the central IP and endpoint limiter with keyed fingerprints')
+assert.ok(!authRateLimitHelper.includes('insert({ ip:') && !authRateLimitHelper.includes('clientIp,'), 'auth throttling must not persist raw IP addresses')
+for (const [name, source] of [['developer auth', developerAuthFunction], ['merchant email auth', merchantAuthFunction], ['merchant login', merchantLoginFunction], ['buyer auth', buyerAuthFunction]]) {
+  assert.ok(source.includes('../_shared/rateLimit.ts') && source.includes('enforceRateLimit('), name + ' must apply shared server-side rate limiting')
+}
+for (const category of ['auth_login','auth_registration','auth_recovery']) {
+  assert.ok(authRateLimitMigration.includes("'" + category + "'"), 'security event migration must allow ' + category + ' audit events')
+}
+assert.ok(adminFunction.includes('supabase.auth.getUser(token)') && adminFunction.includes('user.email?.toLowerCase() !== ADMIN_EMAIL'), 'privileged store admin actions must verify the live Supabase user and developer admin identity')
+assert.ok(adminFunction.includes('get_store_security_overview') && adminFunction.includes('release_store_security_ip_block'), 'security admin must retain threat review and false-positive IP release controls')
+assert.ok(merchantPortalFunction.includes('supabase.auth.getUser(token)') && merchantPortalFunction.includes('.eq("user_id", user.id)'), 'merchant portal must authenticate and scope data to the current merchant account')
+assert.ok(merchantFunction.includes('enforceStoreRateLimit') && orderFunction.includes('enforceStoreRateLimit'), 'storefront and order APIs must retain server-side throttling')
+const securityWorkflow = read('../.github/workflows/security-audit.yml')
+const codeqlWorkflow = read('../.github/workflows/codeql.yml')
+const dependabotConfig = read('../.github/dependabot.yml')
+assert.ok(securityWorkflow.includes('npm audit --audit-level=high') && securityWorkflow.includes('gitleaks/gitleaks-action') && securityWorkflow.includes('dependency-review-action'), 'security workflow must run dependency, secret and PR dependency review scans')
+assert.ok(codeqlWorkflow.includes('security-extended') && dependabotConfig.includes('package-ecosystem: npm') && dependabotConfig.includes('package-ecosystem: github-actions'), 'CodeQL and Dependabot must remain enabled for source and dependency security')
+console.log('AeRifvX authentication throttling, admin authorization, merchant isolation and supply-chain security checks passed.')
