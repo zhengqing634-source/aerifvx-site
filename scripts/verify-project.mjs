@@ -327,3 +327,10 @@ const twoAccountDeviceLimitMigration = read('../supabase/migrations/202612271249
 assert.ok(twoAccountDeviceLimitMigration.includes('IF v_count >= 2') && twoAccountDeviceLimitMigration.includes('row_number() OVER') && twoAccountDeviceLimitMigration.includes('device_rank <= 2'), 'device binding must restore the two-account limit and deterministically grandfather only the first two existing accounts')
 assert.ok(merchantLoginFunction.includes('已达到2个账号上限') && buyerAuthFunction.includes('已达到2个账号上限'), 'buyer and merchant login errors must report the same two-account limit')
 assert.ok(buyerAccount.includes('最多绑定2个普通用户/商家账号'), 'buyer account UI must explain the two-account device limit')
+
+
+// Merchant-owned products must require the four hard fields from the brief:
+// product name, price, original runtime file and complete source ZIP.
+assert.ok(merchantPortal.includes('!customName.trim()') && merchantPortal.includes('if(!file)') && merchantPortal.includes('if(!source)'), 'merchant self-published products must require name, original runtime file and source ZIP')
+assert.ok(merchantPortal.includes('商品名称 <span>· 发布必填') && merchantPortal.includes('商品原始运行文件 <span>· 发布必填') && merchantPortal.includes('完整源码工程文件 <span>· 发布必填'), 'merchant product form must visibly mark the required fields')
+assert.ok(merchantPortalFunction.includes('PRODUCT_NAME_REQUIRED') && merchantPortalFunction.includes('RUNTIME_FILE_REQUIRED') && merchantPortalFunction.includes('SOURCE_FILE_REQUIRED'), 'merchant product publish API must independently reject missing required fields')
