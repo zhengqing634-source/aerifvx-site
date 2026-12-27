@@ -347,6 +347,12 @@ assert.ok(globalStyles.includes('body.light .btn--primary,') && globalStyles.inc
 assert.ok(globalStyles.includes('--text-on-light-faint:#64788b;') && globalStyles.includes('body.light input::placeholder'), 'light theme faint text and form placeholders must remain readable')
 assert.ok(storeStyles.includes('body.light .store-v2{--sv-muted:#536b80;}') && storeStyles.includes('body.light .store-v2 input::placeholder') && storeStyles.includes('body.light .store-v2 .store-v2-filter button.active'), 'light theme storefront muted text, placeholders and selected controls must have explicit contrast')
 assert.ok(storeStyles.includes('body.light .merchant-store-account-main h3{color:#1e4563!important;}') && storeStyles.includes('body.light .merchant-product-detail-heading h3'), 'merchant account and product detail text must be legible in light mode')
+const merchantPortalStyles = read('../src/pages/MerchantPortal.jsx')
+const merchantAdminStyles = read('../src/pages/GameStoreAdmin.jsx')
+assert.ok(merchantPortalStyles.includes("variant='fluent-bar'") && merchantPortalStyles.includes('maintenance-refresh-button') && merchantPortalStyles.includes('refreshMaintenanceStatus'), 'maintenance refresh action must show the Fluent horizontal progress indicator and prevent duplicate refreshes')
+assert.ok(merchantPortalStyles.includes('maintenanceRemainingSeconds') && merchantPortalStyles.includes('formatMaintenanceDuration') && merchantPortalStyles.includes('setInterval(()=>setMaintenanceClock(Date.now()),1000)'), 'merchant maintenance quota must count down at one-second precision')
+assert.ok(merchantAdminStyles.includes('formatMaintenanceCountdown') && merchantAdminStyles.includes('setMaintenanceClock(Date.now()), 1000'), 'merchant admin view must also display a live second-precision maintenance countdown')
+assert.ok(storeStyles.includes('.maintenance-refresh-loading .arx-loading--fluent-bar') && storeStyles.includes('.maintenance-refresh-button:disabled'), 'maintenance refresh progress bar must have dedicated styling and a clear loading state')
 
 const twoAccountDeviceLimitMigration = read('../supabase/migrations/20261227124953_restore_two_account_device_limit.sql')
 assert.ok(twoAccountDeviceLimitMigration.includes('IF v_count >= 2') && twoAccountDeviceLimitMigration.includes('row_number() OVER') && twoAccountDeviceLimitMigration.includes('device_rank <= 2'), 'device binding must restore the two-account limit and deterministically grandfather only the first two existing accounts')
