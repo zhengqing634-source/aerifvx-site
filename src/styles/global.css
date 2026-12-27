@@ -2272,3 +2272,55 @@ body:not(.light) .site-legal-notice{color:#b7c9da;border-color:rgba(150,190,220,
 body.light .site-legal-notice{color:#526b82;border-color:rgba(65,110,150,.18)}
 [role="dialog"]::after{content:"网站服务由 AeRifvX 提供 · 备案号：蜀ICP备2025132904号";display:block;clear:both;margin:16px 0 0;padding:12px 4px 0;border-top:1px solid rgba(125,165,198,.22);font-size:11px;line-height:1.65;text-align:center;letter-spacing:.01em;color:#a9bdcf}
 body.light [role="dialog"]::after{color:#536f87;border-color:rgba(65,110,150,.2)}
+
+
+/* 2026-12-27: Light-theme contrast and button-state normalization.
+   Keep the visual language unchanged while preventing pale-on-pale primary actions. */
+body.light{
+  --text-on-light-faint:#64788b;
+  --text-on-dark-faint:#64788b;
+}
+body.light .btn--primary,
+body.light .btn--primary:visited{
+  background:#174b70!important;
+  border-color:#174b70!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  text-shadow:none!important;
+}
+body.light .btn--primary:not(:disabled):hover{
+  background:#205f88!important;
+  border-color:#205f88!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  box-shadow:0 10px 26px rgba(23,75,112,.24)!important;
+}
+body.light .btn--primary:disabled{
+  background:#617f97!important;
+  border-color:#617f97!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  opacity:.82;
+}
+body.light .btn--ghost{
+  background:rgba(255,255,255,.78);
+  border-color:#91a9bc;
+  color:#294b66!important;
+  -webkit-text-fill-color:#294b66!important;
+}
+body.light .btn--ghost:not(:disabled):hover{
+  background:#eaf3f9;
+  border-color:#527e9e;
+  color:#173f5e!important;
+  -webkit-text-fill-color:#173f5e!important;
+}
+body.light .btn:focus-visible,
+body.light button:focus-visible,
+body.light a:focus-visible{
+  outline-color:#246b98;
+}
+body.light input::placeholder,
+body.light textarea::placeholder{
+  color:#687f92;
+  opacity:1;
+}
