@@ -67,11 +67,14 @@ jobs:
       - name: Verify standalone admin scope and build web bundle
         run: npm run build:admin-apk
 
+      - name: Select isolated Capacitor configuration
+        run: cp capacitor.admin.config.json capacitor.config.json
+
       - name: Create isolated Android application
-        run: npx cap add android --config capacitor.admin.config.json
+        run: npx cap add android
 
       - name: Sync only admin web bundle
-        run: npx cap sync android --config capacitor.admin.config.json
+        run: npx cap sync android
 
       - name: Apply approved AeRifvX launcher icon
         run: node scripts/generate-android-icons.mjs
