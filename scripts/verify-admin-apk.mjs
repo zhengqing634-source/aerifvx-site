@@ -8,6 +8,14 @@ const html = read('../admin-mobile.html')
 const workflow = read('../.github/workflows/android-apk.yml')
 const pkg = JSON.parse(read('../package.json'))
 
+// Vite preserves the source HTML basename. Capacitor requires the generated
+// web root to expose index.html, so normalize only the isolated dist output.
+const generatedAdminHtml = new URL('../dist-admin/admin-mobile.html', import.meta.url)
+const generatedAdminIndex = new URL('../dist-admin/index.html', import.meta.url)
+if (fs.existsSync(generatedAdminHtml) && !fs.existsSync(generatedAdminIndex)) {
+  fs.renameSync(generatedAdminHtml, generatedAdminIndex)
+}
+
 assert.equal(config.appId, 'com.aerifvx.admin', 'admin APK must have its own Android application ID')
 assert.equal(config.appName, 'AeRifvX管理中心', 'admin APK must have a dedicated app name')
 assert.equal(config.webDir, 'dist-admin', 'admin APK must use an isolated web output directory')
