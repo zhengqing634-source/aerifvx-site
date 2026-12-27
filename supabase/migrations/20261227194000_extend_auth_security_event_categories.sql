@@ -1,3 +1,21 @@
+-- Extend the endpoint-event table constraint as well as its validating RPC.
+-- Keep the existing event categories and add the authentication event types.
+ALTER TABLE private.store_security_endpoint_events
+  DROP CONSTRAINT IF EXISTS store_security_endpoint_events_endpoint_category_check;
+
+ALTER TABLE private.store_security_endpoint_events
+  ADD CONSTRAINT store_security_endpoint_events_endpoint_category_check
+  CHECK (endpoint_category = ANY (ARRAY[
+    'activation_license',
+    'activation_project',
+    'store_order',
+    'merchant_portal',
+    'merchant_storefront',
+    'auth_login',
+    'auth_registration',
+    'auth_recovery'
+  ]::text[]));
+
 -- Extend security event categories so authentication throttling is auditable
 -- through the existing private security event review workflow.
 CREATE OR REPLACE FUNCTION public.record_store_endpoint_rate_limit_event(
