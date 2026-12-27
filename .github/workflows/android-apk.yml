@@ -1,8 +1,7 @@
 name: Build AeRifvX Admin Center APK
 
 on:
-  # Paused per user request: no push or pull-request APK builds.
-  # Manual workflow dispatch is retained only for a future explicit resume request.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,7 +12,8 @@ concurrency:
 
 jobs:
   build-admin-apk:
+    if: false
     runs-on: ubuntu-latest
     steps:
-      - name: APK build intentionally paused
-        run: echo "APK build is paused by user request; no APK is produced."
+      - name: APK build paused
+        run: echo "APK build is paused by user request. No APK will be produced."
