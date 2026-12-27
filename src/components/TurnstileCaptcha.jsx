@@ -38,9 +38,9 @@ export default function TurnstileCaptcha({onToken}){
   if(clearMessage)setMessage('')
  },[notify])
 
- const publishProof=useCallback((proof,successMessage)=>{
+ const publishProof=useCallback((credential,successMessage,prefix='proof:',ttl=PROOF_TTL_MS)=>{
   if(proofTimerRef.current!==null)clearTimeout(proofTimerRef.current)
-  notify(proof)
+  notify(prefix+credential)
   setMessage(successMessage)
   proofTimerRef.current=setTimeout(()=>{
    proofTimerRef.current=null
@@ -52,7 +52,7 @@ export default function TurnstileCaptcha({onToken}){
    }else if(mode==='fallback'){
     setChallenge(null);setAnswer('');setAttempt(v=>v+1)
    }
-  },PROOF_TTL_MS-PROOF_REFRESH_BEFORE_EXPIRY_MS)
+  },ttl-PROOF_REFRESH_BEFORE_EXPIRY_MS)
  },[mode,notify])
 
  const exchangeTurnstile=useCallback(async token=>{
@@ -61,17 +61,12 @@ export default function TurnstileCaptcha({onToken}){
   lastTurnstileTokenRef.current=token
   setVerifying(true);setMessage('正在确认原有人机验证…');clearProof()
   try{
-   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{
-    method:'POST',
-    headers:{apikey:KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({action:'verify_turnstile',token,idempotency_key:crypto.randomUUID()})
-   })
-   const data=await response.json().catch(()=>({}))
-   if(!response.ok||!data.proof)throw new Error(data.error||'原有人机验证暂不可用。')
-   publishProof(data.proof,'原有人机验证已通过')
+   // Supabase Auth also validates Turnstile tokens. Do not redeem the same
+   // single-use token here first; pass it through for Auth's own Siteverify.
+   publishProof(token,'原有人机验证已通过','turnstile:',300000)
   }catch(error){
    clearProof()
-   setMessage(error.name==='AbortError'?'原有人机验证响应超时，正在自动切换备用验证。':(error.message||'原有人机验证暂不可用，正在自动切换备用验证。'))
+   setMessage(error instanceof Error?error.message:'原有人机验证暂不可用，请重试。')
    setMode('fallback')
   }finally{exchangeInFlightRef.current=false;setVerifying(false)}
  },[clearProof,publishProof])
@@ -187,7 +182,7 @@ export default function TurnstileCaptcha({onToken}){
    })
    const data=await response.json().catch(()=>({}))
    if(!response.ok||!data.proof)throw new Error(data.error||'验证失败，请重新识别。')
-   publishProof(data.proof,'备用人机验证已通过')
+   publishProof(data.proof,'备用人机验证已通过','proof:',PROOF_TTL_MS)
    setChallenge(null);setAnswer('')
   }catch(error){
    clearProof()
