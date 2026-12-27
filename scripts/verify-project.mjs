@@ -402,9 +402,9 @@ function listSourceFiles(directory) {
   })
 }
 const clientSourceText = listSourceFiles(new URL('../src/', import.meta.url))
-  .filter(path => /\\.(?:js|jsx|ts|tsx)$/.test(path.pathname))
-  .map(path => fs.readFileSync(path, 'utf8')).join('\\n')
-assert.ok(!clientSourceText.includes('dangerouslySetInnerHTML') && !clientSourceText.includes('new Function(') && !/\\beval\\s*\\(/.test(clientSourceText), 'client code must not introduce raw HTML injection or dynamic code evaluation sinks')
+  .filter(path => /\.(?:js|jsx|ts|tsx)$/.test(path.pathname))
+  .map(path => fs.readFileSync(path, 'utf8')).join('\n')
+assert.ok(!clientSourceText.includes('dangerouslySetInnerHTML') && !clientSourceText.includes('new Function(') && !/\beval\s*\(/.test(clientSourceText), 'client code must not introduce raw HTML injection or dynamic code evaluation sinks')
 assert.ok(orderFunction.includes('.eq("guest_token_hash", tokenHash)') && orderFunction.includes('delivery_status === "delivered"'), 'guest order lookups and file release must require the order-specific secret and delivered state')
 assert.ok(orderFunction.includes('file.owner_type === "developer"') && orderFunction.includes('file.merchant_id === order.merchant_id'), 'order file access must preserve developer/merchant ownership boundaries')
 assert.ok(merchantFunction.includes('.eq("guest_token_hash", tokenHash)') && merchantFunction.includes('file.merchant_id===o.merchant_id'), 'merchant storefront order/file access must be bound to the order token and matching merchant')
