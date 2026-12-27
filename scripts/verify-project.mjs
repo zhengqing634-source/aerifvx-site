@@ -131,6 +131,7 @@ assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.i
 assert.ok(captchaFunction.includes('issue_aerifvx_turnstile_proof') && captchaFunction.includes('expires_in: 120'), 'Turnstile proof must remain short-lived and server-issued')
 assert.ok(captchaComponent.includes("publishProof(token,'原有人机验证已通过','turnstile:'"), 'Turnstile token must be passed through for Supabase Auth to validate once')
 assert.ok(captchaComponent.includes('if(!fallbackSupported)') && captchaComponent.includes('备用图形验证码不能替代'), 'Auth-required operations must never silently downgrade to the first-party fallback')
+assert.ok(captchaComponent.includes('function retryTurnstile()') && captchaComponent.includes('重新加载原有人机验证'), 'Auth-required operations must expose a safe Turnstile retry when the widget fails')
 assert.ok(buyerAccount.includes("fallbackSupported={mode==='register'&&method==='username'||awaitingOtp}") && buyerAccount.includes('fallbackSupported={true}'), 'buyer fallback must be limited to username registration, OTP confirmation and recovery-code operations')
 assert.ok(buyerRecovery.includes('fallbackSupported={true}'), 'buyer recovery-code reset must support first-party CAPTCHA')
 assert.ok(merchantPortal.includes("fallbackSupported={(mode==='register'&&method==='username')||(mode==='recover'&&method==='username')}") && merchantPortal.includes('fallbackSupported={true}'), 'merchant fallback must be limited to edge-verified username and recovery actions')
