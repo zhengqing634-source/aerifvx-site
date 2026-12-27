@@ -4,8 +4,10 @@ const URL='https://pgcveuohlpvygipzbqio.supabase.co'
 const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const TURNSTILE_SITE_KEY='0x4AAAAAAG_m5c6VyGK-VzWb'
 const SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-const TURNSTILE_TIMEOUT_MS=10000
+const TURNSTILE_TIMEOUT_MS=12000
 const REQUEST_TIMEOUT_MS=12000
+const PROOF_TTL_MS=120000
+const PROOF_REFRESH_BEFORE_EXPIRY_MS=5000
 
 async function fetchWithTimeout(url,options={},timeout=REQUEST_TIMEOUT_MS){
  const controller=new AbortController()
@@ -25,67 +27,102 @@ export default function TurnstileCaptcha({onToken}){
  const [turnstileReady,setTurnstileReady]=useState(false)
  const mountRef=useRef(null)
  const widgetRef=useRef(null)
+ const exchangeInFlightRef=useRef(false)
+ const lastTurnstileTokenRef=useRef('')
+ const proofTimerRef=useRef(null)
  const notify=useCallback(value=>onToken?.(value),[onToken])
 
- const exchangeTurnstile=useCallback(async token=>{
-  setVerifying(true);setMessage('正在确认原有人机验证…');notify('')
-  try{
-   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'verify_turnstile',token})})
-   const data=await response.json().catch(()=>({}))
-   if(!response.ok||!data.proof)throw new Error(data.error||'原有人机验证暂不可用。')
-   notify(data.proof);setMessage('原有人机验证已通过')
-  }catch(error){
-   setMessage(error.name==='AbortError'?'原有人机验证响应超时，正在自动切换备用验证。':(error.message||'原有人机验证暂不可用，正在自动切换备用验证。'))
-   setMode('fallback')
-  }finally{setVerifying(false)}
+ const clearProof=useCallback((clearMessage=false)=>{
+  if(proofTimerRef.current!==null){clearTimeout(proofTimerRef.current);proofTimerRef.current=null}
+  notify('')
+  if(clearMessage)setMessage('')
  },[notify])
+
+ const publishProof=useCallback((credential,successMessage,prefix='proof:',ttl=PROOF_TTL_MS)=>{
+  if(proofTimerRef.current!==null)clearTimeout(proofTimerRef.current)
+  notify(prefix+credential)
+  setMessage(successMessage)
+  proofTimerRef.current=setTimeout(()=>{
+   proofTimerRef.current=null
+   notify('')
+   setMessage('验证凭证已过期，请重新完成人机验证。')
+   if(mode==='turnstile'&&widgetRef.current!==null){
+    try{window.turnstile?.reset(widgetRef.current)}catch{}
+    lastTurnstileTokenRef.current=''
+   }else if(mode==='fallback'){
+    setChallenge(null);setAnswer('');setAttempt(v=>v+1)
+   }
+  },ttl-PROOF_REFRESH_BEFORE_EXPIRY_MS)
+ },[mode,notify])
+
+ const exchangeTurnstile=useCallback(async token=>{
+  if(!token||exchangeInFlightRef.current||lastTurnstileTokenRef.current===token)return
+  exchangeInFlightRef.current=true
+  lastTurnstileTokenRef.current=token
+  setVerifying(true);setMessage('正在确认原有人机验证…');clearProof()
+  try{
+   // Supabase Auth also validates Turnstile tokens. Do not redeem the same
+   // single-use token here first; pass it through for Auth's own Siteverify.
+   publishProof(token,'原有人机验证已通过','turnstile:',300000)
+  }catch(error){
+   clearProof()
+   setMessage(error instanceof Error?error.message:'原有人机验证暂不可用，请重试。')
+   setMode('fallback')
+  }finally{exchangeInFlightRef.current=false;setVerifying(false)}
+ },[clearProof,publishProof])
 
  useEffect(()=>{
   if(mode!=='turnstile')return
-  let cancelled=false
-  let timeoutId=null
-  let pollId=null
-  let script=null
-  let onScriptLoad=null
-  let onScriptError=null
+  let cancelled=false,timeoutId=null,pollId=null,script=null,onScriptLoad=null,onScriptError=null,mounted=false
   const fallback=reason=>{
    if(cancelled)return
+   clearProof()
    setMessage((reason||'原有人机验证暂不可用。')+' 正在自动切换备用验证。')
    setMode('fallback')
   }
   const mount=()=>{
-   if(cancelled||!window.turnstile||!mountRef.current)return false
+   if(cancelled||mounted||!window.turnstile||!mountRef.current)return false
    try{
     if(widgetRef.current!==null){window.turnstile.remove(widgetRef.current);widgetRef.current=null}
-    widgetRef.current=window.turnstile.render(mountRef.current,{
+    const id=window.turnstile.render(mountRef.current,{
      sitekey:TURNSTILE_SITE_KEY,
      theme:'auto',
+     action:'aerifvx_auth',
      callback:token=>exchangeTurnstile(token),
-     'expired-callback':()=>{notify('');setMessage('验证已过期，请重新完成验证。')},
-     'error-callback':()=>{notify('');fallback('原有人机验证加载失败。');return true}
+     'expired-callback':()=>{
+      clearProof()
+      lastTurnstileTokenRef.current=''
+      setMessage('验证已过期，请重新完成验证。')
+      try{window.turnstile?.reset(widgetRef.current)}catch{}
+     },
+     'timeout-callback':()=>{
+      clearProof()
+      lastTurnstileTokenRef.current=''
+      setMessage('验证等待超时，请重新完成验证。')
+      try{window.turnstile?.reset(widgetRef.current)}catch{}
+     },
+     'error-callback':()=>{
+      fallback('原有人机验证加载失败。')
+      return true
+     }
     })
-    setTurnstileReady(true)
+    if(id===undefined||id===null)throw new Error('Turnstile widget did not return an id')
+    widgetRef.current=id;mounted=true;setTurnstileReady(true)
     return true
    }catch{fallback('原有人机验证初始化失败。');return false}
   }
   const tryMount=()=>{
    if(cancelled)return
-   if(window.turnstile){
+   if(window.turnstile&&mount()){
     if(pollId!==null){clearInterval(pollId);pollId=null}
-    // The 10-second deadline only covers loading the script, not the user's challenge time.
     if(timeoutId!==null){clearTimeout(timeoutId);timeoutId=null}
-    mount()
    }
   }
   setTurnstileReady(false)
-  if(window.turnstile){mount()}
+  if(window.turnstile)tryMount()
   else{
    script=document.querySelector('script[data-aerifvx-turnstile]')
-   // A previously failed script element must not poison later retry attempts.
-   if(script?.dataset.aerifvxLoadState==='error'){
-    script.remove()
-    script=null
-   }
+   if(script?.dataset.aerifvxLoadState==='error'){script.remove();script=null}
    onScriptLoad=()=>{
     if(script)script.dataset.aerifvxLoadState='loaded'
     tryMount()
@@ -97,17 +134,11 @@ export default function TurnstileCaptcha({onToken}){
    if(!script){
     script=document.createElement('script')
     script.src=SCRIPT;script.async=true;script.defer=true
-    script.dataset.aerifvxTurnstile='true'
-    script.dataset.aerifvxLoadState='loading'
-    script.addEventListener('load',onScriptLoad,{once:true})
-    script.addEventListener('error',onScriptError,{once:true})
+    script.dataset.aerifvxTurnstile='true';script.dataset.aerifvxLoadState='loading'
     document.head.appendChild(script)
-   }else{
-    // The script may already have fired its load event before this component mounted.
-    script.addEventListener('load',onScriptLoad,{once:true})
-    script.addEventListener('error',onScriptError,{once:true})
    }
-   // Poll briefly for the API in case the load event and global registration race.
+   script.addEventListener('load',onScriptLoad)
+   script.addEventListener('error',onScriptError)
    pollId=setInterval(tryMount,100)
    timeoutId=setTimeout(()=>{if(script)script.dataset.aerifvxLoadState='error';fallback('原有人机验证加载超时。')},TURNSTILE_TIMEOUT_MS)
    tryMount()
@@ -117,18 +148,20 @@ export default function TurnstileCaptcha({onToken}){
    if(timeoutId!==null)clearTimeout(timeoutId)
    if(pollId!==null)clearInterval(pollId)
    if(script){
-    // Remove listeners owned by this component without disturbing a shared script.
-    script.removeEventListener('load',onScriptLoad)
-    script.removeEventListener('error',onScriptError)
+    if(onScriptLoad)script.removeEventListener('load',onScriptLoad)
+    if(onScriptError)script.removeEventListener('error',onScriptError)
    }
    if(widgetRef.current!==null){window.turnstile?.remove(widgetRef.current);widgetRef.current=null}
   }
- },[mode,attempt,exchangeTurnstile,notify])
+ },[mode,attempt,exchangeTurnstile,clearProof])
 
  const issue=useCallback(async()=>{
-  setLoading(true);setAnswer('');notify('')
+  setLoading(true);setAnswer('');clearProof()
   try{
-   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'issue'})})
+   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{
+    method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({action:'issue'})
+   })
    const data=await response.json().catch(()=>({}))
    if(!response.ok||!data.challenge_id||!data.image)throw new Error(data.error||'备用验证码暂时无法加载，请重试。')
    setChallenge(data);setMessage('')
@@ -136,21 +169,33 @@ export default function TurnstileCaptcha({onToken}){
    setChallenge(null)
    setMessage(error.name==='AbortError'?'备用验证码请求超时，请检查网络后重试。':(error.message||'备用验证码服务暂时不可用。'))
   }finally{setLoading(false)}
- },[notify])
- useEffect(()=>{if(mode!=='fallback')return;issue();return()=>notify('')},[mode,issue,attempt,notify])
+ },[clearProof])
+ useEffect(()=>{if(mode!=='fallback')return;issue();return()=>clearProof()},[mode,issue,attempt,clearProof])
 
  async function verify(){
   if(!challenge?.challenge_id||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/i.test(answer.trim())){setMessage('请输入图片中的6位字符。');return}
-  setVerifying(true);setMessage('')
+  setVerifying(true);setMessage('');clearProof()
   try{
-   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'verify',challenge_id:challenge.challenge_id,answer:answer.trim().toUpperCase()})})
+   const response=await fetchWithTimeout(URL+'/functions/v1/aerifvx-captcha',{
+    method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({action:'verify',challenge_id:challenge.challenge_id,answer:answer.trim().toUpperCase()})
+   })
    const data=await response.json().catch(()=>({}))
    if(!response.ok||!data.proof)throw new Error(data.error||'验证失败，请重新识别。')
-   notify(data.proof);setMessage('备用人机验证已通过');setChallenge(null);setAnswer('')
-  }catch(error){notify('');setMessage(error.name==='AbortError'?'验证请求超时，请重新获取验证码。':(error.message||'验证失败，请重新获取。'));setChallenge(null);setAttempt(v=>v+1)}
-  finally{setVerifying(false)}
+   publishProof(data.proof,'备用人机验证已通过','proof:',PROOF_TTL_MS)
+   setChallenge(null);setAnswer('')
+  }catch(error){
+   clearProof()
+   setMessage(error.name==='AbortError'?'验证请求超时，请重新获取验证码。':(error.message||'验证失败，请重新获取。'))
+   setChallenge(null);setAttempt(v=>v+1)
+  }finally{setVerifying(false)}
  }
- function switchMode(next){notify('');setMessage('');setChallenge(null);setAnswer('');setTurnstileReady(false);setMode(next);setAttempt(v=>v+1)}
+ function switchMode(next){
+  clearProof(true);setChallenge(null);setAnswer('');setTurnstileReady(false)
+  lastTurnstileTokenRef.current=''
+  setMode(next);setAttempt(v=>v+1)
+ }
+ useEffect(()=>()=>{if(proofTimerRef.current!==null)clearTimeout(proofTimerRef.current)},[])
  return <div className="merchant-turnstile-wrap" aria-live="polite">
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',marginBottom:8}}>
    <strong style={{fontSize:13}}>{mode==='turnstile'?'首选安全验证':'备用安全验证'}</strong>
@@ -163,7 +208,7 @@ export default function TurnstileCaptcha({onToken}){
    </div>
    <div style={{display:'flex',gap:8,marginTop:9,alignItems:'center'}}>
     <input value={answer} onChange={e=>setAnswer(e.target.value.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g,'').slice(0,6))} maxLength={6} inputMode="text" autoComplete="off" aria-label="输入图形验证码" placeholder="输入图片中的6位字符" disabled={!challenge||loading||verifying} style={{minWidth:0,flex:1}}/>
-    <button type="button" onClick={verify} disabled={!challenge||answer.length!==6||loading||verifying} style={{padding:'10px 14px',borderRadius:10,whiteSpace:'nowrap'}}>{verifying?'验证中…':'验证'}</button>
+    <button type="button" onClick={verify} disabled={!challenge||answer.length!==6||loading||verifying} style={{padding:"10px 14px",borderRadius:10,whiteSpace:"nowrap"}}>{verifying?'验证中…':'验证'}</button>
    </div>
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}

@@ -9,7 +9,9 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "test": "node scripts/verify-project.mjs && npm --prefix packages/aerifvx-license-sdk test && python3 scripts/test_merchant_source_build.py",
-    "android:sync": "npm run build && cap sync android"
+    "android:sync": "npm run build && cap sync android",
+    "build:admin-apk": "vite build --config vite.admin.config.js && node scripts/verify-admin-apk.mjs",
+    "test:admin-apk": "node scripts/verify-admin-apk.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

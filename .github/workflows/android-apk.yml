@@ -1,18 +1,56 @@
-name: Build AeRifvX Android APK
+name: Build AeRifvX Admin Center APK
 
 on:
-  # APK remains frozen; only an explicit manual dispatch can build a new package.
+  # Deliberate manual build only; this package contains admin/onboarding features, not the public store.
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'admin-mobile.html'
+      - 'capacitor.admin.config.json'
+      - 'vite.admin.config.js'
+      - 'src/admin-mobile/**'
+      - 'src/pages/GameStoreAdmin.jsx'
+      - 'src/pages/MerchantPortal.jsx'
+      - 'src/pages/MerchantAdminLogin.jsx'
+      - 'scripts/verify-admin-apk.mjs'
+      - 'supabase/functions/aerifvx-captcha/**'
+      - 'supabase/functions/developer-auth/**'
+      - 'supabase/functions/merchant-login/**'
+      - 'supabase/functions/merchant-auth/**'
+      - 'supabase/functions/merchant-portal/**'
+      - 'supabase/functions/store-admin/**'
+      - 'package.json'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    paths:
+      - 'admin-mobile.html'
+      - 'capacitor.admin.config.json'
+      - 'vite.admin.config.js'
+      - 'src/admin-mobile/**'
+      - 'src/pages/GameStoreAdmin.jsx'
+      - 'src/pages/MerchantPortal.jsx'
+      - 'src/pages/MerchantAdminLogin.jsx'
+      - 'scripts/verify-admin-apk.mjs'
+      - 'supabase/functions/aerifvx-captcha/**'
+      - 'supabase/functions/developer-auth/**'
+      - 'supabase/functions/merchant-login/**'
+      - 'supabase/functions/merchant-auth/**'
+      - 'supabase/functions/merchant-portal/**'
+      - 'supabase/functions/store-admin/**'
+      - 'package.json'
+      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: aerifvx-android-apk
+  group: aerifvx-admin-center-apk
   cancel-in-progress: true
 
 jobs:
-  build-apk:
+  build-admin-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -35,31 +73,40 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Install web dependencies
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build web application
-        run: npm run build
+      - name: Verify standalone admin scope and build web bundle
+        run: npm run build:admin-apk
 
-      - name: Create Android project
+      - name: Select isolated Capacitor configuration
+        run: cp capacitor.admin.config.json capacitor.config.json
+
+      - name: Create isolated Android application
         run: npx cap add android
 
-      - name: Sync web app into Android
+      - name: Sync only admin web bundle
         run: npx cap sync android
 
       - name: Apply approved AeRifvX launcher icon
         run: node scripts/generate-android-icons.mjs
 
-      - name: Build debug APK
+      - name: Build installable debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload installable APK
+      - name: Verify APK package identity
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.aerifvx.admin'"
+
+      - name: Upload standalone admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: aerifvx-android-debug-apk
+          name: aerifvx-admin-center-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

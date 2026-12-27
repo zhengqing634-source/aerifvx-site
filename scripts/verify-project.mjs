@@ -124,10 +124,18 @@ for (const path of corsFunctionPaths) {
 assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS'), 'Turnstile network failures must automatically switch to the first-party CAPTCHA')
 assert.ok(captchaComponent.includes("script.dataset.aerifvxLoadState='error'") && captchaComponent.includes("script?.dataset.aerifvxLoadState==='error'"), 'failed Turnstile scripts must be reset before retry')
 assert.ok(captchaComponent.includes('clearTimeout(timeoutId);timeoutId=null'), 'Turnstile load timeout must stop once its API is ready')
-assert.ok(captchaComponent.includes("data.proof") && captchaComponent.includes("notify(data.proof)"), 'CAPTCHA client must only emit a server-issued proof')
+assert.ok(captchaComponent.includes("data.proof") && (captchaComponent.includes("notify(data.proof)") || captchaComponent.includes("publishProof(data.proof")), 'CAPTCHA client must only emit a server-issued proof')
 assert.ok(captchaFunction.includes('TURNSTILE_SECRET_KEY') && captchaFunction.includes('siteverify'), 'Turnstile tokens must be verified server-side')
 assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.includes('verify_aerifvx_captcha'), 'first-party fallback CAPTCHA must use server-side challenge verification')
 assert.ok(captchaFunction.includes('issue_aerifvx_turnstile_proof') && captchaFunction.includes('expires_in: 120'), 'Turnstile proof must remain short-lived and server-issued')
+assert.ok(captchaComponent.includes("publishProof(token,'原有人机验证已通过','turnstile:'"), 'Turnstile token must be passed through for Supabase Auth to validate once')
+for (const path of ['../supabase/functions/developer-auth/index.ts','../supabase/functions/merchant-auth/index.ts','../supabase/functions/merchant-login/index.ts']) {
+ const source = read(path)
+ assert.ok(source.includes('startsWith("turnstile:")') && source.includes('captchaToken'), 'Supabase Auth entrypoints must receive the original Turnstile token: ' + path)
+ assert.ok(!source.includes('consume_aerifvx_captcha_proof'), 'Auth entrypoints must not redeem the same Turnstile token before Supabase Auth: ' + path)
+}
+const buyerAuth = read('../supabase/functions/buyer-auth/index.ts')
+assert.ok(buyerAuth.includes('options:{captchaToken}') && buyerAuth.includes('verifyTurnstileToken'), 'Buyer Auth must pass Turnstile tokens to Auth and server-verify tokens for non-Auth actions')
 assert.ok(captchaFunction.includes('const GLYPH_ROWS') && captchaFunction.includes('function randomInt') && captchaFunction.includes('<rect') && !captchaFunction.includes('<text'), 'fallback CAPTCHA must render randomized vector glyphs without exposing the answer as SVG text')
 assert.ok(captchaFunction.includes('CAPTCHA_ALPHABET') && captchaFunction.includes('Unsupported CAPTCHA glyph'), 'fallback CAPTCHA glyph map must match the generated alphabet and reject unmapped characters')
 const captchaAlphabet = captchaFunction.match(/const CAPTCHA_ALPHABET = "([^"]+)"/)?.[1] || ''

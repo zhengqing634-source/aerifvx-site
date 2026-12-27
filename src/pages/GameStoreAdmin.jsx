@@ -12,7 +12,7 @@ const ADMIN_USERNAME = '202636915fuip'
 const ADMIN_EMAIL = 'zhengqing634@gmail.com'
 
 export default function GameStoreAdmin() {
-  const [username, setUsername] = useState(ADMIN_USERNAME)
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [captchaToken, setCaptchaToken] = useState('')
   const [captchaAttempt, setCaptchaAttempt] = useState(0)
