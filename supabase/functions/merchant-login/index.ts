@@ -50,7 +50,8 @@ Deno.serve(async(req:Request)=>{
   const body=await readJsonBody(req);
   const rawIdentity=String(body.identity||"").trim().toLowerCase();
   const password=String(body.password||"");
-  const captchaProof=String(body.captcha_proof||"");
+  const captchaCredential=String(body.captcha_proof||"");
+  const captchaToken=captchaCredential.startsWith("turnstile:")?captchaCredential.slice("turnstile:".length):"";
   const deviceId=String(body.device_id||"");
   const deviceModel=String(body.device_model||"Browser device").slice(0,120);
   if(rawIdentity.length<3||rawIdentity.length>254||password.length<1||password.length>128)return reply({error:"请输入有效账号和密码。"},400);
@@ -60,17 +61,14 @@ Deno.serve(async(req:Request)=>{
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!supabaseUrl||!anonKey||!serviceKey)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
   const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  if(!captchaProof||captchaProof.length>256)return reply({error:"请先完成人机验证。",code:"CAPTCHA_FAILED"},400);
-  const {data:captchaConsumed,error:captchaError}=await admin.rpc("consume_aerifvx_captcha_proof",{p_proof_hash:await sha256(captchaProof)});
-  if(captchaError)throw captchaError;
-  if(captchaConsumed!==true)return reply({error:"验证码凭证无效、过期或已使用，请重新验证。",code:"CAPTCHA_FAILED"},400);
+  if(!captchaToken||captchaToken.length>2048)return reply({error:"请完成原有人机验证后再继续。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
   const email=rawIdentity.includes("@")?rawIdentity:rawIdentity+"@merchant.aerifvx.com";
   const identityHash=await sha256("merchant-login-lock:"+email+":"+serviceKey);
   const {data:lock,error:lockError}=await admin.rpc("check_store_merchant_login_lock",{p_identity_hash:identityHash});
   if(lockError)throw lockError;
   if(lock?.allowed===false)return reply({error:"密码错误次数过多，账号已锁定10分钟，请稍后再试。",code:"ACCOUNT_LOCKED",retry_after_seconds:Number(lock.retry_after_seconds||600),failed_attempts:Number(lock.failed_attempts||5)},429);
   const authClient=createClient(supabaseUrl,anonKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await authClient.auth.signInWithPassword({email,password});
+  const {data,error}=await authClient.auth.signInWithPassword({email,password,options:{captchaToken}});
   if(error){
    if(/invalid login credentials|invalid_credentials/i.test(error.message)){
     const {data:failure,error:failureError}=await admin.rpc("record_store_merchant_login_result",{p_identity_hash:identityHash,p_success:false});
@@ -79,6 +77,7 @@ Deno.serve(async(req:Request)=>{
     const attempts=Number(failure?.failed_attempts||1);
     return reply({error:"账号或密码不正确，请重新输入。",code:"INVALID_CREDENTIALS",failed_attempts:attempts,attempts_remaining:Math.max(0,5-attempts)},401);
    }
+   if(/captcha|bot protection|request disallowed/i.test(String(error.message||"")))return reply({error:"原有人机验证凭证已过期或未被 Supabase Auth 接受，请重新完成验证。",code:"CAPTCHA_FAILED"},400);
    return reply({error:error.message||"登录失败，请稍后重试。",code:"AUTH_ERROR"},400);
   }
   const {data:merchantAccount,error:merchantAccountError}=await admin.from("store_merchants").select("id").eq("user_id",data.user.id).maybeSingle();
