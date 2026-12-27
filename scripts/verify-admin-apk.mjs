@@ -40,6 +40,7 @@ assert.match(workflow, /workflow_dispatch:/, 'APK build must remain manual only'
 for (const path of [
   '../supabase/functions/aerifvx-captcha/index.ts',
   '../supabase/functions/developer-auth/index.ts',
+  '../supabase/functions/merchant-auth/index.ts',
   '../supabase/functions/merchant-login/index.ts',
   '../supabase/functions/merchant-portal/index.ts',
   '../supabase/functions/store-admin/index.ts'
