@@ -23,7 +23,7 @@ export default function GameStoreAdmin() {
   const [maintenance, setMaintenance] = useState(null)
   const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
   const [maintenanceReference, setMaintenanceReference] = useState('')
-  const [maintenanceDays, setMaintenanceDays] = useState(1)
+  const [maintenanceHours, setMaintenanceHours] = useState(24)
   const [maintenanceGiftMerchantId, setMaintenanceGiftMerchantId] = useState('')
   const [maintenanceGiftDays, setMaintenanceGiftDays] = useState(1)
   const [maintenancePayments, setMaintenancePayments] = useState([])
@@ -229,7 +229,7 @@ export default function GameStoreAdmin() {
   async function submitMaintenancePayment() {
     setBusy(true); setNotice('')
     try {
-      await callMerchant({ action: 'submit_maintenance_payment', requested_days: maintenanceDays, payment_method: maintenanceMethod, payment_reference: maintenanceReference })
+      await callMerchant({ action: 'submit_maintenance_payment', requested_hours: maintenanceHours, payment_method: maintenanceMethod, payment_reference: maintenanceReference })
       setMaintenanceReference('')
       await loadMerchantAccount()
       setNotice('维护费申请已提交，等待开发商核验真实到账。')
@@ -860,14 +860,14 @@ export default function GameStoreAdmin() {
           <h3>{merchantProfile?.store_name || '商家平台'}</h3>
           <div className={active ? 'merchant-status status-approved' : 'merchant-status status-suspended'}>
             <strong>{merchantProfile?.status === 'pending' ? '入驻审核中 · 账号可正常登录和配置' : merchantProfile?.status === 'rejected' ? '入驻申请未通过' : merchantProfile?.status === 'suspended' ? '店铺已暂停，请联系开发商' : active ? '服务器运行中' : '服务器维护欠费，已被开发商暂停服务'}</strong>
-            <p>维护费用：¥6.45 / 24小时</p><p>当前剩余额度：{((Number(maintenance?.credits?.total_seconds||0))/86400).toFixed(2)} 天</p>
+            <p>维护费用：¥6.45 / 24小时</p><p>当前剩余额度：{Math.floor(Number(maintenance?.credits?.total_seconds||0)/3600).toLocaleString()} 小时</p>
             <p>{maintenance?.server_expires_at ? (trialRunning ? '服务到期时间：' : '服务器到期时间：') + new Date(maintenance.server_expires_at).toLocaleString() : '服务器尚未开通或已到期'}</p>
             {merchantProfile?.status === 'approved' && !trialRunning && <p className="store-note">商家服务器维护欠费，已被开发商暂停服务。请完成维护费续缴并等待开发商核实到账。</p>}
           </div>
           {merchantProfile?.status === 'approved' && <div className="merchant-manage-block">
             <h3>缴纳服务器维护费</h3>
             <p className="store-note">自主购买维护时间：¥6.45 / 24小时。选择天数后自动计算金额，审核通过后累计到现有维护期限。</p>
-            <div className="maintenance-purchase-control"><div className="maintenance-purchase-heading"><span>选择购买时长</span><strong>{maintenanceDays} 天 · ¥{(maintenanceDays*6.45).toFixed(2)}</strong></div><input type="range" min="1" max="365" step="1" value={maintenanceDays} onChange={e=>setMaintenanceDays(Number(e.target.value))}/><div className="maintenance-range-ends"><span>1天 · ¥6.45</span><span>365天 · ¥2,354.25</span></div></div>
+            <div className="maintenance-purchase-control"><div className="maintenance-purchase-heading"><span>选择购买时长（按小时）</span><strong>{maintenanceHours.toLocaleString()} 小时 · ¥{(Math.floor((maintenanceHours*645+12)/24)/100).toFixed(2)}</strong></div><input aria-label="购买服务器维护小时数" type="range" min="1" max="87600" step="1" value={maintenanceHours} onChange={e=>setMaintenanceHours(Number(e.target.value))}/><div className="maintenance-range-ends"><span>1小时 · ¥0.27</span><span>10年 / 87,600小时 · ¥23,542.50</span></div><div className="maintenance-gift-preview"><span>预计增加</span><strong>{Math.floor(maintenanceHours/24)} 天 {maintenanceHours%24} 小时</strong><span>¥{(Math.floor((maintenanceHours*645+12)/24)/100).toFixed(2)}</span></div></div>
             <div className="merchant-qr-grid">
               <div><strong>开发商微信收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png" alt="开发商微信收款码" style={{width:'100%',maxWidth:220}} /></div>
               <div><strong>开发商支付宝收款码</strong><img src="https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg" alt="开发商支付宝收款码" style={{width:'100%',maxWidth:220}} /></div>
@@ -877,7 +877,7 @@ export default function GameStoreAdmin() {
               <select className="store-input" value={maintenanceMethod} onChange={e=>setMaintenanceMethod(e.target.value)}><option value="wechat">微信支付</option><option value="alipay">支付宝</option></select>
               <label className="store-label">支付工具订单号</label>
               <input className="store-input" value={maintenanceReference} onChange={e=>setMaintenanceReference(e.target.value)} placeholder="填写微信 / 支付宝交易订单号" />
-              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥{(maintenanceDays*6.45).toFixed(2)}）</button>
+              <button className="btn btn--primary" disabled={busy || maintenanceReference.trim().length<4} onClick={submitMaintenancePayment}>提交维护费审核（¥{(Math.floor((maintenanceHours*645+12)/24)/100).toFixed(2)}）</button>
             </>}
             {latest?.status === 'rejected' && <p className="store-note">上次申请未通过，请核对到账后重新提交。</p>}
           </div>}
@@ -1165,12 +1165,12 @@ export default function GameStoreAdmin() {
             <p className="store-note">商家自主购买维护费 ¥6.45 / 24小时。核实真实到账后，按申请天数自动累计维护期限。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
               <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
-                <strong>{payment.store_merchants?.store_name || '商家'} · ¥{(payment.amount_cents/100).toFixed(2)} · {payment.requested_days||1}天</strong>
+                <strong>{payment.store_merchants?.store_name || '商家'} · ¥{(payment.amount_cents/100).toFixed(2)} · {payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天（旧申请）'}</strong>
                 <small>账号：{payment.store_merchants?.username || payment.user_id}</small>
                 <small>方式：{payment.payment_method === 'wechat' ? '微信支付' : '支付宝'} · 交易订单号：{payment.payment_reference}</small>
                 <small>提交：{new Date(payment.created_at).toLocaleString()}</small>
                 <div className="admin-review-actions">
-                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥'+(payment.amount_cents/100).toFixed(2)+'。审核通过将自动增加'+(payment.requested_days||1)+'天维护时间。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，已累计'+(payment.requested_days||1)+'天服务器维护时间。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并增加{payment.requested_days||1}天</button>
+                  <button className="btn btn--primary" disabled={busy} onClick={async () => { if (!window.confirm('请确认已收到 ¥'+(payment.amount_cents/100).toFixed(2)+'。审核通过将自动增加'+(payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天')+'维护时间。')) return; setBusy(true); try { await callAdmin({action:'confirm_maintenance_payment',payment_id:payment.id}); await loadOrders(); setNotice('维护费审核通过，已累计'+(payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天')+'服务器维护时间。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>核实到账并增加{payment.requested_hours ? payment.requested_hours+'小时' : (payment.requested_days||1)+'天'}</button>
                   <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={async () => { if (!window.confirm('确定拒绝该笔维护费申请？')) return; setBusy(true); try { await callAdmin({action:'reject_maintenance_payment',payment_id:payment.id,review_note:'未核实到账'}); await loadOrders(); setNotice('维护费申请已拒绝。') } catch(e) { setNotice(e.message) } finally { setBusy(false) } }}>拒绝申请</button>
                 </div>
               </article>

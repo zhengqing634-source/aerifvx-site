@@ -584,8 +584,8 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "submit_maintenance_payment") {
       const method = String(body.payment_method || ""), reference = String(body.payment_reference || "").trim();
-      const requestedDays = Number(body.requested_days);
-      if (!Number.isInteger(requestedDays) || requestedDays < 1 || requestedDays > 365) return json({ error: "购买时长须为1–365天。" }, 400);
+      const requestedHours = Number(body.requested_hours);
+      if (!Number.isInteger(requestedHours) || requestedHours < 1 || requestedHours > 87600) return json({ error: "购买时长须为1–87,600小时（最高10年）。" }, 400);
       if (!["wechat","alipay"].includes(method)) return json({ error: "请选择微信或支付宝付款方式。" }, 400);
       if (reference.length < 4 || reference.length > 100 || !/^[A-Za-z0-9-]+$/.test(reference)) return json({ error: "请输入有效的支付工具订单号。" }, 400);
       const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
@@ -594,11 +594,12 @@ Deno.serve(async (req: Request) => {
       const { data: pending, error: pe } = await supabase.from("store_maintenance_payments").select("id").eq("merchant_id", merchant.id).eq("status", "pending").limit(1).maybeSingle();
       if (pe) throw pe;
       if (pending) return json({ error: "已有维护费申请正在审核，请勿重复提交。" }, 409);
-      const amountCents = requestedDays * 645;
-      const { data, error } = await supabase.from("store_maintenance_payments").insert({ merchant_id: merchant.id, user_id: user.id, amount_cents: amountCents, requested_days: requestedDays, payment_method: method, payment_reference: reference }).select("id,amount_cents,requested_days,payment_method,payment_reference,status,created_at").single();
+      const amountCents = Math.floor((requestedHours * 645 + 12) / 24);
+      const requestedDays = Math.ceil(requestedHours / 24);
+      const { data, error } = await supabase.from("store_maintenance_payments").insert({ merchant_id: merchant.id, user_id: user.id, amount_cents: amountCents, requested_days: requestedDays, requested_hours: requestedHours, payment_method: method, payment_reference: reference }).select("id,amount_cents,requested_days,requested_hours,payment_method,payment_reference,status,created_at").single();
       if (error?.code === "23505") return json({ error: "该支付订单号已被其他付款记录使用，请核对后提交。" }, 409);
       if (error) throw error;
-      return json({ payment: data, message: "已提交" + requestedDays + "天服务器维护费申请（¥" + (amountCents / 100).toFixed(2) + "），等待开发商核验到账。" }, 201);
+      return json({ payment: data, message: "已提交" + requestedHours + "小时服务器维护费申请（¥" + (amountCents / 100).toFixed(2) + "），等待开发商核验到账。" }, 201);
     }
 
     if (action === "merchant_catalog") {

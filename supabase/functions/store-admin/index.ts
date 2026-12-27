@@ -620,7 +620,7 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "list_maintenance_payments") {
       const { data, error } = await supabase.from("store_maintenance_payments")
-        .select("id,merchant_id,user_id,amount_cents,requested_days,payment_method,payment_reference,status,created_at,reviewed_at,review_note,store_merchants(store_name,username,slug,server_enabled,server_expires_at)")
+        .select("id,merchant_id,user_id,amount_cents,requested_days,requested_hours,payment_method,payment_reference,status,created_at,reviewed_at,review_note,store_merchants(store_name,username,slug,server_enabled,server_expires_at)")
         .eq("status", "pending").order("created_at", { ascending: true }).limit(200);
       if (error) throw error;
       return json({ payments: data || [] });
