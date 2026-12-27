@@ -298,7 +298,7 @@ for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'n
   assert.ok(enforcedCsp.includes(directive), 'response CSP must enforce ' + directive)
 }
 const connectDirective = enforcedCsp.split(';').map(value => value.trim()).find(value => value.startsWith('connect-src ')) || ''
-const connectOrigins = new Set(connectDirective.split(/\\s+/).filter(value => /^https?:\\/\\//.test(value)).map(value => new URL(value).origin))
+const connectOrigins = new Set(connectDirective.split(/\s+/).filter(value => /^https?:\/\//.test(value)).map(value => new URL(value).origin))
 assert.ok(connectDirective.includes("'self'") && connectOrigins.has('https://pgcveuohlpvygipzbqio.supabase.co') && connectOrigins.has('https://api.coingecko.com') && connectOrigins.has('https://api.dexscreener.com'), 'response CSP must preserve the exact configured Supabase and market-data origins')
 assert.ok(responseHeaders.includes('X-Permitted-Cross-Domain-Policies: none') && responseHeaders.includes('X-DNS-Prefetch-Control: off'), 'Cloudflare Pages must disable legacy cross-domain policies and DNS prefetch')
 
