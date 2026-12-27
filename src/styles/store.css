@@ -3446,3 +3446,107 @@ body.light .store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{
   .store-v2-actionbar.arx-liquid-nav a:hover,
   .store-v2-actionbar.arx-liquid-nav a:active{transform:none!important}
 }
+
+
+/* Shared, low-cost interaction feedback for the storefront controls. */
+.store-v2-tools .store-v2-logout,
+.store-v2-actionbar.arx-liquid-nav a,
+.store-v2-filter button,
+.store-v2-methods button,
+.store-v2-submit,
+.store-v2-order-actions button,
+.store-v2-files > button,
+.store-v2-modal-close{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.store-v2-tools .store-v2-logout:after,
+.store-v2-actionbar.arx-liquid-nav a:after,
+.store-v2-filter button:after,
+.store-v2-methods button:after,
+.store-v2-submit:after,
+.store-v2-order-actions button:after,
+.store-v2-files > button:after,
+.store-v2-modal-close:after{
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  background:radial-gradient(circle at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%),rgba(250,253,255,.42),rgba(141,200,245,.18) 32%,transparent 70%);
+  clip-path:circle(0 at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%));
+}
+.store-v2 .arx-ripple-active:after{
+  animation:arxStoreControlRipple .52s cubic-bezier(.18,.72,.2,1) both;
+}
+@keyframes arxStoreControlRipple{
+  0%{opacity:.78;clip-path:circle(0 at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+  45%{opacity:.52;clip-path:circle(72% at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+  100%{opacity:0;clip-path:circle(150% at var(--arx-ripple-x,50%) var(--arx-ripple-y,50%))}
+}
+.store-v2-actionbar.arx-liquid-nav a[aria-current="page"]{
+  border-color:rgba(205,234,255,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -2px 0 rgba(210,239,255,.72),0 7px 20px rgba(84,157,208,.14);
+}
+body.light .store-v2-actionbar.arx-liquid-nav a[aria-current="page"]{
+  border-color:rgba(64,132,181,.48);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(64,132,181,.58),0 7px 20px rgba(55,121,169,.12);
+}
+.store-v2-tools .store-v2-logout:active,
+.store-v2-actionbar.arx-liquid-nav a:active,
+.store-v2-filter button:active,
+.store-v2-methods button:active,
+.store-v2-submit:active,
+.store-v2-order-actions button:active{
+  transform:translateY(1px) scale(.975);
+  transition-duration:.10s;
+}
+@media(max-width:620px){
+  .store-v2-tools{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:calc(100% - 112px);
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+    padding:4px 3px 7px;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+  }
+  .store-v2-tools::-webkit-scrollbar{display:none}
+  .store-v2-tools>*{flex:0 0 auto;scroll-snap-align:center}
+  .store-v2-actionbar.arx-liquid-nav{
+    display:flex;
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-inline:contain;
+    scroll-snap-type:x proximity;
+    touch-action:pan-x pan-y;
+  }
+  .store-v2-actionbar.arx-liquid-nav::-webkit-scrollbar{display:none}
+  .store-v2-actionbar.arx-liquid-nav a{flex:0 0 auto;min-width:104px;scroll-snap-align:center}
+  .store-v2-actionbar.arx-liquid-nav a.store-v2-action-download{min-width:116px}
+}
+@media(prefers-reduced-motion:reduce){
+  .store-v2-tools .store-v2-logout,
+  .store-v2-actionbar.arx-liquid-nav a,
+  .store-v2-filter button,
+  .store-v2-methods button,
+  .store-v2-submit,
+  .store-v2-order-actions button,
+  .store-v2-files > button,
+  .store-v2-modal-close{transition:none!important;animation:none!important}
+  .store-v2 .arx-ripple-active:after{animation:none!important;opacity:0!important}
+}
