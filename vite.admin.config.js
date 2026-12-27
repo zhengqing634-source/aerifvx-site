@@ -9,6 +9,9 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 // are reachable/imported by this APK. The public website build remains unchanged.
 export default defineConfig({
   base: './',
+  // The public website's public/ folder contains independent applications (including PPT Studio).
+  // Do not copy that directory into the standalone admin APK.
+  publicDir: false,
   plugins: [react()],
   build: {
     outDir: 'dist-admin',
