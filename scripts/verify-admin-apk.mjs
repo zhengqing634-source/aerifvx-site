@@ -44,7 +44,7 @@ for (const path of [
   '../supabase/functions/merchant-portal/index.ts',
   '../supabase/functions/store-admin/index.ts'
 ]) {
-  assert.match(read(path), /https:\\/\\/localhost/, path + ' must allow the Android WebView origin')
+  assert.ok(read(path).includes('https://localhost'), path + ' must allow the Android WebView origin')
 }
 
 const outDir = new URL('../dist-admin/', import.meta.url)
