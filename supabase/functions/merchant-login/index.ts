@@ -62,7 +62,7 @@ Deno.serve(async(req:Request)=>{
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   if(!supabaseUrl||!anonKey||!serviceKey)return reply({error:"登录服务配置不完整，请联系管理员。"},503);
   const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const limited=await enforceRateLimit(admin,req,serviceKey,"merchant-login",email,email,"auth_login");
+  const limited=await enforceRateLimit(admin,req,serviceKey,"merchant-login",rawIdentity,"auth_login");
   if(limited)return limited;
   if(!captchaToken||captchaToken.length>2048)return reply({error:"此登录操作必须通过原有 Cloudflare 人机验证。备用图形验证不能替代 Supabase Auth 验证，请切换回原有验证方式后重试。",code:"CAPTCHA_TURNSTILE_REQUIRED"},400);
   const email=rawIdentity.includes("@")?rawIdentity:rawIdentity+"@merchant.aerifvx.com";
