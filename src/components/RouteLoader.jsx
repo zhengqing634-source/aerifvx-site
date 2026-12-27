@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
+import LoadingIndicator from './LoadingIndicator'
 
 /**
  * 路由加载动画（懒加载过渡）
- * - 常规：品牌旋转光圈
+ * - 常规：Microsoft Fluent 横向进度线
  * - 网络不佳（>1.8s）：追加「网络较慢」呼吸动画
  * - 长时间无响应（>8s）：提供重新加载入口
  */
@@ -22,23 +23,16 @@ export default function RouteLoader() {
   return (
     <div className="route-loader" role="status" aria-label="页面加载中">
       <div className="loader-stack">
-        <div className="spinner" />
-        {!slow && <p className="loader-label">加载中</p>}
+        <LoadingIndicator label={slow ? "网络较慢，正在努力加载…" : "正在载入页面…"} variant="fluent-bar" />
 
         {slow && !stuck && (
           <div className="slow-note" role="status">
-            <span className="slow-bars" aria-hidden="true">
-              <i /><i /><i /><i />
-            </span>
-            <p>网络较慢，正在努力加载…</p>
+            <p>连接仍在进行，请保持网络畅通。</p>
           </div>
         )}
 
         {stuck && (
           <div className="slow-note" role="status">
-            <span className="slow-bars" aria-hidden="true">
-              <i /><i /><i /><i />
-            </span>
             <p>加载时间较长，可能是网络不稳定</p>
             <button type="button" className="btn btn--ghost" onClick={() => window.location.reload()}>
               重新加载
