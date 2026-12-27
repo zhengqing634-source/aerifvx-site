@@ -222,8 +222,9 @@ assert.ok(adminPage.includes('className="admin-order-accordion"') && adminPage.i
 assert.ok(adminFunction.includes('body.action === "list_order_history"') && adminFunction.includes('body.action === "archive_order"') && adminFunction.includes('archived_at'), 'developer order archive API missing')
 assert.ok(adminFunction.includes('body.action === "archive_all_pending_orders"') && adminFunction.includes('.eq("payment_review_status", "not_submitted")'), 'developer bulk archive must exclude orders already submitted for payment review')
 assert.ok(merchantPortalFunction.includes('action === "merchant_archive_all_pending_orders"') && merchantPortalFunction.includes('.eq("payment_review_status", "not_submitted")'), 'merchant bulk archive must exclude orders already submitted for payment review')
-assert.ok(merchantPortalFunction.includes('bind_store_account_device_multi') && merchantPortalFunction.includes('p_device_hashes: [merchantDeviceHash, buyerDeviceHash]') && merchantPortalFunction.includes('最多绑定 2 个'), 'merchant registration and OTP profile login must use the shared two-account device limit')
-assert.ok(merchantLoginFunction.includes('readJsonBody(req)') && merchantLoginFunction.includes('bind_store_account_device_multi') && merchantLoginFunction.includes('DEVICE_ACCOUNT_LIMIT'), 'merchant password login must enforce bounded request parsing and server-side device binding')
+assert.ok(merchantPortalFunction.includes('action === "register_username"') && merchantPortalFunction.includes('action === "complete_email_registration"') && merchantPortalFunction.includes('bind_store_account_device_multi') && merchantPortalFunction.includes('p_device_hashes: [merchantDeviceHash, buyerDeviceHash]'), 'merchant registration must enforce the shared device/account limit')
+assert.ok(merchantPortalFunction.includes('action === "profile"') && !merchantPortalFunction.includes('if (body.device_id) {\\n        const deviceBinding = await bindAccountDevice'), 'merchant profile/login must not enforce a device limit')
+assert.ok(merchantLoginFunction.includes('readJsonBody(req)') && !merchantLoginFunction.includes('bind_store_account_device_multi') && !merchantLoginFunction.includes('DEVICE_ACCOUNT_LIMIT') && !merchantLoginFunction.includes('DEVICE_ID_REQUIRED'), 'merchant password login must not enforce a device limit while retaining bounded request parsing')
 assert.ok(buyerAuthFunction.includes('bind_store_account_device_multi') && buyerAuthFunction.includes('merchantDeviceHash'), 'buyer registration/login must count legacy merchant and buyer device fingerprints together')
 assert.ok(deviceBindingMigration.includes('cardinality(p_device_hashes) <> 2') && deviceBindingMigration.includes('WHERE device_hash = ANY(p_device_hashes)') && deviceBindingMigration.includes('ORDER BY candidate'), 'device binding RPC must merge both legacy aliases and lock them deterministically')
 assert.ok(pendingMediaMigration.includes("m.status IN ('pending', 'approved')") && pendingMediaMigration.includes("p_bucket_id = 'store-project-files'") && pendingMediaMigration.includes("m.status = 'approved'"), 'pending merchants may prepare media, while large private project files require approval and an active service')
@@ -342,7 +343,7 @@ console.log('AeRifvX developer administrator route and identity checks passed.')
 
 const twoAccountDeviceLimitMigration = read('../supabase/migrations/20261227124953_restore_two_account_device_limit.sql')
 assert.ok(twoAccountDeviceLimitMigration.includes('IF v_count >= 2') && twoAccountDeviceLimitMigration.includes('row_number() OVER') && twoAccountDeviceLimitMigration.includes('device_rank <= 2'), 'device binding must restore the two-account limit and deterministically grandfather only the first two existing accounts')
-assert.ok(merchantLoginFunction.includes('已达到2个账号上限') && buyerAuthFunction.includes('已达到2个账号上限'), 'buyer and merchant login errors must report the same two-account limit')
+assert.ok(buyerAuthFunction.includes('已达到2个账号上限'), 'buyer account limit error must remain enforced')
 assert.ok(buyerAccount.includes('最多绑定2个普通用户/商家账号'), 'buyer account UI must explain the two-account device limit')
 
 
