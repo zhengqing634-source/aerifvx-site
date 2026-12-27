@@ -199,6 +199,12 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
   clearProof(true);setChallenge(null);setAnswer('');setMode('turnstile');setAttempt(v=>v+1)
  },[fallbackSupported,mode,clearProof])
 
+ function retryTurnstile(){
+  clearProof(true)
+  const failedScript=document.querySelector('script[data-aerifvx-turnstile]')
+  if(failedScript?.dataset.aerifvxLoadState==='error')failedScript.remove()
+  setTurnstileReady(false);setAttempt(v=>v+1)
+ }
  function switchMode(next){
   if(!fallbackSupported&&next==='fallback')return
   clearProof(true);setChallenge(null);setAnswer('');setTurnstileReady(false)
@@ -223,6 +229,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
   {message&&<p className={'merchant-turnstile-status '+(message.includes('通过')?'is-verified':'')}>{message}</p>}
+  {mode==='turnstile'&&!turnstileReady&&!fallbackSupported&&<button type="button" className="captcha-mode-switch" onClick={retryTurnstile} disabled={verifying||loading}>重新加载原有人机验证</button>}
   {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…{fallbackSupported?'如果当前网络无法访问验证服务，系统将自动切换备用验证。':'此操作必须由 Supabase Auth 原有验证完成，备用验证码不适用于此操作。'}</p>}
  </div>
 }
