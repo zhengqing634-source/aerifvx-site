@@ -16,7 +16,7 @@ async function fetchWithTimeout(url,options={},timeout=REQUEST_TIMEOUT_MS){
  finally{clearTimeout(timer)}
 }
 
-export default function TurnstileCaptcha({onToken}){
+export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
  const [mode,setMode]=useState('turnstile')
  const [challenge,setChallenge]=useState(null)
  const [answer,setAnswer]=useState('')
@@ -67,9 +67,9 @@ export default function TurnstileCaptcha({onToken}){
   }catch(error){
    clearProof()
    setMessage(error instanceof Error?error.message:'原有人机验证暂不可用，请重试。')
-   setMode('fallback')
+   if(fallbackSupported)setMode('fallback')
   }finally{exchangeInFlightRef.current=false;setVerifying(false)}
- },[clearProof,publishProof])
+ },[clearProof,publishProof,fallbackSupported])
 
  useEffect(()=>{
   if(mode!=='turnstile')return
@@ -77,6 +77,10 @@ export default function TurnstileCaptcha({onToken}){
   const fallback=reason=>{
    if(cancelled)return
    clearProof()
+   if(!fallbackSupported){
+    setMessage((reason||'原有人机验证暂不可用。')+' 当前操作必须通过 Supabase Auth 原有人机验证；备用图形验证码不能替代，请检查网络后重试。')
+    return
+   }
    setMessage((reason||'原有人机验证暂不可用。')+' 正在自动切换备用验证。')
    setMode('fallback')
   }
@@ -153,7 +157,7 @@ export default function TurnstileCaptcha({onToken}){
    }
    if(widgetRef.current!==null){window.turnstile?.remove(widgetRef.current);widgetRef.current=null}
   }
- },[mode,attempt,exchangeTurnstile,clearProof])
+ },[mode,attempt,exchangeTurnstile,clearProof,fallbackSupported])
 
  const issue=useCallback(async()=>{
   setLoading(true);setAnswer('');clearProof()
@@ -190,7 +194,13 @@ export default function TurnstileCaptcha({onToken}){
    setChallenge(null);setAttempt(v=>v+1)
   }finally{setVerifying(false)}
  }
+ useEffect(()=>{
+  if(fallbackSupported||mode!=='fallback')return
+  clearProof(true);setChallenge(null);setAnswer('');setMode('turnstile');setAttempt(v=>v+1)
+ },[fallbackSupported,mode,clearProof])
+
  function switchMode(next){
+  if(!fallbackSupported&&next==='fallback')return
   clearProof(true);setChallenge(null);setAnswer('');setTurnstileReady(false)
   lastTurnstileTokenRef.current=''
   setMode(next);setAttempt(v=>v+1)
@@ -199,7 +209,7 @@ export default function TurnstileCaptcha({onToken}){
  return <div className="merchant-turnstile-wrap" aria-live="polite">
   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',marginBottom:8}}>
    <strong style={{fontSize:13}}>{mode==='turnstile'?'首选安全验证':'备用安全验证'}</strong>
-   <button type="button" className="captcha-mode-switch" aria-pressed={mode==='fallback'} onClick={()=>switchMode(mode==='turnstile'?'fallback':'turnstile')} disabled={verifying||loading}>{mode==='turnstile'?'切换到备用验证方式':'切换回原有验证方式'}</button>
+   {fallbackSupported?<button type="button" className="captcha-mode-switch" aria-pressed={mode==='fallback'} onClick={()=>switchMode(mode==='turnstile'?'fallback':'turnstile')} disabled={verifying||loading}>{mode==='turnstile'?'切换到备用验证方式':'切换回原有验证方式'}</button>:<span className="merchant-turnstile-status">此操作需要原有安全验证</span>}
   </div>
   {mode==='turnstile'?<div ref={mountRef} style={{minHeight:66,display:'flex',alignItems:'center'}}/>:<>
    <div className="merchant-turnstile" style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',minHeight:76}}>
@@ -213,6 +223,6 @@ export default function TurnstileCaptcha({onToken}){
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
   {message&&<p className={'merchant-turnstile-status '+(message.includes('通过')?'is-verified':'')}>{message}</p>}
-  {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…如果当前网络无法访问验证服务，系统将自动切换备用验证。</p>}
+  {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…{fallbackSupported?'如果当前网络无法访问验证服务，系统将自动切换备用验证。':'此操作必须由 Supabase Auth 原有验证完成，备用验证码不适用于此操作。'}</p>}
  </div>
 }
