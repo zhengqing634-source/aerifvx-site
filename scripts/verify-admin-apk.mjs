@@ -1,0 +1,44 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8')
+const entry = read('../src/admin-mobile/main.jsx')
+const config = JSON.parse(read('../capacitor.admin.config.json'))
+const html = read('../admin-mobile.html')
+const workflow = read('../.github/workflows/android-apk.yml')
+const pkg = JSON.parse(read('../package.json'))
+
+assert.equal(config.appId, 'com.aerifvx.admin', 'admin APK must have its own Android application ID')
+assert.equal(config.appName, 'AeRifvX管理中心', 'admin APK must have a dedicated app name')
+assert.equal(config.webDir, 'dist-admin', 'admin APK must use an isolated web output directory')
+assert.equal(config.plugins?.CapacitorUpdater?.autoUpdate, false, 'OTA must remain disabled')
+assert.match(html, /src\/admin-mobile\/main\.jsx/, 'admin APK must use its dedicated HTML entry')
+assert.match(entry, /from '\.\.\/pages\/GameStoreAdmin'/, 'developer administrator page must be included')
+assert.match(entry, /from '\.\.\/pages\/MerchantPortal'/, 'merchant onboarding and management portal must be included')
+assert.match(entry, /from '\.\.\/pages\/MerchantAdminLogin'/, 'merchant administrator login must be included')
+assert.doesNotMatch(entry, /pages\/(Home|Shop|GameStore|BuyerAccount|Crypto|Web4)/, 'public site, buyer and unrelated project pages must not be imported')
+assert.match(entry, /path="\/game-store-admin"/, 'developer admin route must exist')
+assert.match(entry, /path="\/game-store-merchant"/, 'merchant onboarding route must exist')
+assert.match(entry, /path="\/merchant-admin"/, 'merchant administrator login route must exist')
+assert.equal(pkg.scripts['build:admin-apk'], 'vite build --config vite.admin.config.js && node scripts/verify-admin-apk.mjs')
+assert.match(workflow, /npm run build:admin-apk/, 'APK workflow must use the isolated admin build')
+assert.match(workflow, /capacitor\.admin\.config\.json/, 'APK workflow must use the isolated Capacitor app config')
+assert.match(workflow, /com\.aerifvx\.admin/, 'APK workflow must verify the dedicated package identity')
+assert.doesNotMatch(workflow, /npm run build\s*$/m, 'APK workflow must not build the full public website')
+assert.match(workflow, /workflow_dispatch:/, 'APK build must remain manual only')
+
+const outDir = new URL('../dist-admin/', import.meta.url)
+if (fs.existsSync(outDir)) {
+  const files = []
+  const walk = dir => {
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = new URL(item.name + (item.isDirectory() ? '/' : ''), dir)
+      if (item.isDirectory()) walk(full)
+      else files.push(full)
+    }
+  }
+  walk(outDir)
+  assert.ok(files.some(file => file.pathname.endsWith('.html')), 'admin build must contain an HTML entry')
+  assert.ok(files.some(file => file.pathname.endsWith('.js')), 'admin build must contain JavaScript')
+}
+console.log('Admin APK scope checks passed: developer admin + merchant portal/onboarding + merchant admin login only.')
