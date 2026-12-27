@@ -268,6 +268,7 @@ assert.ok(gameStore.includes('className="store-v2-actionbar arx-liquid-nav"') &&
 for (const label of ['店铺首页','全部商品','订单与下载','商家入口','立即选购']) {
   assert.ok(gameStore.includes(label) && merchantStore.includes(label), 'both storefront navigations must expose the shared entry: ' + label);
 }
+assert.ok(gameStore.includes('to="/game-store-admin">开发商管理</Link>'), 'developer storefront must expose the developer administrator entry in the top navigation');
 assert.ok(gameStore.includes('id="store-v2-catalog"') && gameStore.includes("scrollIntoView({behavior:'smooth',block:'start'})"), 'developer storefront catalog navigation must smoothly scroll to all products');
 assert.ok(merchantStore.includes("window.scrollTo({top:0,behavior:'smooth'})") && merchantStore.includes("getElementById('merchant-products')?.scrollIntoView"), 'merchant storefront home and catalog navigation must scroll to their matching sections');
 assert.ok(storeCss.includes('.store-v2-actionbar.arx-liquid-nav') && storeCss.includes('backdrop-filter:blur(24px)') && storeCss.includes('arxLiquidNavShine'), 'Liquid Glass navigation must include translucent blur, specular sheen and interaction motion');
@@ -302,3 +303,12 @@ assert.ok(serviceWorker.includes('isHashedAsset') && serviceWorker.includes('aer
 assert.ok(mainEntry.includes("import.meta.env.PROD") && mainEntry.includes('!Capacitor.isNativePlatform()') && mainEntry.includes("serviceWorker.register"), 'PWA service worker must only register in web production, never in the native app')
 assert.ok(fs.existsSync(new URL('../public/offline.html', import.meta.url)), 'PWA offline fallback page must exist')
 console.log('AeRifvX PWA manifest, offline boundary and service-worker safeguards passed.')
+
+
+// The public developer admin entry and shared control feedback must remain
+// present on the website; these checks do not invoke the APK build workflow.
+const interactionHook = read('../src/hooks/useStoreInteractionEffects.js')
+assert.ok(gameStore.includes('useStoreInteractionEffects()') && merchantStore.includes('useStoreInteractionEffects()'), 'both storefronts must load shared interaction feedback')
+assert.ok(interactionHook.includes('pointerdown') && interactionHook.includes('arx-ripple-active'), 'click feedback must be delegated and pointer-position aware')
+assert.ok(storeCss.includes('arxStoreControlRipple') && storeCss.includes('scroll-snap-type:x proximity'), 'store controls and mobile navigation must include ripple and swipe feedback')
+console.log('AeRifvX developer admin entry and storefront interaction checks passed.')
