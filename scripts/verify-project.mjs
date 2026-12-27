@@ -336,6 +336,9 @@ assert.ok(merchantPortal.includes('商品名称 <span>· 发布必填') && merch
 assert.ok(merchantPortalFunction.includes('PRODUCT_NAME_REQUIRED') && merchantPortalFunction.includes('RUNTIME_FILE_REQUIRED') && merchantPortalFunction.includes('SOURCE_FILE_REQUIRED'), 'merchant product publish API must independently reject missing required fields')
 
 
+const quickPaymentModal = read('../src/components/QuickPaymentModal.jsx')
+const globalMotion = read('../src/styles/global.css')
+const storeMotion = read('../src/styles/motion.css')
 // Motion lifecycle regressions: reopening a mounted payment modal must reset
 // its exit latch, and route transitions must stay short and reduced-motion safe.
 assert.ok(quickPaymentModal.includes('closingRef.current=false') && quickPaymentModal.includes('setClosing(false)'), 'quick payment modal must reset its exit latch every time it opens')
