@@ -16,7 +16,7 @@ Scope: website, Supabase Edge Functions, database access boundaries, Cloudflare 
 
 ## Database access boundary findings
 
-A read-only inspection of pg_policies returned no policies for the public or private schemas. The application tables inspected have RLS enabled. This is a deny-by-default posture for direct browser roles; data access is mediated through server-side Edge Functions using privileged credentials. Do not add broad anon or authenticated policies to make a UI feature work. If direct client access is ever required, add table- and operation-specific policies after reviewing ownership columns and data sensitivity.
+A read-only inspection of pg_policies returned no policies for the public or private schemas. The application tables inspected have RLS enabled. This is a deny-by-default posture for direct browser roles; data access is mediated through server-side Edge Functions using privileged credentials. The Storage inspection found that payment proofs and project files are private buckets, while product images and merchant payment QR codes are public buckets with image-only MIME allowlists and 5 MB limits. Storage object policies restrict merchant uploads/deletes to the merchant's own folder and server-validated ownership. Do not add broad anon or authenticated policies to make a UI feature work. If direct client access is ever required, add table- and operation-specific policies after reviewing ownership columns and data sensitivity.
 
 ## Manual dashboard action still required
 
