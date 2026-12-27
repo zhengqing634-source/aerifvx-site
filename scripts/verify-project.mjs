@@ -297,7 +297,9 @@ const enforcedCsp = responseHeaders.match(/Content-Security-Policy:\s*(.+)/)?.[1
 for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-src 'self' https://challenges.cloudflare.com", "form-action 'self'", "upgrade-insecure-requests"]) {
   assert.ok(enforcedCsp.includes(directive), 'response CSP must enforce ' + directive)
 }
-assert.ok(enforcedCsp.includes("connect-src 'self'") && enforcedCsp.includes('https://pgcveuohlpvygipzbqio.supabase.co') && enforcedCsp.includes('https://api.coingecko.com') && enforcedCsp.includes('https://api.dexscreener.com'), 'response CSP must preserve only the configured Supabase and market-data connections')
+const connectDirective = enforcedCsp.split(';').map(value => value.trim()).find(value => value.startsWith('connect-src ')) || ''
+const connectOrigins = new Set(connectDirective.split(/\\s+/).filter(value => /^https?:\\/\\//.test(value)).map(value => new URL(value).origin))
+assert.ok(connectDirective.includes("'self'") && connectOrigins.has('https://pgcveuohlpvygipzbqio.supabase.co') && connectOrigins.has('https://api.coingecko.com') && connectOrigins.has('https://api.dexscreener.com'), 'response CSP must preserve the exact configured Supabase and market-data origins')
 assert.ok(responseHeaders.includes('X-Permitted-Cross-Domain-Policies: none') && responseHeaders.includes('X-DNS-Prefetch-Control: off'), 'Cloudflare Pages must disable legacy cross-domain policies and DNS prefetch')
 
 // Dependency automation is review-only: it opens PRs rather than silently upgrading production packages.
