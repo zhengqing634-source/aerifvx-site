@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
 import StoreThemeToggle from '../components/StoreThemeToggle'
@@ -10,6 +11,29 @@ const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const ADMIN_USERNAME = '202636915fuip'
 const ADMIN_EMAIL = 'zhengqing634@gmail.com'
+
+function MaintenanceGiftPanel({ merchants, busy, onGift }) {
+  const [merchantId, setMerchantId] = useState('')
+  const [days, setDays] = useState(1)
+  const approvedMerchants = merchants.filter(merchant => merchant.status === 'approved')
+  return (
+    <section className="maintenance-gift-control" aria-label="开发商赠送服务器维护时间">
+      <span className="index-no">— DEVELOPER COMPLIMENTARY QUOTA</span>
+      <h3>开发商赠送服务器维护时间</h3>
+      <p className="store-note">赠送额度独立记录，不产生付款订单；商家端会单独显示“开发商赠送剩余”。赠送时间将累计到店铺当前到期时间之后。</p>
+      <label className="store-label">选择商家店铺</label>
+      <select className="store-input" value={merchantId} onChange={event => setMerchantId(event.target.value)}>
+        <option value="">请选择已审核通过的商家</option>
+        {approvedMerchants.map(merchant => <option key={merchant.id} value={merchant.id}>{merchant.store_name || merchant.username || merchant.slug} · {merchant.slug || '无店铺地址'}</option>)}
+      </select>
+      <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{days} 天 · 免费</strong></div>
+      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={event => setDays(Number(event.target.value))} />
+      <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
+      <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{days * 24} 小时</strong><span>应付 ¥0.00</span></div>
+      <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, days)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
+    </section>
+  )
+}
 
 export default function GameStoreAdmin() {
   const [username, setUsername] = useState('')
@@ -24,8 +48,6 @@ export default function GameStoreAdmin() {
   const [maintenanceMethod, setMaintenanceMethod] = useState('wechat')
   const [maintenanceReference, setMaintenanceReference] = useState('')
   const [maintenanceHours, setMaintenanceHours] = useState(24)
-  const [maintenanceGiftMerchantId, setMaintenanceGiftMerchantId] = useState('')
-  const [maintenanceGiftDays, setMaintenanceGiftDays] = useState(1)
   const [maintenanceGiftFeedback, setMaintenanceGiftFeedback] = useState(null)
   const [maintenancePayments, setMaintenancePayments] = useState([])
   const [session, setSession] = useState(() => {
@@ -239,16 +261,16 @@ export default function GameStoreAdmin() {
   }
 
 
-  async function giftMerchantMaintenance() {
-    if (!maintenanceGiftMerchantId) { setNotice('请先选择需要赠送维护时间的商家。'); return }
+  async function giftMerchantMaintenance(merchantId, days) {
+    if (!merchantId) { setNotice('请先选择需要赠送维护时间的商家。'); return }
     setBusy(true); setNotice('')
     setMaintenanceGiftFeedback({ status: 'loading', title: '正在赠送服务器维护时间' })
     try {
-      const result = await callAdmin({ action: 'gift_merchant_maintenance', merchant_id: maintenanceGiftMerchantId, days: maintenanceGiftDays, note: '开发商赠送服务器维护时间' })
-      await loadOrders()
-      const merchant = merchants.find(item => item.id === maintenanceGiftMerchantId)
-      setMaintenanceGiftFeedback({ status: 'success', title: '服务器维护时间赠送成功', merchant: merchant?.store_name || merchant?.username || merchant?.slug || '指定商家', hours: maintenanceGiftDays * 24, message: result.message || '赠送额度已独立记账，并已累计到店铺维护期限。' })
-      setMaintenanceGiftDays(1)
+      const result = await callAdmin({ action: 'gift_merchant_maintenance', merchant_id: merchantId, days, note: '开发商赠送服务器维护时间' })
+      const merchant = merchants.find(item => item.id === merchantId)
+      setMaintenanceGiftFeedback({ status: 'success', title: '服务器维护时间赠送成功', merchant: merchant?.store_name || merchant?.username || merchant?.slug || '指定商家', hours: days * 24, message: result.message || '赠送额度已独立记账，并已累计到店铺维护期限。' })
+      // Refresh in the background so a slow list reload never delays the success dialog.
+      loadOrders().catch(() => {})
     } catch (error) {
       setMaintenanceGiftFeedback({ status: 'error', title: '赠送未完成', message: error.message || '赠送维护时间失败，请稍后重试。' })
     } finally { setBusy(false) }
@@ -935,10 +957,10 @@ export default function GameStoreAdmin() {
 
   return (
     <section className="section developer-admin-legacy arx-review-ambient">
-      {maintenanceGiftFeedback && (
-        <div className="store-v2-modal-backdrop arx-quick-payment-backdrop" role="presentation" onClick={() => { if (!busy) setMaintenanceGiftFeedback(null) }}>
+      {maintenanceGiftFeedback && typeof document !== 'undefined' && createPortal(
+        <div className="store-v2-modal-backdrop arx-quick-payment-backdrop arx-maintenance-gift-backdrop" role="presentation" onClick={() => { if (!busy) setMaintenanceGiftFeedback(null) }}>
           <section className="store-v2-payment-modal arx-quick-payment-card arx-maintenance-gift-dialog" role="dialog" aria-modal="true" aria-labelledby="maintenance-gift-dialog-title" onClick={event => event.stopPropagation()}>
-            <div className="arx-maintenance-gift-dialog__icon" aria-hidden="true">{maintenanceGiftFeedback.status === 'success' ? '✓' : '!'}</div>
+            <div className="arx-maintenance-gift-dialog__icon" aria-hidden="true">{maintenanceGiftFeedback.status === 'success' ? '✓' : maintenanceGiftFeedback.status === 'error' ? '!' : <span className="arx-maintenance-gift-dialog__spinner" />}</div>
             <h2 id="maintenance-gift-dialog-title">{maintenanceGiftFeedback.title}</h2>
             {maintenanceGiftFeedback.status === 'loading' ? <LoadingIndicator label="正在为商家增加维护额度，请稍候" variant="fluent-bar" /> : (
               <>
@@ -948,7 +970,8 @@ export default function GameStoreAdmin() {
               </>
             )}
           </section>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div className="container" style={{ maxWidth: 900 }}>
@@ -1196,21 +1219,7 @@ export default function GameStoreAdmin() {
               </article>
             )) : <p className="muted">暂无待审核维护费申请。</p>}
 
-            <section className="maintenance-gift-control" aria-label="开发商赠送服务器维护时间">
-              <span className="index-no">— DEVELOPER COMPLIMENTARY QUOTA</span>
-              <h3>开发商赠送服务器维护时间</h3>
-              <p className="store-note">赠送额度独立记录，不产生付款订单；商家端会单独显示“开发商赠送剩余”。赠送时间将累计到店铺当前到期时间之后。</p>
-              <label className="store-label">选择商家店铺</label>
-              <select className="store-input" value={maintenanceGiftMerchantId} onChange={e=>setMaintenanceGiftMerchantId(e.target.value)}>
-                <option value="">请选择已审核通过的商家</option>
-                {merchants.filter(m=>m.status==='approved').map(m=><option key={m.id} value={m.id}>{m.store_name||m.username||m.slug} · {m.slug||'无店铺地址'}</option>)}
-              </select>
-              <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{maintenanceGiftDays} 天 · 免费</strong></div>
-              <input aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={maintenanceGiftDays} onChange={e=>setMaintenanceGiftDays(Number(e.target.value))}/>
-              <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
-              <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{maintenanceGiftDays*24} 小时</strong><span>应付 ¥0.00</span></div>
-              <button className="btn btn--primary" disabled={busy||!maintenanceGiftMerchantId} onClick={giftMerchantMaintenance}>{busy ? '正在赠送…' : '确认赠送 ' + maintenanceGiftDays + ' 天'}</button>
-            </section>
+            <MaintenanceGiftPanel merchants={merchants} busy={busy} onGift={giftMerchantMaintenance} />
             <details className="admin-section-accordion" open>
               <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
               <div className="admin-section-accordion-body">
