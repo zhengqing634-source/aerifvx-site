@@ -48,9 +48,9 @@ function AdminApp() {
       <Routes>
         <Route path="/" element={<AdminHub />} />
         <Route path="/admin-hub" element={<AdminHub />} />
-        <Route path="/game-store-admin" element={<GameStoreAdmin />} />
-        <Route path="/game-store-merchant" element={<MerchantPortal />} />
-        <Route path="/merchant-admin" element={<MerchantAdminLogin />} />
+        <Route path="/game-store-admin" element={<><GameStoreAdmin /><SiteLegalNotice /></>} />
+        <Route path="/game-store-merchant" element={<><MerchantPortal /><SiteLegalNotice /></>} />
+        <Route path="/merchant-admin" element={<><MerchantAdminLogin /><SiteLegalNotice /></>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
