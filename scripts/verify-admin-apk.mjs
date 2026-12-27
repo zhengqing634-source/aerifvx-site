@@ -91,6 +91,10 @@ if (fs.existsSync(outDir)) {
     }
   }
   walk(outDir)
+  const outputPaths = files.map(file => file.pathname)
+  for (const forbidden of ['/ppt-studio-ai/', '/manifest.webmanifest', '/sw.js', '/offline.html', '/sitemap.xml', '/robots.txt', '/aerifvx-license-sdk.js', '/aerifvx-wechat-payment.svg']) {
+    assert.ok(!outputPaths.some(path => path.includes(forbidden)), 'admin APK output must exclude unrelated public asset: ' + forbidden)
+  }
   assert.ok(files.some(file => file.pathname.endsWith('/index.html')), 'admin build must contain the Capacitor index.html entry')
   assert.ok(files.some(file => file.pathname.endsWith('.js')), 'admin build must contain JavaScript')
 }
