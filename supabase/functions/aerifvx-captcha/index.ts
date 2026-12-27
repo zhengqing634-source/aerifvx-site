@@ -118,10 +118,50 @@ Deno.serve(async (req: Request) => {
       const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
       if (!secret) return json({ error: "原有人机验证尚未配置服务端密钥，请切换备用验证。" }, 503);
       if (!token || token.length > 2048) return json({ error: "原有人机验证凭证无效，请重试。" }, 400);
-      const form = new URLSearchParams({ secret, response: token, remoteip: ip === "unknown" ? "" : ip });
-      const verifyResponse = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+      const idempotencyKey = String(body.idempotency_key || crypto.randomUUID());
+      if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return json({ error: "验证请求无效，请重新完成验证。" }, 400);
+      const form = new URLSearchParams({
+        secret,
+        response: token,
+        remoteip: ip === "unknown" ? "" : ip,
+        idempotency_key: idempotencyKey,
+      });
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      let verifyResponse: Response;
+      try {
+        verifyResponse = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: form,
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return json({ error: "原有人机验证服务响应超时，请重新验证或使用备用验证。" }, 503);
+        }
+        return json({ error: "原有人机验证服务暂时无法连接，请重试或使用备用验证。" }, 503);
+      } finally {
+        clearTimeout(timeout);
+      }
       const verifyData = await verifyResponse.json().catch(() => ({}));
-      if (!verifyResponse.ok || verifyData.success !== true) return json({ error: "原有人机验证未通过，请重新验证或切换备用方式。", codes: verifyData["error-codes"] || [] }, 400);
+      const allowedHostnames = new Set(ALLOWED_ORIGINS.map((value) => new URL(value).hostname));
+      const expectedHostname = origin ? new URL(origin).hostname : null;
+      const verifiedHostname = String(verifyData.hostname || "").toLowerCase();
+      const verifiedAction = String(verifyData.action || "");
+      if (!verifyResponse.ok || verifyData.success !== true) {
+        console.warn("Turnstile siteverify rejected", { codes: verifyData["error-codes"] || [] });
+        return json({ error: "原有人机验证未通过，请重新验证或切换备用方式。" }, 400);
+      }
+      if (!verifiedHostname || !allowedHostnames.has(verifiedHostname) ||
+          (expectedHostname && verifiedHostname !== expectedHostname)) {
+        console.warn("Turnstile hostname mismatch", { verifiedHostname, expectedHostname });
+        return json({ error: "人机验证来源校验失败，请刷新后重试。" }, 400);
+      }
+      if (verifiedAction !== "aerifvx_auth") {
+        console.warn("Turnstile action mismatch", { verifiedAction });
+        return json({ error: "人机验证用途校验失败，请重新验证。" }, 400);
+      }
       const proof = randomHex(32), proofHash = await sha256(proof);
       const { data, error } = await admin.rpc("issue_aerifvx_turnstile_proof", { p_proof_hash: proofHash, p_ip_hash: ipHash });
       if (error) throw error;
