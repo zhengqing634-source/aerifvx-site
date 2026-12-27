@@ -17,6 +17,11 @@ export default function QuickPaymentModal({
  }
  useEffect(()=>{
   if(!open)return
+  // A modal can remain mounted while its parent toggles its open state.
+  // Reset the exit latch on every new opening so later cycles animate again.
+  closingRef.current=false
+  setClosing(false)
+  timerRef.current=null
   const previous=document.body.style.overflow
   document.body.style.overflow='hidden'
   const onKey=e=>{if(e.key==='Escape')close()}
