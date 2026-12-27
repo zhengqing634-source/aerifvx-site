@@ -365,7 +365,7 @@ const authRateLimitHelper = read('../supabase/functions/_shared/rateLimit.ts')
 const developerAuthFunction = read('../supabase/functions/developer-auth/index.ts')
 const merchantAuthFunction = read('../supabase/functions/merchant-auth/index.ts')
 const authRateLimitMigration = read('../supabase/migrations/20261227194000_extend_auth_security_event_categories.sql')
-assert.ok(authRateLimitHelper.includes('consume_activation_rate_limit') && authRateLimitHelper.includes('aerifvx-auth-ip:') && authRateLimitHelper.includes('aerifvx-auth-endpoint:'), 'auth throttling must use the central IP and endpoint limiter with keyed fingerprints')
+assert.ok(authRateLimitHelper.includes('consume_activation_rate_limit') && authRateLimitHelper.includes('store-api-ip:') && authRateLimitHelper.includes('aerifvx-auth-endpoint:'), 'auth throttling must use the central IP and endpoint limiter with keyed fingerprints')
 assert.ok(!authRateLimitHelper.includes('insert({ ip:') && !authRateLimitHelper.includes('clientIp,'), 'auth throttling must not persist raw IP addresses')
 for (const [name, source] of [['developer auth', developerAuthFunction], ['merchant email auth', merchantAuthFunction], ['merchant login', merchantLoginFunction], ['buyer auth', buyerAuthFunction]]) {
   assert.ok(source.includes('../_shared/rateLimit.ts') && source.includes('enforceRateLimit('), name + ' must apply shared server-side rate limiting')
