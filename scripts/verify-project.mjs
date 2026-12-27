@@ -268,6 +268,7 @@ assert.ok(gameStore.includes('className="store-v2-actionbar arx-liquid-nav"') &&
 for (const label of ['店铺首页','全部商品','订单与下载','商家入口','立即选购']) {
   assert.ok(gameStore.includes(label) && merchantStore.includes(label), 'both storefront navigations must expose the shared entry: ' + label);
 }
+assert.ok(gameStore.includes('to="/game-store-admin">开发商管理</Link>'), 'developer storefront must keep the developer administrator entry visible');
 assert.ok(gameStore.includes('id="store-v2-catalog"') && gameStore.includes("scrollIntoView({behavior:'smooth',block:'start'})"), 'developer storefront catalog navigation must smoothly scroll to all products');
 assert.ok(merchantStore.includes("window.scrollTo({top:0,behavior:'smooth'})") && merchantStore.includes("getElementById('merchant-products')?.scrollIntoView"), 'merchant storefront home and catalog navigation must scroll to their matching sections');
 assert.ok(storeCss.includes('.store-v2-actionbar.arx-liquid-nav') && storeCss.includes('backdrop-filter:blur(24px)') && storeCss.includes('arxLiquidNavShine'), 'Liquid Glass navigation must include translucent blur, specular sheen and interaction motion');
@@ -302,3 +303,16 @@ assert.ok(serviceWorker.includes('isHashedAsset') && serviceWorker.includes('aer
 assert.ok(mainEntry.includes("import.meta.env.PROD") && mainEntry.includes('!Capacitor.isNativePlatform()') && mainEntry.includes("serviceWorker.register"), 'PWA service worker must only register in web production, never in the native app')
 assert.ok(fs.existsSync(new URL('../public/offline.html', import.meta.url)), 'PWA offline fallback page must exist')
 console.log('AeRifvX PWA manifest, offline boundary and service-worker safeguards passed.')
+
+
+// Animation lifecycle regressions: modal exit state must reset on each open,
+// route transitions must remain lightweight, and native SVG motion must respect
+// reduced-motion preferences without removing the ribbon artwork.
+const quickPaymentModal = read('../src/components/QuickPaymentModal.jsx')
+const globalMotion = read('../src/styles/global.css')
+const storeMotion = read('../src/styles/motion.css')
+assert.ok(quickPaymentModal.includes('closingRef.current=false') && quickPaymentModal.includes('setClosing(false)'), 'quick payment modal must reset its close latch when reopened')
+assert.ok(globalMotion.includes('pageIn 0.48s') && globalMotion.includes('translateY(10px)'), 'route entrance must use a short, low-distance transition')
+assert.ok(globalMotion.includes('.page-enter { animation: none !important; }'), 'route entrance must respect reduced-motion preferences')
+assert.ok(storeMotion.includes('.store-v2-ribbon-canvas animateTransform { display: none !important; }'), 'native SVG ribbons must stop moving when reduced motion is requested')
+console.log('AeRifvX route, modal lifecycle and reduced-motion animation checks passed.')
