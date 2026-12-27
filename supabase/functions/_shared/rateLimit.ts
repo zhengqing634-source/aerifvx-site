@@ -30,8 +30,8 @@ export async function enforceRateLimit(
 
   const normalizedIdentity = identity.trim().toLowerCase().slice(0, 254) || "unknown";
   const [ipFingerprint, keyFingerprint] = await Promise.all([
-    sha256("aerifvx-auth-ip:" + clientIp + ":" + serviceKey),
-    sha256("aerifvx-auth-endpoint:" + scope + ":" + normalizedIdentity + ":" + serviceKey),
+    sha256("store-api-ip:" + clientIp + ":" + serviceKey),
+    sha256("aerifvx-auth-endpoint:" + scope + ":" + normalizedIdentity + ":" + clientIp + ":" + serviceKey),
   ]);
   const { data, error } = await admin.rpc("consume_activation_rate_limit", {
     p_ip_fingerprint: ipFingerprint,
