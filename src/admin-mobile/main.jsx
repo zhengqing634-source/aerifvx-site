@@ -46,7 +46,7 @@ function AdminPageFrame({ children }) {
   return (
     <>
       <nav className="admin-apk-subnav" aria-label="管理中心导航">
-        <Link to="/" className="admin-apk-back">← 返回管理中心</Link>
+        <button type="button" className="admin-apk-back" onClick={() => { window.location.hash = "#/" }}>← 返回管理中心</button>
       </nav>
       {children}
     </>
