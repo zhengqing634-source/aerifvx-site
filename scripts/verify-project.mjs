@@ -349,3 +349,10 @@ assert.ok(buyerAccount.includes('最多绑定2个普通用户/商家账号'), 'b
 assert.ok(merchantPortal.includes('!customName.trim()') && merchantPortal.includes('if(!file)') && merchantPortal.includes('if(!source)'), 'merchant self-published products must require name, original runtime file and source ZIP')
 assert.ok(merchantPortal.includes('商品名称 <span>· 发布必填') && merchantPortal.includes('商品原始运行文件 <span>· 发布必填') && merchantPortal.includes('完整源码工程文件 <span>· 发布必填'), 'merchant product form must visibly mark the required fields')
 assert.ok(merchantPortalFunction.includes('PRODUCT_NAME_REQUIRED') && merchantPortalFunction.includes('RUNTIME_FILE_REQUIRED') && merchantPortalFunction.includes('SOURCE_FILE_REQUIRED'), 'merchant product publish API must independently reject missing required fields')
+
+
+// Default website entry must open the full storefront while preserving the company homepage as /home.
+assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" replace />}'), 'root route must redirect visitors to the storefront')
+assert.ok(appSource.includes('path="/home" element={<Home />}'), 'company homepage must remain available at /home')
+assert.ok(appSource.includes('[/^\\/home(?:\\/|$)/, () => import(\'./pages/Home\')]') && appSource.includes('[/^\\/(?:$|\\?)/, () => import(\'./pages/GameStore\')]'), 'route preloading must follow the new default storefront entry')
+console.log('AeRifvX storefront-first landing route checks passed.')
