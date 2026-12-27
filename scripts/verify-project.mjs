@@ -5,6 +5,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8')
 const gameStore = read('../src/pages/GameStore.jsx')
 const merchantStore = read('../src/pages/MerchantStorefront.jsx')
 const buyerAccount = read('../src/pages/BuyerAccount.jsx')
+const buyerRecovery = read('../src/pages/BuyerPasswordRecovery.jsx')
 const orderFunction = read('../supabase/functions/create-store-order/index.ts')
 const merchantFunction = read('../supabase/functions/merchant-storefront/index.ts')
 const storeCss = read('../src/styles/store.css')
@@ -121,7 +122,7 @@ for (const path of corsFunctionPaths) {
   assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'), 'wildcard CORS must not be used: ' + path)
 }
 
-assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS'), 'Turnstile network failures must automatically switch to the first-party CAPTCHA')
+assert.ok(captchaComponent.includes("setMode('fallback')") && captchaComponent.includes('TURNSTILE_TIMEOUT_MS') && captchaComponent.includes('fallbackSupported=false'), 'Turnstile fallback must be explicitly gated by the operation security policy')
 assert.ok(captchaComponent.includes("script.dataset.aerifvxLoadState='error'") && captchaComponent.includes("script?.dataset.aerifvxLoadState==='error'"), 'failed Turnstile scripts must be reset before retry')
 assert.ok(captchaComponent.includes('clearTimeout(timeoutId);timeoutId=null'), 'Turnstile load timeout must stop once its API is ready')
 assert.ok(captchaComponent.includes("data.proof") && (captchaComponent.includes("notify(data.proof)") || captchaComponent.includes("publishProof(data.proof")), 'CAPTCHA client must only emit a server-issued proof')
@@ -129,6 +130,11 @@ assert.ok(captchaFunction.includes('TURNSTILE_SECRET_KEY') && captchaFunction.in
 assert.ok(captchaFunction.includes('issue_aerifvx_captcha') && captchaFunction.includes('verify_aerifvx_captcha'), 'first-party fallback CAPTCHA must use server-side challenge verification')
 assert.ok(captchaFunction.includes('issue_aerifvx_turnstile_proof') && captchaFunction.includes('expires_in: 120'), 'Turnstile proof must remain short-lived and server-issued')
 assert.ok(captchaComponent.includes("publishProof(token,'原有人机验证已通过','turnstile:'"), 'Turnstile token must be passed through for Supabase Auth to validate once')
+assert.ok(captchaComponent.includes('if(!fallbackSupported)') && captchaComponent.includes('备用图形验证码不能替代'), 'Auth-required operations must never silently downgrade to the first-party fallback')
+assert.ok(buyerAccount.includes("fallbackSupported={mode==='register'&&method==='username'||awaitingOtp}") && buyerAccount.includes('fallbackSupported={true}'), 'buyer fallback must be limited to username registration, OTP confirmation and recovery-code operations')
+assert.ok(buyerRecovery.includes('fallbackSupported={true}'), 'buyer recovery-code reset must support first-party CAPTCHA')
+assert.ok(merchantPortal.includes("fallbackSupported={(mode==='register'&&method==='username')||(mode==='recover'&&method==='username')}") && merchantPortal.includes('fallbackSupported={true}'), 'merchant fallback must be limited to edge-verified username and recovery actions')
+assert.ok(merchantAdminLogin.includes('fallbackSupported={false}') && adminPage.includes('fallbackSupported={false}'), 'merchant and developer password login must retain Supabase Auth Turnstile requirements')
 for (const path of ['../supabase/functions/developer-auth/index.ts','../supabase/functions/merchant-auth/index.ts','../supabase/functions/merchant-login/index.ts']) {
  const source = read(path)
  assert.ok(source.includes('startsWith("turnstile:")') && source.includes('captchaToken'), 'Supabase Auth entrypoints must receive the original Turnstile token: ' + path)
