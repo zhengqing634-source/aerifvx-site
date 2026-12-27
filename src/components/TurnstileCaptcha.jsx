@@ -77,6 +77,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
   const fallback=reason=>{
    if(cancelled)return
    clearProof()
+   setTurnstileReady(false)
    if(!fallbackSupported){
     setMessage((reason||'原有人机验证暂不可用。')+' 当前操作必须通过 Supabase Auth 原有人机验证；备用图形验证码不能替代，请检查网络后重试。')
     return
