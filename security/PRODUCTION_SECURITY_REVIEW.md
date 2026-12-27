@@ -12,7 +12,7 @@ Scope: website, Supabase Edge Functions, database access boundaries, Cloudflare 
 - Merchant source archive inspection already rejects unsafe paths, symlinks, encrypted ZIP entries, ZIP64/multivolume archives, excessive entry counts, and excessive expanded size.
 - Storefront/order/activation functions already include server-side ownership checks and/or rate limiting. The buyer order history path verifies the authenticated buyer account; guest order access uses a hashed guest token.
 - PWA service worker safeguards exclude API/auth/payment/order/license/download/OTA responses from caching.
-- GitHub CodeQL and weekly Dependabot are present. A dedicated dependency and secret scan workflow is added in this change.
+- GitHub CodeQL and weekly Dependabot are present. A dedicated npm audit and Gitleaks workflow is added in this change. GitHub's dependency-review action is not enabled because this repository's dependency graph is currently disabled; Dependabot and npm audit remain the active dependency checks.
 
 ## Database access boundary findings
 
@@ -26,7 +26,7 @@ The connected Supabase project's security advisor reports leaked-password protec
 
 1. Apply the accompanying SQL migration before deploying the updated auth Edge Functions; the new event categories are validated by the database RPC.
 2. Deploy the updated Edge Functions with the shared _shared/rateLimit.ts module included in each function bundle.
-3. Run the project verification suite, GitHub Actions security workflow, and Supabase security/performance advisors.
+3. Run the project verification suite, GitHub Actions npm audit / Gitleaks workflow, CodeQL, and Supabase security/performance advisors.
 4. Exercise successful and failed buyer, merchant, developer-admin, CAPTCHA, order, file-download, and security-review flows in staging.
 5. Confirm Cloudflare Pages actually emits the expected response headers on both production domains.
 6. Keep the APK frozen; this change is website/backend only.
