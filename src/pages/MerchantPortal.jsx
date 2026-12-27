@@ -12,15 +12,34 @@ const PUBLIC_STORE_ORIGIN='https://aerifvx-site.pages.dev'
 const merchantStoreUrl=slug=>PUBLIC_STORE_ORIGIN+'/#/merchant/'+encodeURIComponent(slug)
 const formatMaintenanceDuration=seconds=>{const value=Math.max(0,Math.ceil(Number(seconds)||0));const days=Math.floor(value/86400),hours=Math.floor(value%86400/3600),minutes=Math.floor(value%3600/60),secs=value%60;return days>0?`${days}天 ${String(hours).padStart(2,'0')}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`:`${hours}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`}
 const maintenanceRemainingSeconds=(credits,source,now,fetchedAt)=>{const grants=Array.isArray(credits?.grants)?credits.grants:[];const relevant=source==='total'?grants:grants.filter(g=>g.source===source);if(relevant.length)return relevant.reduce((sum,g)=>{const start=new Date(g.starts_at||0).getTime(),end=new Date(g.expires_at||0).getTime();if(!Number.isFinite(end)||end<=0)return sum;return sum+Math.max(0,Math.ceil((end-Math.max(now,Number.isFinite(start)?start:now))/1000))},0);const raw=Number(credits?.[source==='total'?'total_seconds':source+'_seconds']||0);return Math.max(0,Math.ceil(raw-Math.max(0,now-fetchedAt)/1000))}
+function MaintenanceCreditSummary({credits,fetchedAt}){
+ const [now,setNow]=useState(()=>Date.now())
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer)},[])
+ const items=[
+  {key:'self_purchase',label:'自主购买剩余',tone:'purchase'},
+  {key:'developer_gift',label:'开发商赠送剩余',tone:'gift'},
+  {key:'legacy',label:'历史维护额度',tone:'legacy'}
+ ].map(item=>({...item,seconds:maintenanceRemainingSeconds(credits,item.key,now,fetchedAt)}))
+ return <div className="maintenance-credit-summary">
+  <div className="maintenance-credit-total"><span>当前剩余维护额度</span><strong>{formatMaintenanceDuration(maintenanceRemainingSeconds(credits,'total',now,fetchedAt))}</strong></div>
+  {items.map(item=>{
+   const grants=(credits?.grants||[]).filter(g=>g.source===item.key)
+   const total=grants.reduce((sum,g)=>sum+Number(g.granted_seconds||0),0)
+   const percent=total>0?Math.max(0,Math.min(100,item.seconds/total*100)):(item.seconds>0?100:0)
+   return <div className="maintenance-credit-row" key={item.key}>
+    <div className="maintenance-credit-label"><span>{item.label}</span><strong>{formatMaintenanceDuration(item.seconds)}</strong></div>
+    <div className="maintenance-credit-track"><i className={'maintenance-credit-fill '+item.tone} style={{width:percent+'%'}}/></div>
+   </div>
+  })}
+ </div>
+}
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantPortal(){
  useSEO({title:'商家入驻中心',description:'AeRifvX商家注册、登录、商品配置、收款码与店铺管理中心。'})
  const [captchaToken,setCaptchaToken]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0),[failedAttempts,setFailedAttempts]=useState(0),[lockedUntil,setLockedUntil]=useState(0),[mode,setMode]=useState('register'),[method,setMethod]=useState('email'),[email,setEmail]=useState(''),[otp,setOtp]=useState(''),[username,setUsername]=useState(''),[password,setPassword]=useState(''),[storeName,setStoreName]=useState(''),[contact,setContact]=useState(''),[description,setDescription]=useState(''),[otpSent,setOtpSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const merchantRefreshPromiseRef=useRef(null)
- const [maintenanceClock,setMaintenanceClock]=useState(()=>Date.now())
  const [maintenanceFetchedAt,setMaintenanceFetchedAt]=useState(()=>Date.now())
  const [maintenanceRefreshing,setMaintenanceRefreshing]=useState(false)
- useEffect(()=>{const timer=window.setInterval(()=>setMaintenanceClock(Date.now()),1000);return()=>window.clearInterval(timer)},[])
  function applyMaintenanceSnapshot(value){setMaintenance(value||null);setMaintenanceFetchedAt(Date.now())}
  const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}),[merchant,setMerchant]=useState(null),[catalog,setCatalog]=useState([]),[offers,setOffers]=useState([]),[customProducts,setCustomProducts]=useState([]),[productFiles,setProductFiles]=useState([]),[orders,setOrders]=useState([]),[prices,setPrices]=useState({}),[uploading,setUploading]=useState(''),[fileUploading,setFileUploading]=useState(''),[customGame,setCustomGame]=useState(''),[customName,setCustomName]=useState(''),[customDescription,setCustomDescription]=useState(''),[customContact,setCustomContact]=useState(''),[customImage,setCustomImage]=useState(null),[customImagePreview,setCustomImagePreview]=useState(''),[customDuration,setCustomDuration]=useState('数字商品'),[customPrice,setCustomPrice]=useState(''),[customFile,setCustomFile]=useState(null),[customSourceFile,setCustomSourceFile]=useState(null),[registrationPopup,setRegistrationPopup]=useState(null),[popupCountdown,setPopupCountdown]=useState(10),[customPublishPopup,setCustomPublishPopup]=useState(null),[maintenance,setMaintenance]=useState(null),[maintenanceHours,setMaintenanceHours]=useState(24),[maintenancePaymentOpen,setMaintenancePaymentOpen]=useState(false),[maintenancePaymentMethod,setMaintenancePaymentMethod]=useState('wechat'),[maintenancePaymentReference,setMaintenancePaymentReference]=useState(''),[maintenancePaymentBusy,setMaintenancePaymentBusy]=useState(false),[maintenancePaymentMessage,setMaintenancePaymentMessage]=useState(''),[recoveryNewPassword,setRecoveryNewPassword]=useState(''),[resetCodeModal,setResetCodeModal]=useState(null)
  useEffect(()=>{if(!customImage){setCustomImagePreview('');return}const preview=globalThis.URL.createObjectURL(customImage);setCustomImagePreview(preview);return()=>globalThis.URL.revokeObjectURL(preview)},[customImage])
@@ -264,22 +283,7 @@ export default function MerchantPortal(){
   <div className="merchant-maintenance-copy"><span className="index-no">— SERVER MAINTENANCE</span><h3 id="merchant-maintenance-title">服务器维护费用</h3>
    <p>{maintenance?.active?'服务器维护服务正常运行。':'当前服务器维护服务欠费或已到期，请在商家管理后台完成续费申请。'}</p>
    <div className="merchant-maintenance-meta"><strong>¥6.45 / 24小时</strong>{maintenance?.server_expires_at&&<span>服务到期：{new Date(maintenance.server_expires_at).toLocaleString()}</span>}</div>
-    <div className="maintenance-credit-summary">
-     <div className="maintenance-credit-total"><span>当前剩余维护额度</span><strong>{formatMaintenanceDuration(maintenanceRemainingSeconds(maintenance?.credits,'total',maintenanceClock,maintenanceFetchedAt))}</strong></div>
-     {[
-      {key:'self_purchase',label:'自主购买剩余',seconds:maintenanceRemainingSeconds(maintenance?.credits,'self_purchase',maintenanceClock,maintenanceFetchedAt),tone:'purchase'},
-      {key:'developer_gift',label:'开发商赠送剩余',seconds:maintenanceRemainingSeconds(maintenance?.credits,'developer_gift',maintenanceClock,maintenanceFetchedAt),tone:'gift'},
-      {key:'legacy',label:'历史维护额度',seconds:maintenanceRemainingSeconds(maintenance?.credits,'legacy',maintenanceClock,maintenanceFetchedAt),tone:'legacy'}
-     ].map(item=>{
-      const grants=(maintenance?.credits?.grants||[]).filter(g=>g.source===item.key);
-      const total=grants.reduce((sum,g)=>sum+Number(g.granted_seconds||0),0);
-      const percent=total>0?Math.max(0,Math.min(100,item.seconds/total*100)):(item.seconds>0?100:0);
-      return <div className="maintenance-credit-row" key={item.key}>
-       <div className="maintenance-credit-label"><span>{item.label}</span><strong>{formatMaintenanceDuration(item.seconds)}</strong></div>
-       <div className="maintenance-credit-track"><i className={'maintenance-credit-fill '+item.tone} style={{width:percent+'%'}}/></div>
-      </div>
-     })}
-    </div>
+    <MaintenanceCreditSummary credits={maintenance?.credits} fetchedAt={maintenanceFetchedAt}/>
     <div className="maintenance-purchase-control">
      <div className="maintenance-purchase-heading"><span>选择购买时长（按小时）</span><strong>{maintenanceHours.toLocaleString()} 小时 · ¥{(Math.floor((maintenanceHours*645+12)/24)/100).toFixed(2)}</strong></div>
      <input aria-label="购买服务器维护小时数" type="range" min="1" max="87600" step="1" value={maintenanceHours} onChange={e=>setMaintenanceHours(Number(e.target.value))}/>
