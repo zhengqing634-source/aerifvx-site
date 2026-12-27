@@ -26,6 +26,7 @@ export default function GameStoreAdmin() {
   const [maintenanceHours, setMaintenanceHours] = useState(24)
   const [maintenanceGiftMerchantId, setMaintenanceGiftMerchantId] = useState('')
   const [maintenanceGiftDays, setMaintenanceGiftDays] = useState(1)
+  const [maintenanceGiftFeedback, setMaintenanceGiftFeedback] = useState(null)
   const [maintenancePayments, setMaintenancePayments] = useState([])
   const [session, setSession] = useState(() => {
     try { return JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null') } catch { return null }
@@ -241,13 +242,16 @@ export default function GameStoreAdmin() {
   async function giftMerchantMaintenance() {
     if (!maintenanceGiftMerchantId) { setNotice('请先选择需要赠送维护时间的商家。'); return }
     setBusy(true); setNotice('')
+    setMaintenanceGiftFeedback({ status: 'loading', title: '正在赠送服务器维护时间' })
     try {
       const result = await callAdmin({ action: 'gift_merchant_maintenance', merchant_id: maintenanceGiftMerchantId, days: maintenanceGiftDays, note: '开发商赠送服务器维护时间' })
-      setNotice(result.message || '服务器维护时间赠送成功。')
-      setMaintenanceGiftDays(1)
       await loadOrders()
-    } catch (error) { setNotice(error.message || '赠送维护时间失败。') }
-    finally { setBusy(false) }
+      const merchant = merchants.find(item => item.id === maintenanceGiftMerchantId)
+      setMaintenanceGiftFeedback({ status: 'success', title: '服务器维护时间赠送成功', merchant: merchant?.store_name || merchant?.username || merchant?.slug || '指定商家', hours: maintenanceGiftDays * 24, message: result.message || '赠送额度已独立记账，并已累计到店铺维护期限。' })
+      setMaintenanceGiftDays(1)
+    } catch (error) {
+      setMaintenanceGiftFeedback({ status: 'error', title: '赠送未完成', message: error.message || '赠送维护时间失败，请稍后重试。' })
+    } finally { setBusy(false) }
   }
 
   async function loadSecurityOverview(activeSession = session) {
@@ -931,6 +935,22 @@ export default function GameStoreAdmin() {
 
   return (
     <section className="section developer-admin-legacy arx-review-ambient">
+      {maintenanceGiftFeedback && (
+        <div className="store-v2-modal-backdrop arx-quick-payment-backdrop" role="presentation" onClick={() => { if (!busy) setMaintenanceGiftFeedback(null) }}>
+          <section className="store-v2-payment-modal arx-quick-payment-card arx-maintenance-gift-dialog" role="dialog" aria-modal="true" aria-labelledby="maintenance-gift-dialog-title" onClick={event => event.stopPropagation()}>
+            <div className="arx-maintenance-gift-dialog__icon" aria-hidden="true">{maintenanceGiftFeedback.status === 'success' ? '✓' : '!'}</div>
+            <h2 id="maintenance-gift-dialog-title">{maintenanceGiftFeedback.title}</h2>
+            {maintenanceGiftFeedback.status === 'loading' ? <LoadingIndicator label="正在为商家增加维护额度，请稍候" variant="fluent-bar" /> : (
+              <>
+                {maintenanceGiftFeedback.status === 'success' && <div className="arx-maintenance-gift-dialog__summary"><span>赠送店铺</span><strong>{maintenanceGiftFeedback.merchant}</strong><span>本次赠送额度</span><strong>{maintenanceGiftFeedback.hours?.toLocaleString()} 小时（{Math.floor(maintenanceGiftFeedback.hours / 24)} 天）</strong></div>}
+                <p>{maintenanceGiftFeedback.message}</p>
+                <button className="btn btn--primary" type="button" onClick={() => setMaintenanceGiftFeedback(null)}>我知道了</button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       <div className="container" style={{ maxWidth: 900 }}>
         <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
@@ -1189,7 +1209,7 @@ export default function GameStoreAdmin() {
               <input aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={maintenanceGiftDays} onChange={e=>setMaintenanceGiftDays(Number(e.target.value))}/>
               <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
               <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{maintenanceGiftDays*24} 小时</strong><span>应付 ¥0.00</span></div>
-              <button className="btn btn--primary" disabled={busy||!maintenanceGiftMerchantId} onClick={giftMerchantMaintenance}>确认赠送 {maintenanceGiftDays} 天</button>
+              <button className="btn btn--primary" disabled={busy||!maintenanceGiftMerchantId} onClick={giftMerchantMaintenance}>{busy ? '正在赠送…' : '确认赠送 ' + maintenanceGiftDays + ' 天'}</button>
             </section>
             <details className="admin-section-accordion" open>
               <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
