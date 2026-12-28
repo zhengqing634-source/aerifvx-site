@@ -117,7 +117,7 @@ const corsFunctionPaths = [
 ]
 for (const path of corsFunctionPaths) {
   const source = read(path)
-  assert.ok(source.includes('https://zhengqing634-source.github.io') && source.includes('https://aerifvx-site.pages.dev'), 'CORS allowlist must preserve GitHub Pages and Cloudflare Pages: ' + path)
+  assert.ok(source.includes('https://zhengqing634-source.github.io') && source.includes('https://aerifvx-site.pages.dev') && source.includes('https://ax.xavio.icu'), 'CORS allowlist must preserve GitHub Pages and Cloudflare Pages: ' + path)
   assert.ok(source.includes('responseHeaders.delete("Access-Control-Allow-Origin")') && source.includes('responseHeaders.set("Access-Control-Allow-Origin", origin)'), 'CORS response must echo only an explicitly allowlisted request origin: ' + path)
   assert.ok(!source.includes('"Access-Control-Allow-Origin": "*"'), 'wildcard CORS must not be used: ' + path)
 }

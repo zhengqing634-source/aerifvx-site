@@ -8,7 +8,7 @@ import QuickPaymentModal from '../components/QuickPaymentModal'
 import '../styles/store.css'
 import {getAccountDeviceInfo} from '../services/accountDevice'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG',SK='aerifvx_merchant_session',DOMAIN='merchant.aerifvx.com'
-const PUBLIC_STORE_ORIGIN='https://aerifvx-site.pages.dev'
+const PUBLIC_STORE_ORIGIN='https://ax.xavio.icu'
 const merchantStoreUrl=slug=>PUBLIC_STORE_ORIGIN+'/#/merchant/'+encodeURIComponent(slug)
 const formatMaintenanceDuration=seconds=>{const value=Math.max(0,Math.ceil(Number(seconds)||0));const days=Math.floor(value/86400),hours=Math.floor(value%86400/3600),minutes=Math.floor(value%3600/60),secs=value%60;return days>0?`${days}天 ${String(hours).padStart(2,'0')}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`:`${hours}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`}
 const maintenanceRemainingSeconds=(credits,source,now,fetchedAt)=>{const grants=Array.isArray(credits?.grants)?credits.grants:[];const relevant=source==='total'?grants:grants.filter(g=>g.source===source);if(grants.length){const remainingMs=relevant.reduce((sum,g)=>{const start=new Date(g.starts_at||0).getTime(),end=new Date(g.expires_at||0).getTime();if(!Number.isFinite(end)||end<=0)return sum;return sum+Math.max(0,end-Math.max(now,Number.isFinite(start)?start:now))},0);return Math.max(0,Math.ceil(remainingMs/1000))}const raw=Number(credits?.[source==='total'?'total_seconds':source+'_seconds']||0);return Math.max(0,Math.ceil(raw-Math.max(0,now-fetchedAt)/1000))}

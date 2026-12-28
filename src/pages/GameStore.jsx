@@ -295,7 +295,7 @@ export default function GameStore() {
 
   function goToAccountDownloads() { window.location.hash = '#/game-store-downloads' }
   async function copyDeveloperStoreUrl() {
-    const url = window.location.origin + window.location.pathname + '#/game-store'
+    const url = 'https://ax.xavio.icu/#/game-store'
     try {
       await navigator.clipboard.writeText(url)
       setMessage('开发商商城网址已复制，可以分享给用户。')
