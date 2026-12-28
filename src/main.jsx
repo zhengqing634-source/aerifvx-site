@@ -1,3 +1,4 @@
+import ConnectionNotice from './components/ConnectionNotice'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
@@ -23,5 +24,6 @@ if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
+    <ConnectionNotice />
   </React.StrictMode>
 )

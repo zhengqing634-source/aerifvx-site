@@ -1,0 +1,16 @@
+.arx-flow{margin:14px 0;padding:13px 16px;border-radius:16px;background:rgba(119,156,190,.11);color:inherit;font-size:14px}
+.arx-flow strong{display:block;font-size:14px;color:inherit}
+.arx-flow[data-stopped=true]{border-inline-start:4px solid #e38b51}
+.arx-stages{display:flex;gap:6px;margin-top:11px;font-size:12px;text-align:center}
+.arx-stages span{flex:1}
+.arx-stages span::before{display:block;content:"";border-radius:4px;height:5px;margin-bottom:5px;background:rgba(130,151,180,.26)}
+.arx-stages [data-on="true"]::before{background:linear-gradient(100deg,#209ab0,#3bc99b)}
+.arx-stages [data-current="true"]{font-weight:800}
+.store-v2-payment-modal :focus-visible,.store-v2 :focus-visible{outline:3px solid #409fc0;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ .arx-flow strong{animation:arxStateEnter .28s ease-out}
+ .arx-stages [data-current="true"]::before{animation:arxStateGrow .36s ease-out;transform-origin:left}
+ .store-v2-payment-modal .store-v2-qr img{animation:arxStateEnter .22s ease-out}
+}
+@keyframes arxStateEnter{from{opacity:.4;translate:0 5px}to{opacity:1;translate:0 0}}
+@keyframes arxStateGrow{from{transform:scaleX(.08)}to{transform:scaleX(1)}}

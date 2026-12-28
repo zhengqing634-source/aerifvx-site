@@ -8,7 +8,9 @@ const SELECTOR = [
   '.store-v2-submit',
   '.store-v2-order-actions button',
   '.store-v2-files > button',
-  '.store-v2-modal-close'
+  '.store-v2-modal-close',
+  '.store-v2-payment-modal button',
+  '.store-v2-payment-modal a'
 ].join(',')
 
 function reducedMotion(){
@@ -29,25 +31,30 @@ export default function useStoreInteractionEffects(){
     if(!root)return undefined
     const targetFrom=event=>{
       const node=event.target instanceof Element?event.target.closest(SELECTOR):null
-      return node&&root.contains(node)&&!node.disabled?node:null
+      return node&&(root.contains(node)||node.closest('.store-v2-payment-modal'))&&!node.disabled?node:null
     }
+    const pulses=new WeakMap()
     const onPointerDown=event=>{
+      if(event.button!==0 || event.isPrimary===false)return
       if(reducedMotion())return
       const node=targetFrom(event)
       if(!node)return
       setOrigin(node,event)
-      node.classList.remove('arx-ripple-active')
-      void node.offsetWidth
+      if(node.animate){
+        pulses.get(node)?.cancel()
+        pulses.set(node,node.animate([{scale:'1'},{scale:'.968',offset:.3},{scale:'1'}],{duration:215,easing:'ease-out'}))
+      }
+      if(node.classList.contains('arx-ripple-active'))return
       node.classList.add('arx-ripple-active')
     }
     const onAnimationEnd=event=>{
       if(event.animationName==='arxStoreControlRipple')event.target.classList.remove('arx-ripple-active')
     }
-    root.addEventListener('pointerdown',onPointerDown,{passive:true})
-    root.addEventListener('animationend',onAnimationEnd,true)
+    document.addEventListener('pointerdown',onPointerDown,{passive:true})
+    document.addEventListener('animationend',onAnimationEnd,true)
     return()=>{
-      root.removeEventListener('pointerdown',onPointerDown)
-      root.removeEventListener('animationend',onAnimationEnd,true)
+      document.removeEventListener('pointerdown',onPointerDown)
+      document.removeEventListener('animationend',onAnimationEnd,true)
     }
   },[])
 }

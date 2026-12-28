@@ -1,3 +1,6 @@
+import {storeOrigin} from '../services/storeOrigin'
+import useDialogFocus from '../hooks/useDialogFocus'
+import OrderProgress,{awaitingPayment} from '../components/OrderProgress'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
@@ -188,7 +191,7 @@ export default function GameStore() {
   function closePaymentModal() {
     if (closingPaymentModal) return
     setClosingPaymentModal(true)
-    window.setTimeout(() => { setShowPaymentModal(false); setClosingPaymentModal(false) }, 520)
+    window.setTimeout(() => { setShowPaymentModal(false); setClosingPaymentModal(false) }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 520)
   }
 
   function downloadPaymentQr() {
@@ -210,6 +213,7 @@ export default function GameStore() {
   }
 
   async function confirmPayment() {
+    if (referenceBusy || !awaitingPayment(currentOrder)) return
     if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('订单查询凭证无效，请重新打开订单。'); return }
     const reference = paymentReference.trim()
     if (!/^[A-Za-z0-9-]{4,100}$/.test(reference)) { setMessage('请输入支付账单中的交易订单号（4–100位字母、数字或连字符）。'); return }
@@ -295,7 +299,7 @@ export default function GameStore() {
 
   function goToAccountDownloads() { window.location.hash = '#/game-store-downloads' }
   async function copyDeveloperStoreUrl() {
-    const url = 'https://ax.xavio.icu/#/game-store'
+    const url = storeOrigin + '/#/game-store'
     try {
       await navigator.clipboard.writeText(url)
       setMessage('开发商商城网址已复制，可以分享给用户。')
@@ -316,6 +320,8 @@ export default function GameStore() {
 
   const orderProduct = currentOrder ? (allProducts.find(item => item.id === currentOrder.product_id) || product) : product
   const orderAmount = currentOrder ? (currentOrder.amount_cents / 100).toFixed(2) : product.price.toFixed(2)
+  const paymentPanel = useDialogFocus(!!(showPaymentModal && currentOrder), closePaymentModal)
+  const canPay = awaitingPayment(currentOrder)
   const selectedMethod = currentOrder?.payment_method || paymentMethod
   const licenseStartsAt = currentOrder?.license?.starts_at ? Date.parse(currentOrder.license.starts_at) : Number.NaN
   const licenseStarted = Number.isFinite(licenseStartsAt) && licenseStartsAt <= Date.now()
@@ -438,7 +444,7 @@ export default function GameStore() {
     {currentOrder && <section className="store-v2-order-card">
       <div className="store-v2-order-head"><div><span className="store-v2-kicker">03 / ORDER TRACKING</span><h2>最近订单</h2><p>订单状态通过服务器实时查询，审核期间自动刷新。</p></div><span className={'store-v2-status ' + (currentOrder.payment_review_status === 'pending' ? 'pending' : currentOrder.payment_status === 'paid' ? 'success' : currentOrder.payment_review_status === 'rejected' ? 'rejected' : '')}>{orderStatus}</span></div>
       {currentOrder.payment_review_status === 'pending' && <LoadingIndicator label="等待管理员审核 · 系统将自动刷新审核结果" variant="bar" />}
-      <div className="store-v2-order-meta"><div><small>订单编号</small><code>{currentOrder.id}</code></div><div><small>商品</small><strong>{currentOrder.selected_game} · {orderProduct.name}</strong></div><div><small>订单金额</small><strong>¥{orderAmount}</strong></div><div><small>付款方式</small><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div></div>
+      {!showPaymentModal && <OrderProgress order={currentOrder}/>}<div className="store-v2-order-meta"><div><small>订单编号</small><code>{currentOrder.id}</code></div><div><small>商品</small><strong>{currentOrder.selected_game} · {orderProduct.name}</strong></div><div><small>订单金额</small><strong>¥{orderAmount}</strong></div><div><small>付款方式</small><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div></div>
       {currentOrder.license?.status === 'active' && licenseStarted && Date.parse(currentOrder.license.expires_at) > Date.now() && currentOrder.license.license_key && <div className="store-v2-license"><span>授权密钥</span><code>{currentOrder.license.license_key}</code><small>有效期至 {new Date(currentOrder.license.expires_at).toLocaleString()}</small></div>}
       <div className="store-v2-order-actions"><button type="button" onClick={() => setShowPaymentModal(true)}>打开付款 / 订单窗口</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? <LoadingIndicator label="查询中" variant="inline" /> : '刷新订单状态'}</button>{currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && currentOrder.delivery_status === 'delivered' && licenseDownloadAllowed && <button type="button" className="primary" onClick={goToAccountDownloads}>前往下载中心 ↗</button>}{currentOrder.payment_status === 'pending' && currentOrder.payment_review_status === 'not_submitted' && <button type="button" className="subtle" disabled={busy} onClick={cancelOrder}>取消订单</button>}<button type="button" className="subtle" onClick={clearOrder}>清除本机订单凭证</button></div>
       {currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && currentOrder.delivery_status === 'delivered' && licenseDownloadAllowed && <div className="store-v2-files" id="merchant-order-files"><button type="button" onClick={() => setFilesOpen(v => !v)}>{filesOpen ? '收起文件列表' : '查看已授权文件'}</button>{filesOpen && (currentOrder.files?.length ? currentOrder.files.map(file => <a key={file.id} href={file.download_url} target="_blank" rel="noreferrer"><span>{file.file_name}</span><small>{(file.file_size / 1048576).toFixed(2)} MB</small>下载 ↗</a>) : <p>该商品暂未配置可下载文件。</p>)}</div>}
@@ -446,11 +452,11 @@ export default function GameStore() {
     {message && <div className="store-v2-toast" role="status">{message}</div>}
 
     {showPaymentModal && currentOrder && createPortal(<div className={'store-v2-modal-backdrop' + (closingPaymentModal ? ' closing' : '')} role="presentation" onClick={closePaymentModal}>
-      <section className="store-v2-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
+      <section ref={paymentPanel} tabIndex={-1} className="store-v2-payment-modal" role="dialog" aria-modal="true" aria-labelledby="store-payment-title" onClick={event => event.stopPropagation()}>
         <button type="button" className={'store-v2-modal-close'+(closingPaymentModal?' is-closing':'')} onClick={event=>{event.stopPropagation();closePaymentModal()}} aria-label="关闭付款窗口"><span className="store-v2-close-x">×</span><svg className="store-v2-close-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-3.5-7-9-2.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M12 14 21 3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg><span className="store-v2-close-burst" aria-hidden="true">{Array.from({length:14},(_,i)=><i key={i} />)}</span></button>
-        <span className="store-v2-kicker">SECURE PAYMENT / ORDER</span><h2 id="store-payment-title">完成付款</h2><p>请使用{selectedMethod === 'wechat' ? '微信' : '支付宝'}扫描收款码，付款前核对金额与收款方。</p>
-        <div className="store-v2-payment-amount">¥{orderAmount}</div>{QR[selectedMethod] ? <div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div> : <div className="store-v2-qr-unavailable" role="status"><strong>微信收款码暂不可用</strong><span>当前未配置真实收款码。为避免误付款，已停止展示旧示意图。</span></div>}
-        <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button>
+        <span className="store-v2-kicker">SECURE PAYMENT / ORDER</span><h2 id="store-payment-title">{canPay ? "完成付款" : orderStatus}</h2><OrderProgress order={currentOrder}/>{canPay && <p>请使用{selectedMethod === 'wechat' ? '微信' : '支付宝'}扫描收款码，付款前核对金额与收款方。</p>}
+        <div className="store-v2-payment-amount">¥{orderAmount}</div>{canPay && <>{QR[selectedMethod] ? <div className="store-v2-qr"><img src={QR[selectedMethod]} alt={selectedMethod === 'wechat' ? '微信收款码' : '支付宝收款码'} /></div> : <div className="store-v2-qr-unavailable" role="status"><strong>微信收款码暂不可用</strong><span>当前未配置真实收款码。为避免误付款，已停止展示旧示意图。</span></div>}
+        <button type="button" className="store-v2-qr-save" onClick={downloadPaymentQr}>{QR[selectedMethod] ? '打开收款码原图 / 保存 ↓' : '收款码暂不可下载'}</button></>}
         <div className="store-v2-modal-order"><span>订单号</span><code>{currentOrder.id}</code><span>商品</span><strong>{currentOrder.selected_game} · {orderProduct.name}</strong><span>付款方式</span><strong>{selectedMethod === 'wechat' ? '微信支付' : '支付宝'}</strong></div>
         {currentOrder.license?.status === 'revoked' ? <div className="store-v2-review rejected"><b>授权已撤销</b><p>该订单对应的授权已被管理员撤销，密钥不再展示。</p></div> :
           licenseNotStarted ? <div className="store-v2-review pending"><b>授权尚未生效</b><p>授权将在 {currentOrder.license?.starts_at ? new Date(currentOrder.license.starts_at).toLocaleString() : '开始时间确认后'} 生效，生效前不会展示密钥或开放下载。</p></div> :
