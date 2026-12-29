@@ -795,3 +795,65 @@ body.light .merchant-admin-review::after{
     gap:12px;
   }
 }
+
+
+/* 2026-12-29: Fill the actual phone/browser viewport and distribute admin
+   panels as equal-width grid items instead of two long independent columns.
+   Some Android browsers request desktop layout; the coarse-pointer rule
+   catches those devices even when their CSS viewport is wider than the glass. */
+@media (max-width: 1100px), (pointer: coarse) {
+  .developer-admin-legacy .developer-admin-container {
+    width: min(100vw, 1680px) !important;
+    max-width: none !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+    padding-left: clamp(12px, 2.2vw, 24px) !important;
+    padding-right: clamp(12px, 2.2vw, 24px) !important;
+    box-sizing: border-box !important;
+  }
+}
+@media (min-width: 520px) and (max-width: 1100px), (pointer: coarse) {
+  .developer-admin-legacy .developer-admin-workspace {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: clamp(10px, 1.8vw, 18px) !important;
+    width: 100% !important;
+  }
+  .developer-admin-legacy .developer-admin-workspace__primary,
+  .developer-admin-legacy .developer-admin-workspace__secondary {
+    display: contents !important;
+  }
+  .developer-admin-legacy .developer-admin-workspace > * {
+    min-width: 0 !important;
+    width: 100%;
+    max-width: 100% !important;
+    align-self: start;
+  }
+  .developer-admin-legacy .developer-admin-workspace > h3,
+  .developer-admin-legacy .developer-admin-workspace > p {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 519px) {
+  .developer-admin-legacy .developer-admin-container {
+    width: 100% !important;
+    margin-inline: 0 !important;
+    padding-inline: 12px !important;
+  }
+  .developer-admin-legacy .developer-admin-workspace {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  .developer-admin-legacy .developer-admin-workspace__primary,
+  .developer-admin-legacy .developer-admin-workspace__secondary {
+    display: contents !important;
+  }
+  .developer-admin-legacy .developer-admin-workspace > * {
+    min-width: 0 !important;
+    width: 100%;
+    max-width: 100% !important;
+  }
+}
