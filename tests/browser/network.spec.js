@@ -147,8 +147,7 @@ test('full screen connection artwork lasts until the first shop route renders', 
 
 test('offline recovery shows the signal-wave and six-dot loader, then stops after eight 12-second retries', async ({ page }) => {
   await page.clock.install()
-  await page.route('**/aerifvx-site/', route => route.abort())
-  await page.route('https://aerifvx-site.pages.dev/', route => route.abort())
+  await page.route(url => /\\/(?:aerifvx-site\\/)?$/.test(new URL(url).pathname), route => route.abort())
   await page.goto('/offline.html')
   await expect(page.locator('[data-offline-retry]')).toBeVisible()
   await expect(page.locator('.loader i')).toHaveCount(6)
