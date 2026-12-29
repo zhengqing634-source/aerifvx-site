@@ -681,37 +681,42 @@ export default function GameStoreAdmin() {
     setBusy(true)
     const errors = []
     try {
-      // 商家申请审核独立加载；即使订单或其他模块异常，也不能阻断申请管理界面。
-      try {
-        const merchantData = await callAdmin({ action: 'list_merchants' }, activeSession)
-        setMerchants(sortMerchantRows(Array.isArray(merchantData.merchants) ? merchantData.merchants : []))
-      } catch (error) {
-        errors.push('商家申请列表：' + (error.message || '读取失败'))
-      }
-
-      const tasks = await Promise.allSettled([
+      // All independent admin datasets are requested together. The old flow
+      // serialized merchant, activation, maintenance and file queries after
+      // the order requests, adding several cross-region round trips to startup.
+      const results = await Promise.allSettled([
+        callAdmin({ action: 'list_merchants' }, activeSession),
         callAdmin({ action: 'list_pending' }, activeSession),
         callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession),
-        callAdmin({ action: 'list_order_history' }, activeSession)
+        callAdmin({ action: 'list_order_history' }, activeSession),
+        loadActivationProjects(activeSession),
+        callAdmin({ action: 'list_maintenance_payments' }, activeSession),
+        loadProjectFiles(activeSession),
+        loadDeveloperProducts(activeSession)
       ])
-      const [orderResult, licenseResult, deliveryResult, historyResult] = tasks
+      const [merchantResult, orderResult, licenseResult, deliveryResult, historyResult, activationResult, maintenanceResult, filesResult, productsResult] = results
+
+      if (merchantResult.status === 'fulfilled') setMerchants(sortMerchantRows(Array.isArray(merchantResult.value.merchants) ? merchantResult.value.merchants : []))
+      else errors.push('商家申请列表：' + (merchantResult.reason?.message || '读取失败'))
+
       if (orderResult.status === 'fulfilled') setOrders(orderResult.value.orders || [])
       else { setOrders([]); errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败')) }
+
       if (licenseResult.status === 'fulfilled') setLicenses(licenseResult.value.licenses || [])
       else { setLicenses([]); errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败')) }
+
       if (deliveryResult.status === 'fulfilled') setDeliveryPending(deliveryResult.value.orders || [])
       else { setDeliveryPending([]); errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败')) }
+
       if (historyResult.status === 'fulfilled') setOrderHistory(historyResult.value.orders || [])
       else { setOrderHistory([]); errors.push('历史订单：' + (historyResult.reason?.message || '读取失败')) }
 
-      try { await loadActivationProjects(activeSession) } catch (e) { errors.push('激活项目：' + (e.message || '读取失败')) }
-      try {
-        const maintenanceData = await callAdmin({ action: 'list_maintenance_payments' }, activeSession)
-        setMaintenancePayments(maintenanceData.payments || [])
-      } catch (e) { errors.push('维护费申请：' + (e.message || '读取失败')) }
-      try { await loadProjectFiles(activeSession) } catch (e) { errors.push('项目文件：' + (e.message || '读取失败')) }
-      try { await loadDeveloperProducts(activeSession) } catch (e) { errors.push('开发商商品目录：' + (e.message || '读取失败')) }
+      if (activationResult.status === 'rejected') errors.push('激活项目：' + (activationResult.reason?.message || '读取失败'))
+      if (maintenanceResult.status === 'fulfilled') setMaintenancePayments(maintenanceResult.value.payments || [])
+      else errors.push('维护费申请：' + (maintenanceResult.reason?.message || '读取失败'))
+      if (filesResult.status === 'rejected') errors.push('项目文件：' + (filesResult.reason?.message || '读取失败'))
+      if (productsResult.status === 'rejected') errors.push('开发商商品目录：' + (productsResult.reason?.message || '读取失败'))
 
       if (errors.length) setNotice('管理界面已加载，部分数据暂不可用：' + errors.join('；'))
       else setNotice('管理界面已加载：商家申请、订单、授权、维护费及项目文件均已同步。')
