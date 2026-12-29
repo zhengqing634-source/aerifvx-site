@@ -1,4 +1,4 @@
-import { prepareRuntime } from "../_shared/runtime.ts";
+import { prepareRuntime, runtimeName } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = ["https://zhengqing634-source.github.io", "https://aerifvx-site.pages.dev", "https://ax.xavio.icu", "https://localhost"];
@@ -888,7 +888,7 @@ Deno.serve(async (req: Request) => {
             }
           }
         }
-        const adapterNote=ready?"已匹配源码并生成独立 Node.js 卡密验证入口，启动前设置 AERIFVX_LICENSE_KEY。":"原文件已私有保存，授权待适配或复核，暂不开放下载。";
+        const adapterNote=ready?"已匹配源码并生成卡密验证入口，启动前设置 AERIFVX_LICENSE_KEY。":"原文件已私有保存，授权待适配或复核，暂不开放下载。";
         const { data: updated, error: updateError } = await supabase.from("store_merchant_custom_products")
           .update({ source_analysis_status: "completed", authorization_mode: result.mode==="merchant"?"needs_review":result.mode, source_analysis_note: adapterNote, source_project_type: project.type, source_build_status: ready?"success":"not_started", source_adapter_status: ready?"integrated":project.adapter, source_analysis_evidence: [...result.evidence, ...project.evidence] })
           .eq("merchant_id", merchant.id).eq("product_id", productId)
@@ -1037,7 +1037,7 @@ Deno.serve(async (req: Request) => {
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size), mime = String(body.mime_type || "application/octet-stream"), description = String(body.description || "").trim();
       if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/merchant/" + merchant.id + "/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
       const [{ data: custom, error: ce }, { data: offer, error: oe }] = await Promise.all([
-        supabase.from("store_merchant_custom_products").select("product_id,authorization_mode,source_adapter_status,source_storage_path").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle(),
+        supabase.from("store_merchant_custom_products").select("product_id,authorization_mode,source_adapter_status,source_analysis_status,source_storage_path").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle(),
         supabase.from("store_merchant_products").select("product_id").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle()
       ]);
       if (ce) throw ce; if (oe) throw oe;
@@ -1051,7 +1051,7 @@ Deno.serve(async (req: Request) => {
       let sources;
       if(custom){
         sources=[];
-        if(custom.authorization_mode==="needs_central_integration" && custom.source_adapter_status==="integrated" && /\.mjs$/i.test(fileName)){
+        if(custom.authorization_mode==="needs_central_integration" && custom.source_analysis_status==="completed" && runtimeName.test(fileName)){
           const {data:archive,error:readError}=await supabase.storage.from("store-project-files").download(custom.source_storage_path);
           if(readError||!archive||archive.size>MAX_ARCHIVE_BYTES) throw new Error("无法核对已扫描源码");
           sources=await readZipTextFiles(new Uint8Array(await archive.arrayBuffer()));
@@ -1060,6 +1060,16 @@ Deno.serve(async (req: Request) => {
       const runtime=await prepareRuntime(supabase,productId,path,fileName,size,sources);
       const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, mime_type: mime, description }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
+      if(custom && runtime.status==="active" && custom.source_adapter_status!=="integrated"){
+        const {error:syncError,data:updated}=await supabase.from("store_merchant_custom_products")
+          .update({source_adapter_status:"integrated",source_build_status:"success",source_analysis_note:"已核对补传文件并生成卡密验证入口。"})
+          .eq("merchant_id",merchant.id).eq("product_id",productId).eq("source_storage_path",custom.source_storage_path)
+          .eq("authorization_mode","needs_central_integration").eq("source_analysis_status","completed").select("product_id").single();
+        if(syncError||!updated){
+          await supabase.from("store_product_files").update({status:"pending_sdk",storage_path:path,file_size:size}).eq("id",data.id).eq("status","active");
+          throw new Error("商品授权状态同步失败，请刷新后重试");
+        }
+      }
       return json({ file: data }, 201);
     }
 

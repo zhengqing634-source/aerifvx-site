@@ -1,4 +1,4 @@
-import { prepareRuntime } from "../_shared/runtime.ts";
+import { prepareRuntime, runtimeName } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = ["https://zhengqing634-source.github.io", "https://aerifvx-site.pages.dev", "https://ax.xavio.icu", "https://localhost"];
@@ -771,7 +771,7 @@ Deno.serve(async (req: Request) => {
       if (!storedObject) return json({ error: "服务器未找到已上传文件，请重新上传。" }, 404);
       if (Number(storedObject.metadata?.size) !== size) return json({ error: "文件实际大小与登记信息不一致，请重新上传。" }, 409);
       let sources;
-      if (!productId.startsWith("d_") && /\.mjs$/i.test(fileName)) {
+      if (!productId.startsWith("d_") && runtimeName.test(fileName)) {
         const {data:source,error:sourceError}=await supabase.from("store_developer_source_files")
           .select("storage_path,authorization_mode,source_analysis_status").eq("product_id",productId).maybeSingle();
         if(sourceError) throw sourceError;

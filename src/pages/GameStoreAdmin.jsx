@@ -1431,7 +1431,7 @@ export default function GameStoreAdmin() {
             </ReviewWorkspace>
             <section className="admin-section-accordion review-files">
             <h3 id="developer-project-downloads" style={{ scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
-            <p className="store-note">独立 Node.js 18+ .mjs 入口（最多 1 MB，无静态导入）可自动接入卡密 SDK，启动前设置环境变量 AERIFVX_LICENSE_KEY。其他格式仅私有保存，需适配后再发布。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <p className="store-note">独立 Node.js 18+ 入口（.mjs、.cjs、可识别的 Node .js，无 import/export）和 Python 3 单文件入口（.py，无 __future__ 导入），最多 1 MB，可自动接入卡密 SDK，启动前设置环境变量 AERIFVX_LICENSE_KEY。其他格式仅私有保存，需适配后再发布。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
             <div className="developer-file-form review-file-fields">
               <label className="store-label">关联商品
               <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
