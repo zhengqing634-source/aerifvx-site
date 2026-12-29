@@ -8,7 +8,7 @@ import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import '../styles/store.css'
 import {getAccountDeviceInfo} from '../services/accountDevice'
-import { fetchWithTimeout } from '../services/network'
+import { fetchWithTimeout, fetchJsonWithTimeout } from '../services/network'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG',SK='aerifvx_merchant_session',DOMAIN='merchant.aerifvx.com'
 const merchantStoreUrl=slug=>PUBLIC_STORE_ORIGIN+'/#/merchant/'+encodeURIComponent(slug)
 const formatMaintenanceDuration=seconds=>{const value=Math.max(0,Math.ceil(Number(seconds)||0));const days=Math.floor(value/86400),hours=Math.floor(value%86400/3600),minutes=Math.floor(value%3600/60),secs=value%60;return days>0?`${days}天 ${String(hours).padStart(2,'0')}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`:`${hours}小时 ${String(minutes).padStart(2,'0')}分 ${String(secs).padStart(2,'0')}秒`}
@@ -238,9 +238,7 @@ export default function MerchantPortal(){
   if(!captchaToken)return setNotice('请先完成下方人机验证')
   setBusy(true);setNotice('')
   try{
-   const response=await fetch(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
-   const result=await response.json()
-   setCaptchaToken('');setCaptchaAttempt(v=>v+1)
+   const {response,data:result}=await fetchJsonWithTimeout(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:username.trim().toLowerCase(),password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
    if(!response.ok||!result.session?.access_token){
     if(result.code==='ACCOUNT_LOCKED'){setLockedUntil(Date.now()+Number(result.retry_after_seconds||600)*1000);setFailedAttempts(5)}
     else if(result.code==='INVALID_CREDENTIALS')setFailedAttempts(Number(result.failed_attempts||0))
@@ -250,7 +248,7 @@ export default function MerchantPortal(){
    const next=result.session
    localStorage.setItem(SK,JSON.stringify(next));setSession(next);setMerchantConnecting(true);await profile(next);setPassword('');setNotice('登录成功，商家资料和最新审核状态已同步')
   }catch(e){setNotice(e.message||'登录失败，请稍后重试。')}
-  finally{setMerchantConnecting(false);setBusy(false)}
+  finally{setCaptchaToken('');setCaptchaAttempt(v=>v+1);setMerchantConnecting(false);setBusy(false)}
  }
  
  async function savePrice(item){const value=Number(prices[item.product_id]);if(!Number.isFinite(value)||value<item.developer_price_cents/100){setNotice('售价不得低于开发商最低价 ¥'+(item.developer_price_cents/100).toFixed(2));return}setBusy(true);try{const d=await portal({action:'set_merchant_product',product_id:item.product_id,price_cents:Math.round(value*100)});setOffers(old=>[...old.filter(x=>x.product_id!==item.product_id),d.product]);setNotice('商品价格已保存，服务器已校验最低价')}catch(e){setNotice(e.message)}finally{setBusy(false)}}

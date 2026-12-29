@@ -4,7 +4,7 @@ import LoadingIndicator from '../components/LoadingIndicator'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import '../styles/store.css'
 import {getAccountDeviceInfo} from '../services/accountDevice'
-import { fetchWithTimeout } from '../services/network'
+import { fetchJsonWithTimeout } from '../services/network'
 
 const URL='https://pgcveuohlpvygipzbqio.supabase.co'
 const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -26,9 +26,7 @@ export default function MerchantAdminLogin(){
   if(!captchaToken)return setNotice('请先完成人机验证。')
   setBusy(true);setNotice('')
   try{
-   const response=await fetchWithTimeout(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
-   const result=await response.json()
-   setCaptchaToken('');setCaptchaAttempt(v=>v+1)
+   const {response,data:result}=await fetchJsonWithTimeout(URL+'/functions/v1/merchant-login',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({identity:value,password,captcha_proof:captchaToken,...getAccountDeviceInfo()})})
    if(!response.ok||!result.session?.access_token){
     if(result.code==='ACCOUNT_LOCKED'){setLockedUntil(Date.now()+Number(result.retry_after_seconds||600)*1000);setFailedAttempts(5)}
     else if(result.code==='INVALID_CREDENTIALS')setFailedAttempts(Number(result.failed_attempts||0))
@@ -36,8 +34,7 @@ export default function MerchantAdminLogin(){
    }
    setFailedAttempts(0);setLockedUntil(0)
    const session=result.session
-   const profileResponse=await fetchWithTimeout(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'profile'})})
-   const profile=await profileResponse.json()
+   const {response:profileResponse,data:profile}=await fetchJsonWithTimeout(URL+'/functions/v1/merchant-portal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'profile'})})
    if(!profileResponse.ok||!profile.merchant?.id)throw Error(profile.error||'该账号尚未绑定商家店铺，无法进入商家管理中心。')
    const next={...session,merchant_slug:profile.merchant.slug}
    localStorage.setItem('aerifvx_merchant_session',JSON.stringify(next))

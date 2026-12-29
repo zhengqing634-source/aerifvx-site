@@ -7,7 +7,7 @@ import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import {getAccountDeviceInfo} from '../services/accountDevice'
-import { fetchWithTimeout } from '../services/network'
+import { fetchWithTimeout, fetchJsonWithTimeout } from '../services/network'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -611,8 +611,7 @@ export default function GameStoreAdmin() {
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少 8 位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken, ...getAccountDeviceInfo() }) })
-        const merchantData = await merchantResponse.json()
+        const {response: merchantResponse, data: merchantData} = await fetchJsonWithTimeout(`${SUPABASE_URL}/functions/v1/merchant-login`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken, ...getAccountDeviceInfo() }) })
         if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确。请使用商家平台已注册的账号密码。')
         localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData.session))
         setMerchantSession(merchantData.session)
@@ -621,12 +620,11 @@ export default function GameStoreAdmin() {
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
+      const {response, data} = await fetchJsonWithTimeout(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'signup', identity: username.trim(), password, captcha_proof: captchaToken })
       })
-      const data = await response.json()
       if (!response.ok) throw new Error(data.msg || data.message || data.error_description || '管理员注册失败。')
       setPassword('')
       setNotice(data.message || '注册申请已提交，请打开管理员邮箱完成验证，再返回此处登录。')
@@ -641,11 +639,10 @@ export default function GameStoreAdmin() {
     try {
       if (!username.trim() || password.length < 8) throw new Error('请输入账号和至少8位密码。')
       if (username.trim() !== ADMIN_USERNAME) {
-        const merchantResponse = await fetch(`${SUPABASE_URL}/functions/v1/merchant-login`, {
+        const {response: merchantResponse, data: merchantData} = await fetchJsonWithTimeout(`${SUPABASE_URL}/functions/v1/merchant-login`, {
           method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ identity: username.trim().toLowerCase(), password, captcha_proof: captchaToken, ...getAccountDeviceInfo() })
         })
-        const merchantData = await merchantResponse.json()
         if (!merchantResponse.ok || !merchantData.session?.access_token) throw new Error(merchantData.error || '商家账号或密码不正确，请使用已注册的商家账号密码。')
         localStorage.setItem('aerifvx_merchant_session', JSON.stringify(merchantData.session))
         setMerchantSession(merchantData.session)
@@ -654,12 +651,11 @@ export default function GameStoreAdmin() {
         setNotice('商家登录成功，仅显示本商家订单。')
         return
       }
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/developer-auth`, {
+      const {response, data} = await fetchJsonWithTimeout(`${SUPABASE_URL}/functions/v1/developer-auth`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'login', identity: username.trim(), password, captcha_proof: captchaToken })
       })
-      const data = await response.json()
       const authSession = data.session
       const authUser = data.user || authSession?.user
       if (!response.ok || !authSession?.access_token) throw new Error((data.msg || data.message || data.error_description || data.error || '').toLowerCase().includes('invalid') ? '管理员账户尚未注册，或密码不正确。' : (data.msg || data.message || data.error_description || data.error || '登录失败，请检查账号密码。'))

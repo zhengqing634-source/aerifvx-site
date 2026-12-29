@@ -4,7 +4,7 @@ const URL='https://pgcveuohlpvygipzbqio.supabase.co'
 const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const TURNSTILE_SITE_KEY='0x4AAAAAAG_m5c6VyGK-VzWb'
 const SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-const TURNSTILE_TIMEOUT_MS=8000
+const TURNSTILE_TIMEOUT_MS=12000
 const REQUEST_TIMEOUT_MS=8000
 const PROOF_TTL_MS=120000
 const PROOF_REFRESH_BEFORE_EXPIRY_MS=5000
@@ -16,6 +16,19 @@ async function fetchWithTimeout(url,options={},timeout=REQUEST_TIMEOUT_MS){
  finally{clearTimeout(timer)}
 }
 
+// Only offer known public routes. Never copy query strings, form input or credentials.
+function AlternateEntry(){
+ const route=window.location.hash.split('?')[0]
+ if(!['#/game-store-admin','#/merchant-admin','#/game-store-merchant','#/buyer-account','#/buyer-password-recovery'].includes(route))return null
+ const base=location.hostname==='aerifvx-site.pages.dev'
+  ?'https://zhengqing634-source.github.io/aerifvx-site/'
+  :'https://aerifvx-site.pages.dev/'
+ return <div className="merchant-turnstile-error">
+  <a className="captcha-mode-switch" href={base+route} referrerPolicy="no-referrer" rel="noreferrer">打开备用站点继续验证</a>
+  <span className="merchant-turnstile-status">需重新填写账号信息，登录状态不会跨站传递。</span>
+ </div>
+}
+
 export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
  const [mode,setMode]=useState('turnstile')
  const [challenge,setChallenge]=useState(null)
@@ -24,6 +37,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
  const [verifying,setVerifying]=useState(false)
  const [message,setMessage]=useState('')
  const [attempt,setAttempt]=useState(0)
+ const [showAlternate,setShowAlternate]=useState(false)
  const [turnstileReady,setTurnstileReady]=useState(false)
  const mountRef=useRef(null)
  const widgetRef=useRef(null)
@@ -47,7 +61,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
    notify('')
    setMessage('验证凭证已过期，请重新完成人机验证。')
    if(mode==='turnstile'&&widgetRef.current!==null){
-    try{window.turnstile?.reset(widgetRef.current)}catch{}
+    setAttempt(v=>v+1)
     lastTurnstileTokenRef.current=''
    }else if(mode==='fallback'){
     setChallenge(null);setAnswer('');setAttempt(v=>v+1)
@@ -71,92 +85,125 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
   }finally{exchangeInFlightRef.current=false;setVerifying(false)}
  },[clearProof,publishProof,fallbackSupported])
 
+ const retryCount=useRef(0)
  useEffect(()=>{
   if(mode!=='turnstile')return
-  let cancelled=false,timeoutId=null,pollId=null,script=null,onScriptLoad=null,onScriptError=null,mounted=false
-  const fallback=reason=>{
-   if(cancelled)return
+  let disposed=false,failed=false,waitingForNetwork=false,timeoutId=null,retryId=null,script=null
+  const stopTimer=()=>{clearTimeout(timeoutId);timeoutId=null}
+  const retry=()=>{
+   if(disposed)return
+   disposed=true
+   setAttempt(v=>v+1)
+  }
+  const fail=(reason,transient=true)=>{
+   if(disposed||failed)return
+   failed=true
+   stopTimer()
    clearProof()
+   lastTurnstileTokenRef.current=''
    setTurnstileReady(false)
-   if(!fallbackSupported){
-    setMessage((reason||'原有人机验证暂不可用。')+' 当前操作必须通过 Supabase Auth 原有人机验证；备用图形验证码不能替代，请检查网络后重试。')
+   waitingForNetwork=transient
+   if(transient&&navigator.onLine===false){
+    setMessage('网络已断开，恢复连接后将自动重新加载验证。')
     return
    }
-   setMessage((reason||'原有人机验证暂不可用。')+' 正在自动切换备用验证。')
+   if(transient&&retryCount.current<2){
+    const delay=[1500,4000][retryCount.current++]
+    setMessage(reason+' 正在自动重连（'+retryCount.current+'/2）…')
+    retryId=setTimeout(retry,delay)
+    return
+   }
+   if(!fallbackSupported){
+    setShowAlternate(true)
+    setMessage(reason+(transient?' 请检查网络能否访问 challenges.cloudflare.com，或换用系统浏览器重试。':'')+' 此操作需要原有安全验证，备用图形验证码不能替代。')
+    return
+   }
    setMode('fallback')
   }
+  const offline=()=>{
+   if(disposed)return
+   clearTimeout(retryId)
+   if(!failed)fail('网络已断开。')
+  }
+  const online=()=>{
+   if(waitingForNetwork&&!disposed){retryCount.current=0;retry()}
+  }
+  const error=raw=>{
+   const code=String(raw||'')
+   const suffix=/^\d{6}$/.test(code)?'（'+code+'）':''
+   if(code==='110200')fail('当前域名 '+location.hostname+' 未获 Cloudflare 验证授权'+suffix+'，请联系管理员。',false)
+   else if(['110100','110110','400020','400021','400070'].includes(code))fail('Cloudflare 验证站点配置异常'+suffix+'，请联系管理员。',false)
+   else if(code==='200100')fail('请检查设备时间和浏览器缓存'+suffix+'。',false)
+   else if(code==='200500')fail('无法连接 Cloudflare 验证框'+suffix+'。')
+   else if(['110600','110620'].includes(code))fail('验证超时'+suffix+'，请重新验证。')
+   else fail('Cloudflare 验证未完成'+suffix+'，请重新验证。',!code)
+   return true
+  }
   const mount=()=>{
-   if(cancelled||mounted||!window.turnstile||!mountRef.current)return false
+   if(disposed||failed||!mountRef.current)return
+   stopTimer()
+   if(!window.turnstile?.render){scriptError();return}
+   if(script)script.dataset.aerifvxLoadState='loaded'
+   // Script readiness does not guarantee that its cross-origin frame has connected.
+   // Stop timing when Cloudflare asks for input, so slow users aren't interrupted.
+   timeoutId=setTimeout(()=>fail('Cloudflare 验证框连接超时。'),20000)
    try{
-    if(widgetRef.current!==null){window.turnstile.remove(widgetRef.current);widgetRef.current=null}
     const id=window.turnstile.render(mountRef.current,{
-     sitekey:TURNSTILE_SITE_KEY,
-     theme:'auto',
-     action:'aerifvx_auth',
-     callback:token=>exchangeTurnstile(token),
-     'expired-callback':()=>{
-      clearProof()
-      lastTurnstileTokenRef.current=''
-      setMessage('验证已过期，请重新完成验证。')
-      try{window.turnstile?.reset(widgetRef.current)}catch{}
+     sitekey:TURNSTILE_SITE_KEY,theme:'auto',action:'aerifvx_auth',
+     retry:'never','refresh-expired':'manual','refresh-timeout':'manual',
+     'before-interactive-callback':stopTimer,
+     callback:token=>{
+      if(disposed||failed||!token)return
+      stopTimer()
+      retryCount.current=0
+      exchangeTurnstile(token)
      },
-     'timeout-callback':()=>{
-      clearProof()
-      lastTurnstileTokenRef.current=''
-      setMessage('验证等待超时，请重新完成验证。')
-      try{window.turnstile?.reset(widgetRef.current)}catch{}
-     },
-     'error-callback':()=>{
-      fallback('原有人机验证加载失败。')
-      return true
-     }
+     'expired-callback':()=>fail('验证已过期。'),
+     'timeout-callback':()=>fail('验证等待超时。'),
+     'error-callback':error
     })
-    if(id===undefined||id===null)throw new Error('Turnstile widget did not return an id')
-    widgetRef.current=id;mounted=true;setTurnstileReady(true)
-    return true
-   }catch{fallback('原有人机验证初始化失败。');return false}
+    if(id===undefined||id===null)throw new Error('No widget id')
+    widgetRef.current=id
+    if(!failed)setTurnstileReady(true)
+   }catch{fail('Cloudflare 验证初始化失败。')}
   }
-  const tryMount=()=>{
-   if(cancelled)return
-   if(window.turnstile&&mount()){
-    if(pollId!==null){clearInterval(pollId);pollId=null}
-    if(timeoutId!==null){clearTimeout(timeoutId);timeoutId=null}
-   }
+  const scriptError=()=>{
+   if(disposed||failed)return
+   if(script)script.dataset.aerifvxLoadState='error'
+   fail('无法加载 Cloudflare 验证脚本。')
   }
+  clearProof(true)
+  setShowAlternate(false)
   setTurnstileReady(false)
-  if(window.turnstile)tryMount()
+  window.addEventListener('offline',offline)
+  window.addEventListener('online',online)
+  if(navigator.onLine===false)offline()
+  else if(window.turnstile?.render)mount()
   else{
    script=document.querySelector('script[data-aerifvx-turnstile]')
    if(script?.dataset.aerifvxLoadState==='error'){script.remove();script=null}
-   onScriptLoad=()=>{
-    if(script)script.dataset.aerifvxLoadState='loaded'
-    tryMount()
-   }
-   onScriptError=()=>{
-    if(script)script.dataset.aerifvxLoadState='error'
-    fallback('原有人机验证脚本无法连接。')
-   }
    if(!script){
     script=document.createElement('script')
     script.src=SCRIPT;script.async=true;script.defer=true
     script.dataset.aerifvxTurnstile='true';script.dataset.aerifvxLoadState='loading'
-    document.head.appendChild(script)
    }
-   script.addEventListener('load',onScriptLoad)
-   script.addEventListener('error',onScriptError)
-   pollId=setInterval(tryMount,100)
-   timeoutId=setTimeout(()=>{if(script)script.dataset.aerifvxLoadState='error';fallback('原有人机验证加载超时。')},TURNSTILE_TIMEOUT_MS)
-   tryMount()
+   script.addEventListener('load',mount)
+   script.addEventListener('error',scriptError)
+   timeoutId=setTimeout(scriptError,TURNSTILE_TIMEOUT_MS)
+   if(!script.isConnected)document.head.appendChild(script)
   }
   return()=>{
-   cancelled=true
-   if(timeoutId!==null)clearTimeout(timeoutId)
-   if(pollId!==null)clearInterval(pollId)
-   if(script){
-    if(onScriptLoad)script.removeEventListener('load',onScriptLoad)
-    if(onScriptError)script.removeEventListener('error',onScriptError)
+   disposed=true
+   stopTimer()
+   clearTimeout(retryId)
+   window.removeEventListener('offline',offline)
+   window.removeEventListener('online',online)
+   script?.removeEventListener('load',mount)
+   script?.removeEventListener('error',scriptError)
+   if(widgetRef.current!==null){
+    try{window.turnstile?.remove(widgetRef.current)}catch{}
+    widgetRef.current=null
    }
-   if(widgetRef.current!==null){window.turnstile?.remove(widgetRef.current);widgetRef.current=null}
   }
  },[mode,attempt,exchangeTurnstile,clearProof,fallbackSupported])
 
@@ -201,12 +248,15 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
  },[fallbackSupported,mode,clearProof])
 
  function retryTurnstile(){
+  retryCount.current=0
+  lastTurnstileTokenRef.current=''
   clearProof(true)
   const failedScript=document.querySelector('script[data-aerifvx-turnstile]')
   if(failedScript?.dataset.aerifvxLoadState==='error')failedScript.remove()
   setTurnstileReady(false);setAttempt(v=>v+1)
  }
  function switchMode(next){
+  retryCount.current=0
   if(!fallbackSupported&&next==='fallback')return
   clearProof(true);setChallenge(null);setAnswer('');setTurnstileReady(false)
   lastTurnstileTokenRef.current=''
@@ -229,8 +279,9 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
    </div>
   </>}
   {(loading||verifying)&&<p className="merchant-turnstile-status">{loading?'正在获取安全验证…':'正在验证…'}</p>}
-  {message&&<p className={'merchant-turnstile-status '+(message.includes('通过')?'is-verified':'')}>{message}</p>}
-  {mode==='turnstile'&&!turnstileReady&&!fallbackSupported&&<button type="button" className="captcha-mode-switch" onClick={retryTurnstile} disabled={verifying||loading}>重新加载原有人机验证</button>}
+  {message&&<p className={'merchant-turnstile-status '+(message.endsWith('已通过')?'is-verified':'')}>{message}</p>}
+  {mode==='turnstile'&&showAlternate&&!fallbackSupported&&<AlternateEntry/>}
+  {mode==='turnstile'&&!turnstileReady&&message&&!fallbackSupported&&<button type="button" className="captcha-mode-switch" onClick={retryTurnstile} disabled={verifying||loading}>重新加载原有人机验证</button>}
   {!turnstileReady&&mode==='turnstile'&&!message&&<p className="merchant-turnstile-status">正在加载原有人机验证…{fallbackSupported?'如果当前网络无法访问验证服务，系统将自动切换备用验证。':'此操作必须由 Supabase Auth 原有验证完成，备用验证码不适用于此操作。'}</p>}
  </div>
 }

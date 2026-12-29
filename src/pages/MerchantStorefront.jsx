@@ -13,15 +13,21 @@ import { readBuyerSession, getBuyerSession, BUYER_SESSION_EVENT, buyerAuthentica
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import ShopAccessGate from '../components/ShopAccessGate'
 import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
-import { fetchWithTimeout } from '../services/network'
+import { fetchJsonWithTimeout } from '../services/network'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 // Tiny in-tab cache: avoids repeat cold reads when a visitor navigates back to a merchant page.
 const storefrontMemoryCache = new Map()
+const refreshError='店铺信息暂时无法刷新，当前页面内容仍保留。'
 export default function MerchantStorefront(){
- useStoreInteractionEffects()
  const {slug}=useParams()
- const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
+ return <MerchantShop key={slug} slug={slug}/>
+}
+
+function MerchantShop({slug}){
+ useStoreInteractionEffects()
+ const hasStore=useRef(false)
+ const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(null),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
  const storefrontRequestRef=useRef(null),lastStorefrontLoadRef=useRef(0)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
  const licenseStartsAt=order?.license?.starts_at?Date.parse(order.license.starts_at):Number.NaN
@@ -33,41 +39,67 @@ export default function MerchantStorefront(){
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
- async function api(payload){const r=await fetchWithTimeout(URL+'/functions/v1/merchant-portal',{method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
  async function load(silent=false){
-  const now=Date.now()
   if(storefrontRequestRef.current)return storefrontRequestRef.current
-  // Reuse a very recent public snapshot across component remounts. The short
-  // 4-second TTL keeps listings and maintenance state fresh while avoiding
-  // duplicate database round-trips during back/forward navigation.
-  const cached=storefrontMemoryCache.get(slug)
-  if(cached&&now-cached.savedAt<4000){
-   setStore(cached.data.merchant);setProducts(cached.data.products||[]);setCatalogMode(cached.data.catalog_mode||'developer_fallback');setQr(cached.data.payment_qr||DEV)
-   setSelected(current=>cached.data.products?.some(item=>item.product_id===current)?current:(cached.data.products?.[0]?.product_id||''))
-   if(!silent)setLoading(false)
-   return
-  }
-  // Focus and visibility events often fire together on mobile browsers.
-  // Avoid repeating the same public catalog query on every tab switch.
-  if(silent&&now-lastStorefrontLoadRef.current<15000)return
+  const now=Date.now()
+  if(silent&&lastStorefrontLoadRef.current&&now-lastStorefrontLoadRef.current<15000)return
   if(!silent){setLoading(true);setError('')}
   const request=(async()=>{
    try{
-    const d=await api({action:'public_storefront',slug})
-    setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);storefrontMemoryCache.set(slug,{savedAt:Date.now(),data:d})
+    const cached=storefrontMemoryCache.get(slug)
+    let d=cached?.data
+    if(!cached||now-cached.savedAt>=4000){
+     const {response,data}=await fetchJsonWithTimeout(URL+'/functions/v1/merchant-portal',{
+      method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({action:'public_storefront',slug})
+     },10000)
+     if(!response.ok||!data?.merchant){
+      if([402,403,404,410].includes(response.status)){
+       storefrontMemoryCache.delete(slug)
+       setError(data?.error||'店铺暂不可用')
+       hasStore.current=false;setStore(null);setProducts([]);setQr(DEV)
+       lastStorefrontLoadRef.current=0
+       return
+      }
+      throw Error(data?.error||'店铺暂不可用')
+     }
+     d=data
+     const savedAt=Date.now()
+     storefrontMemoryCache.set(slug,{savedAt,data:d})
+     setTimeout(()=>{
+      if(storefrontMemoryCache.get(slug)?.data===d)storefrontMemoryCache.delete(slug)
+     },4000)
+    }
+    lastStorefrontLoadRef.current=Date.now()
+    setError('')
+    setMessage(current=>current===refreshError?'':current)
+    hasStore.current=true;setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV)
     setSelected(current=>d.products?.some(item=>item.product_id===current)?current:(d.products?.[0]?.product_id||''))
    }catch(e){
-    if(silent)setMessage('店铺信息暂时无法刷新，当前页面内容仍保留。')
+    lastStorefrontLoadRef.current=0
+    if(silent&&hasStore.current)setMessage(refreshError)
     else setError(e.message)
    }finally{
-    lastStorefrontLoadRef.current=Date.now()
     if(!silent)setLoading(false)
    }
   })()
   storefrontRequestRef.current=request
   try{return await request}finally{if(storefrontRequestRef.current===request)storefrontRequestRef.current=null}
  }
- useEffect(()=>{try{setOrder(JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null'))}catch{setOrder(null)}setSelected('');setActiveGame('全部');setReference('');setFilesOpen(false);setMessage('');setDetailProduct(null);setQuickPaymentOpen(false);load();const refresh=()=>{if(document.visibilityState==='visible')load(true)};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[slug])
+ useEffect(()=>{
+  try{setOrder(JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null'))}catch{setOrder(null)}
+  setSelected('')
+  load()
+  const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)load(true)}
+  window.addEventListener('focus',refresh)
+  window.addEventListener('online',refresh)
+  document.addEventListener('visibilitychange',refresh)
+  return()=>{
+   window.removeEventListener('focus',refresh)
+   window.removeEventListener('online',refresh)
+   document.removeEventListener('visibilitychange',refresh)
+  }
+ },[slug])
  async function createOrder(){
   if(!product)return
   if(!buyerSession?.access_token){localStorage.setItem('aerifvx_buyer_return_to','#/merchant/'+encodeURIComponent(slug));window.location.hash='#/buyer-account?mode=login';return}
@@ -94,7 +126,7 @@ export default function MerchantStorefront(){
  if(loading)return <main className="store-v2 merchant-store-v2">
   <ShopAccessGate buyerSession={buyerSession} />
   <div className="store-v2-topbar"><span className="store-v2-brand"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></span><div className="store-v2-tools"><StoreThemeToggle /></div></div><div className="store-v2-loading"><div className="store-v2-loading-content"><span className="store-v2-kicker">AERIFVX / MERCHANT STORE</span><h1>正在载入商家店铺</h1><p>正在安全连接店铺数据，请稍候。</p><LoadingIndicator label="正在获取店铺与商品信息" variant="fluent-bar" /></div></div></main>
- if(error)return <main className="store-v2 merchant-store-v2"><ShopAccessGate buyerSession={buyerSession} /><div className="store-v2-topbar"><span className="store-v2-brand"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></span><div className="store-v2-tools"><StoreThemeToggle /></div></div><section className="store-v2-error"><span className="store-v2-kicker">MERCHANT STORE / UNAVAILABLE</span><h1>{error.includes("商家服务器维护欠费")?"商家服务暂时暂停":"店铺暂不可访问"}</h1><p>{error}</p>{error.includes('商家服务器维护欠费')?<p>该店铺服务器维护服务已暂停。请联系商家处理，商家可登录管理后台查看维护费状态并提交缴费申请。</p>:<p>请确认店铺地址正确，或联系商家。</p>}</section></main>
+ if(error)return <main className="store-v2 merchant-store-v2"><ShopAccessGate buyerSession={buyerSession} /><div className="store-v2-topbar"><span className="store-v2-brand"><span className="store-v2-mark">A</span><span><b>AeRifvX</b><small>MERCHANT DIGITAL STORE</small></span></span><div className="store-v2-tools"><StoreThemeToggle /></div></div><section className="store-v2-error"><span className="store-v2-kicker">MERCHANT STORE / UNAVAILABLE</span><h1>{error.includes("商家服务器维护欠费")?"商家服务暂时暂停":"店铺暂不可访问"}</h1><p>{error}</p>{error.includes('商家服务器维护欠费')?<p>该店铺服务器维护服务已暂停。请联系商家处理，商家可登录管理后台查看维护费状态并提交缴费申请。</p>:<button className="btn btn--primary" onClick={()=>load()}>重新加载店铺</button>}</section></main>
  return <main className="store-v2 merchant-store-v2">
   <ShopAccessGate buyerSession={buyerSession} />
   <div className="store-v2-topbar">

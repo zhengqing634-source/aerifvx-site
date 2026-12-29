@@ -1,0 +1,91 @@
+import { test, expect } from '@playwright/test'
+
+// Simulate the external provider locally. No credentials or real login requests.
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
+})
+
+async function widget(page) {
+  await page.route('https://challenges.cloudflare.com/turnstile/**', route =>
+    route.fulfill({ contentType: 'application/javascript', body: `
+      window.widgets = []
+      window.turnstile = {
+        render(element, options) { return window.widgets.push(options) - 1 },
+        remove() {}
+      }` }))
+  await page.goto('/#/game-store-admin?private=discard-me')
+  await page.waitForFunction(() => window.widgets?.length === 1)
+}
+
+test('unauthorized hostname offers an approved route only, never a substitute credential', async ({ page }) => {
+  await widget(page)
+  await page.evaluate(() => window.widgets[0]['error-callback']('110200'))
+  const box = page.locator('.merchant-turnstile-wrap')
+  await expect(box).toContainText('110200')
+  await expect(box.locator('a')).toHaveAttribute('href', 'https://aerifvx-site.pages.dev/#/game-store-admin')
+  await expect(box.locator('input,.is-verified')).toHaveCount(0)
+  await expect(box).not.toContainText('自动重连')
+})
+
+test('frame failure retries, ignores late callbacks and reconnects after offline', async ({ page, context }) => {
+  await widget(page)
+  await page.evaluate(() => window.widgets[0]['error-callback'](200500))
+  await expect(page.locator('.merchant-turnstile-wrap')).toContainText('自动重连')
+  await page.waitForFunction(() => window.widgets.length === 2)
+  await page.evaluate(() => window.widgets[0].callback('stale'))
+  await expect(page.locator('.is-verified')).toHaveCount(0)
+  await context.setOffline(true)
+  await expect(page.locator('.merchant-turnstile-wrap')).toContainText('网络已断开')
+  await context.setOffline(false)
+  await page.waitForFunction(() => window.widgets.length === 3)
+  await page.evaluate(() => window.widgets[2].callback('fresh'))
+  await expect(page.locator('.merchant-turnstile-wrap .is-verified')).toBeVisible()
+})
+
+test('failed script is replaced and repeated failures stop after two retries', async ({ page }) => {
+  let requests = 0
+  await page.route('https://challenges.cloudflare.com/turnstile/**', route => {
+    requests++
+    return route.abort()
+  })
+  await page.goto('/#/merchant-admin')
+  await expect(page.locator('.merchant-turnstile-wrap a')).toBeVisible({ timeout: 14000 })
+  expect(requests).toBe(3)
+  await expect(page.locator('script[data-aerifvx-turnstile]')).toHaveCount(1)
+})
+
+test('online event recovers a failed storefront and concurrent events share the read', async ({ page }) => {
+  let attempts = 0
+  await page.route('**/functions/v1/merchant-portal', route => {
+    if (++attempts === 1) return route.abort()
+    return route.fulfill({ json: { merchant: { store_name: 'Restored' }, products: [] } })
+  })
+  await page.goto('/#/merchant/demo')
+  await expect(page.locator('.store-v2-error')).toBeVisible()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await expect(page.locator('main h1')).toContainText('Restored')
+  expect(attempts).toBe(2)
+})
+
+test('slow response from previous merchant cannot replace current store', async ({ page }) => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  let started = false
+  await page.route('**/functions/v1/merchant-portal', async route => {
+    const { slug } = route.request().postDataJSON()
+    if (slug === 'one') { started = true; await gate }
+    await route.fulfill({ json: { merchant: { store_name: 'Shop ' + slug }, products: [] } })
+  })
+  await page.goto('/#/merchant/one')
+  await expect.poll(() => started).toBe(true)
+  await page.evaluate(() => { location.hash = '#/merchant/two' })
+  await expect(page.locator('main h1')).toContainText('Shop two')
+  const finished = page.waitForResponse(r => r.url().endsWith('/merchant-portal'))
+  release()
+  await (await finished).finished()
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(page.locator('main h1')).toContainText('Shop two')
+})
