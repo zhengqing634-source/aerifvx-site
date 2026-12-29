@@ -4,8 +4,8 @@ const URL='https://pgcveuohlpvygipzbqio.supabase.co'
 const KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const TURNSTILE_SITE_KEY='0x4AAAAAAG_m5c6VyGK-VzWb'
 const SCRIPT='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-const TURNSTILE_TIMEOUT_MS=12000
-const REQUEST_TIMEOUT_MS=12000
+const TURNSTILE_TIMEOUT_MS=8000
+const REQUEST_TIMEOUT_MS=8000
 const PROOF_TTL_MS=120000
 const PROOF_REFRESH_BEFORE_EXPIRY_MS=5000
 
