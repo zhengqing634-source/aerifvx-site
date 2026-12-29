@@ -240,7 +240,7 @@ export default function GameStoreAdmin() {
     if (merchantRefreshPromiseRef.current) return merchantRefreshPromiseRef.current
 
     merchantRefreshPromiseRef.current = (async () => {
-      const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+      const response = await fetchWithTimeout(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: activeSession.refresh_token })
@@ -275,7 +275,7 @@ export default function GameStoreAdmin() {
 
   async function callMerchant(payload, activeSession = merchantSession) {
     if (!activeSession?.access_token) throw new Error('请先登录商家账号。')
-    const send = active => fetch(SUPABASE_URL + '/functions/v1/merchant-portal', {
+    const send = active => fetchWithTimeout(SUPABASE_URL + '/functions/v1/merchant-portal', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + active.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
