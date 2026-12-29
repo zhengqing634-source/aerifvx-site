@@ -196,7 +196,8 @@ function AppChrome() {
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
     <main><RouteShell /></main>
     {isolatedMode && <SiteLegalNotice />}
-    {!isolatedMode && <><Footer /><ScrollToTopButton /><Toast /><NetworkStatus /></>}
+    {!isolatedMode && <><Footer /><ScrollToTopButton /><Toast /></>}
+    <NetworkStatus />
   </>
 }
 

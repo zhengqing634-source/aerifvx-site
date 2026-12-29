@@ -184,3 +184,11 @@ test('real reachability recovery closes the offline overlay without reloading th
   await expect(page.locator('.offline-overlay.show')).toHaveCount(0)
   await expect(page.locator('.net-restore-toast.show')).toBeVisible()
 })
+
+test('offline recovery overlay is mounted on isolated storefront routes', async ({ page }) => {
+  await page.route(url => new URL(url).searchParams.has('_ax_health'), route => route.abort())
+  await page.goto('/#/game-store')
+  await expect(page.locator('.offline-overlay.show')).toBeVisible()
+  await expect(page.locator('.offline-dots i')).toHaveCount(6)
+  await expect(page.locator('.offline-retry-count')).toContainText('0 / 8')
+})
