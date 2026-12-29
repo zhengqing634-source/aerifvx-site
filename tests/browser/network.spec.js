@@ -143,3 +143,23 @@ test('full screen connection artwork lasts until the first shop route renders', 
   await expect(page.locator('h1').first()).toBeVisible()
 })
 })
+
+
+test('offline recovery shows the signal-wave and six-dot loader, then stops after eight 12-second retries', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/aerifvx-site/', route => route.abort())
+  await page.route('https://aerifvx-site.pages.dev/', route => route.abort())
+  await page.goto('/offline.html')
+  await expect(page.locator('[data-offline-retry]')).toBeVisible()
+  await expect(page.locator('.loader i')).toHaveCount(6)
+  await expect(page.locator('.signal .wave')).toHaveCount(3)
+  await expect(page.locator('[data-retry-count]')).toContainText('0 / 8')
+  for (let i = 1; i <= 8; i++) {
+    await page.clock.fastForward(12000)
+    await expect(page.locator('[data-retry-count]')).toContainText(`${i} / 8`)
+  }
+  await expect(page.getByRole('status')).toHaveText('自动重连已完成')
+  await expect(page.locator('[data-retry-note]')).toContainText('备用服务器入口')
+  await page.clock.fastForward(36000)
+  await expect(page.locator('[data-retry-count]')).toContainText('8 / 8')
+})

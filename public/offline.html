@@ -3,18 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#07090D">
-  <title>暂时无法连接 · AeRifvX</title>
+  <meta name="theme-color" content="#172b61">
+  <title>正在恢复连接 · AeRifvX</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#07090d;color:#eef3fb;font-family:system-ui,-apple-system,"Noto Sans SC",sans-serif}
-    main{width:min(100%,440px);padding:32px;border:1px solid #ffffff20;border-radius:28px;background:linear-gradient(145deg,#182333d9,#0d121bd9);box-shadow:0 24px 80px #0008;text-align:center}
-    img{width:76px;height:76px}h1{font-size:22px;margin:20px 0 10px}p{color:#aab7c9;line-height:1.8;margin:0 0 24px}
-    button{border:0;border-radius:999px;padding:13px 24px;background:linear-gradient(120deg,#a7d9ff,#a99af2);color:#101827;font-weight:700;font-size:15px}
+    *{box-sizing:border-box}
+    :root{color-scheme:dark}
+    body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 8%,#536fba 0%,transparent 48%),radial-gradient(ellipse at 8% 90%,#4d78a7 0%,transparent 45%),linear-gradient(145deg,#172957 0%,#293e79 48%,#514b88 100%);color:#f7f9ff;font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+    body:before,body:after{content:"";position:fixed;inset:auto;width:60vmax;height:60vmax;border:1px solid #d9ecff16;border-radius:50%;pointer-events:none;animation:halo 12s ease-in-out infinite alternate}
+    body:before{left:-34vmax;top:-32vmax}body:after{right:-36vmax;bottom:-42vmax;animation-delay:-6s}
+    main{position:relative;width:min(100%,460px);padding:clamp(26px,6vw,42px);border:1px solid #ffffff38;border-radius:32px;background:linear-gradient(145deg,#ffffff20,#d9e9ff0b);box-shadow:0 28px 90px #0b16465c,inset 0 1px #ffffff35;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);text-align:center;overflow:hidden}
+    main:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#ffffffb5,transparent)}
+    .brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:22px}
+    .brand img{width:42px;height:42px;filter:drop-shadow(0 4px 14px #a7dfff66)}
+    .brand strong{font:600 21px/1 "Segoe UI",Arial,sans-serif;letter-spacing:.06em}
+    h1{font-size:clamp(21px,5vw,25px);font-weight:650;letter-spacing:.02em;margin:0 0 9px}
+    .intro{margin:0 auto 24px;max-width:330px;color:#e0e9ffb8;font-size:13px;line-height:1.8}
+    .signal-wrap{height:112px;display:grid;place-items:center;margin:0 auto 16px}
+    .signal{width:116px;height:104px;overflow:visible;filter:drop-shadow(0 7px 18px #9bdcff55)}
+    .signal .phone{fill:none;stroke:#f8fbff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+    .signal .wave{fill:none;stroke:#c8f4ff;stroke-width:5;stroke-linecap:round;transform-box:fill-box;transform-origin:center;animation:wave 1.5s ease-in-out infinite}
+    .signal .wave:nth-of-type(2){animation-delay:.18s}.signal .wave:nth-of-type(3){animation-delay:.36s}
+    .signal .pulse{fill:#fff;animation:pulse 1.5s ease-in-out infinite}
+    .loader{height:30px;display:flex;align-items:center;justify-content:center;gap:11px;margin:0 auto 12px}
+    .loader i{width:8px;height:8px;border-radius:50%;background:linear-gradient(145deg,#fff,#a9eaff);box-shadow:0 0 13px #a9eaff75;animation:dot-hop 1.05s ease-in-out infinite}
+    .loader i:nth-child(2){animation-delay:.1s}.loader i:nth-child(3){animation-delay:.2s}.loader i:nth-child(4){animation-delay:.3s}.loader i:nth-child(5){animation-delay:.4s}.loader i:nth-child(6){animation-delay:.5s}
+    .status{min-height:24px;color:#fff;font-size:14px;letter-spacing:.06em}
+    .substatus{margin:7px 0 0;color:#dbe7ffad;font-size:12px}
+    .progress{height:3px;margin:19px auto 0;max-width:280px;background:#ffffff25;border-radius:9px;overflow:hidden}
+    .progress span{display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#b6eaff,#fff,#c7baff);box-shadow:0 0 12px #c5eeff;transition:width .35s ease}
+    .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:23px}
+    button,a{min-height:43px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid #ffffff55;background:#ffffff17;color:#fff;text-decoration:none;font:600 13px/1 system-ui,sans-serif}
+    button{background:linear-gradient(120deg,#d7f4ff,#bcb8ff);border-color:transparent;color:#1a2b55;cursor:pointer}
+    button:disabled{opacity:.65;cursor:wait}
+    a{background:#ffffff0c}
+    button:active,a:active{transform:scale(.97)}
+    .safe{margin:19px 0 0;color:#dbe7ff88;font-size:11px;line-height:1.7}
+    @keyframes wave{0%,100%{opacity:.32;transform:scale(.82) translateY(3px)}50%{opacity:1;transform:scale(1.08) translateY(-2px)}}
+    @keyframes pulse{0%,100%{opacity:.55;transform:scale(.86)}50%{opacity:1;transform:scale(1.15)}}
+    @keyframes dot-hop{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-9px);opacity:1}}
+    @keyframes halo{from{transform:scale(.92) rotate(0);opacity:.35}to{transform:scale(1.08) rotate(18deg);opacity:.8}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
   </style>
 </head>
-<body><main><img src="./aerifvx-icon.svg" alt="AeRifvX"><h1>网络暂时不可用</h1><p>当前无法连接 AeRifvX 服务。请检查网络连接后重试。登录、支付、订单和授权功能需要联网才能安全使用。</p><button type="button" data-reconnect>重新连接</button><nav aria-label="商城备用入口" style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://aerifvx-site.pages.dev/">主站访问</a>
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://ax.xavio.icu/">备用线路</a>
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://zhengqing634-source.github.io/aerifvx-site/">备用服务器访问</a>
-    </nav></main><script src="./reconnect.js"></script></body>
+<body>
+  <main data-offline-retry>
+    <div class="brand"><img src="./aerifvx-icon.svg" alt=""><strong>AeRifvX</strong></div>
+    <h1>正在恢复网络连接</h1>
+    <p class="intro">当前网络暂时无法连接商城服务，系统正在自动尝试恢复。请保持页面开启。</p>
+    <div class="signal-wrap" aria-hidden="true">
+      <svg class="signal" viewBox="0 0 120 108">
+        <path class="phone" d="M60 38v48m-13-4h26"/>
+        <circle class="pulse" cx="60" cy="30" r="5"/>
+        <path class="wave" d="M47 22a18 18 0 0 1 26 0"/>
+        <path class="wave" d="M36 12a34 34 0 0 1 48 0"/>
+        <path class="wave" d="M25 2a49 49 0 0 1 70 0"/>
+      </svg>
+    </div>
+    <div class="loader" aria-label="正在加载"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="status" role="status" data-retry-status>等待首次自动重连</div>
+    <p class="substatus" data-retry-count>自动重连 0 / 8 次 · 每 12 秒尝试一次</p>
+    <div class="progress" aria-hidden="true"><span data-retry-progress></span></div>
+    <div class="actions">
+      <button type="button" data-reconnect>立即重新连接</button>
+      <a data-store-entry rel="noreferrer noopener" target="_blank" href="https://aerifvx-site.pages.dev/">正式商城入口</a>
+      <a data-store-entry rel="noreferrer noopener" target="_blank" href="https://zhengqing634-source.github.io/aerifvx-site/">备用服务器</a>
+    </div>
+    <p class="safe" data-retry-note>登录、订单、支付与授权数据不会在离线状态下被修改。</p>
+  </main>
+  <script src="./reconnect.js"></script>
+</body>
 </html>
