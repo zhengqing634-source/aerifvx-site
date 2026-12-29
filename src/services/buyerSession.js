@@ -54,6 +54,17 @@ async function waitForRotatedSession(previousRefreshToken) {
   return null
 }
 
+// A rotated token can belong to a different account after a sign-in in another tab.
+function sameBuyer(previous, latest) {
+  const id = value => value?.user?.id || value?.account?.user_id || value?.account?.id
+  if (!id(previous) || id(previous) !== id(latest)) {
+    const error = new Error('登录账号已变更，请确认当前账号后重新操作。')
+    error.code = 'BUYER_ACCOUNT_CHANGED'
+    throw error
+  }
+  return latest
+}
+
 async function refreshBuyerSession(session) {
   if (!session?.refresh_token) return session || null
   if (refreshPromise && refreshingToken === session.refresh_token) return refreshPromise
@@ -73,7 +84,7 @@ async function refreshBuyerSession(session) {
       if (invalidGrant && current?.access_token && current.refresh_token === session.refresh_token) {
         current = await waitForRotatedSession(session.refresh_token) || current
       }
-      if (invalidGrant && current?.access_token && current.refresh_token && current.refresh_token !== session.refresh_token) return current
+      if (invalidGrant && current?.access_token && current.refresh_token && current.refresh_token !== session.refresh_token) return sameBuyer(session, current)
       // 不因一次续期失败清除本地会话。网络波动、后台休眠或并发轮换都不应触发自动退出。
       const message = data.msg || data.message || data.error_description || (invalidGrant
         ? '登录状态已保留，但服务器暂未接受会话续期。请检查网络后重试；系统不会自动退出账号。'
@@ -86,7 +97,7 @@ async function refreshBuyerSession(session) {
     // 用户若在续期请求途中主动退出，不能让迟到的续期响应重新写回登录状态。
     if (!current?.access_token || !current.refresh_token) return null
     // 若另一标签页已先写入更新后的令牌，保留那份更新后的会话。
-    if (current.refresh_token !== tokenBeingRefreshed) return current
+    if (current.refresh_token !== tokenBeingRefreshed) return sameBuyer(session, current)
     const next = saveBuyerSession({
       ...current,
       ...data,

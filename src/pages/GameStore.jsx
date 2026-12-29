@@ -159,6 +159,7 @@ export default function GameStore() {
 
 
   async function createOrder() {
+    if (referenceBusy || busy) return
     if (!product?.id) { setMessage('当前没有可购买的上架商品。'); return }
     if (!buyerSession?.access_token) {
       localStorage.setItem('aerifvx_buyer_return_to', '#/game-store')
@@ -168,6 +169,7 @@ export default function GameStore() {
     if (product.id === 'yihuan_version_5') { setMessage('该商品的服务器订单价格/有效期配置尚未同步，暂时无法下单。请联系管理员。'); return }
     if (!email.trim()) { setMessage('请填写联系邮箱，用于订单查询和授权信息联系。'); return }
     if (customSelected) { setMessage('定制服务需要专人沟通，请通过 AeRifvX 联系入口提交需求。'); return }
+    lookup.current = null
     setBusy(true); setMessage('')
     try {
       const { response } = await buyerAuthenticatedFetch(SUPABASE_URL + '/functions/v1/create-store-order', {
@@ -219,7 +221,13 @@ export default function GameStore() {
     }
   }
 
+  function stillSaved() {
+    const saved = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null')
+    return saved?.id === currentOrder.id && saved.guest_token === currentOrder.guest_token
+  }
+
   async function confirmPayment() {
+    if (busy) return
     if (referenceBusy || !awaitingPayment(currentOrder)) return
     if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('订单查询凭证无效，请重新打开订单。'); return }
     const reference = paymentReference.trim()
@@ -233,6 +241,7 @@ export default function GameStore() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '提交付款信息失败。')
+      if (!stillSaved()) { setMessage('付款信息已提交，本机订单已变更，请在订单中心核对。'); return }
       const updated = { ...currentOrder, payment_reference: reference, payment_review_status: 'pending' }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated)); setCurrentOrder(updated)
       setMessage('支付订单号已提交，正在等待 AeRifvX 管理员审核。')
@@ -241,8 +250,10 @@ export default function GameStore() {
   }
 
   async function cancelOrder() {
+    if (referenceBusy || busy) return
     if (!currentOrder?.id || !currentOrder?.guest_token) { setMessage('订单查询凭证无效，无法取消。'); return }
     if (!window.confirm('确定取消这笔尚未提交付款审核的订单吗？取消后不能恢复。')) return
+    lookup.current = null
     setBusy(true); setMessage('')
     try {
       const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
@@ -251,6 +262,7 @@ export default function GameStore() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || '订单取消失败。')
+      if (!stillSaved()) { setMessage('原订单已取消，本机订单已变更。'); return }
       const updated = { ...currentOrder, ...data.order }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated)); setCurrentOrder(updated)
       setMessage('订单已取消，订单记录仍可查询。')
@@ -258,23 +270,57 @@ export default function GameStore() {
     finally { setBusy(false) }
   }
 
-  async function refreshOrder() {
-    if (!currentOrder?.id || !currentOrder?.guest_token) return
-    setBusy(true); setMessage('')
+  const lookup = React.useRef(null)
+  useEffect(() => {
+    function sync(event) {
+      if (event.key !== null && event.key !== ORDER_STORAGE_KEY) return
+      try {
+        const saved = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || 'null')
+        if (lookup.current?.manual) setBusy(false)
+        lookup.current = null
+        setCurrentOrder(saved)
+        if (!saved || saved.id !== currentOrder?.id) {
+          setShowPaymentModal(false)
+          setFilesOpen(false)
+          setPaymentReference('')
+        }
+      } catch { /* Ignore malformed storage. */ }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [currentOrder?.id])
+  useEffect(() => () => { lookup.current = null }, [])
+
+  async function refreshOrder(automatic = false) {
+    const manual = automatic !== true
+    if (busy || referenceBusy || lookup.current || !currentOrder?.id || !currentOrder?.guest_token) return
+    const request = { manual }
+    lookup.current = request
+    if (manual) { setBusy(true); setMessage('') }
     try {
-      const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+      const snapshot = localStorage.getItem(ORDER_STORAGE_KEY)
+      const saved = JSON.parse(snapshot || 'null')
+      if (saved?.id !== currentOrder.id || saved.guest_token !== currentOrder.guest_token) return
+      const { response, data } = await fetchJsonWithTimeout(SUPABASE_URL + '/functions/v1/create-store-order', {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'lookup', order_id: currentOrder.id, guest_token: currentOrder.guest_token })
-      })
-      const data = await response.json()
+      }, 12000)
+      if (lookup.current !== request || localStorage.getItem(ORDER_STORAGE_KEY) !== snapshot) return
       if (!response.ok) throw new Error(data.error || '订单查询失败。')
       const updated = { ...currentOrder, ...data.order, license: data.license || null, files: data.files || [] }
       localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(updated)); setCurrentOrder(updated)
+      if (!manual) return
       setPaymentReference(updated.payment_reference || '')
       setMessage(updated.license?.status === 'revoked' ? '授权已撤销' : updated.license ? '审核通过，授权已发放。' : updated.payment_review_status === 'pending' ? '审核中，请耐心等待。' : updated.payment_review_status === 'rejected' ? '被AeRifvX拒绝' : '订单状态已更新。')
-    } catch (error) { setMessage(error.message || '订单查询失败。') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (manual && lookup.current === request) setMessage(error.message || '订单查询失败。')
+    } finally {
+      if (lookup.current === request) {
+        lookup.current = null
+        if (manual) setBusy(false)
+      }
+    }
   }
 
   useEffect(() => {
@@ -286,15 +332,38 @@ export default function GameStore() {
   }, [showPaymentModal])
 
   useEffect(() => {
-    if (!currentOrder?.id) return
-    const watching = currentOrder.payment_review_status === 'pending' || (currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active')
-    if (!watching) return
-    const timer = window.setInterval(refreshOrder, currentOrder.payment_review_status === 'pending' ? 8000 : 20000)
-    return () => window.clearInterval(timer)
-  }, [currentOrder?.id, currentOrder?.payment_review_status, currentOrder?.payment_status, currentOrder?.license?.status])
+    if (busy || referenceBusy || !currentOrder?.id || !currentOrder.guest_token) return
+    const pending = currentOrder.payment_review_status === 'pending'
+    if (!pending && !(currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active')) return
+    let timer, disposed = false
+    const visible = () => !disposed && !document.hidden && navigator.onLine
+    function schedule() {
+      clearTimeout(timer)
+      if (visible()) timer = setTimeout(poll, pending ? 8000 : 20000)
+    }
+    async function poll() {
+      clearTimeout(timer)
+      if (!visible()) return
+      await refreshOrder(true)
+      schedule()
+    }
+    schedule()
+    document.addEventListener('visibilitychange', poll)
+    window.addEventListener('online', poll)
+    window.addEventListener('offline', schedule)
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', poll)
+      window.removeEventListener('online', poll)
+      window.removeEventListener('offline', schedule)
+    }
+  }, [currentOrder, busy, referenceBusy])
 
   function clearOrder() {
     if (!window.confirm('确定清除此设备保存的订单查询凭证吗？清除后无法在本设备继续查询这笔订单。')) return
+    if (lookup.current?.manual) setBusy(false)
+    lookup.current = null
     localStorage.removeItem(ORDER_STORAGE_KEY); setCurrentOrder(null); setMessage('本设备的订单查询凭证已清除。')
   }
 

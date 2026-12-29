@@ -222,3 +222,36 @@ test('an online event alone cannot announce recovery or consume a timed retry', 
   await expect(page.locator('.net-restore-toast.show')).toHaveCount(0)
   await expect(page.getByText('网络已连接，可刷新订单确认最新状态。')).toHaveCount(0)
 })
+
+test('late order lookup cannot restore credentials cleared in a second tab', async ({page, context}) => {
+  const key = 'aerifvx_guest_store_order'
+  const order = { id: 'mock-only', guest_token: 'fixture', payment_review_status: 'pending', payment_status: 'pending' }
+  const other = await context.newPage()
+  await other.goto('/loading.html')
+  await other.evaluate(([key, order]) => localStorage.setItem(key, JSON.stringify(order)), [key, order])
+  let release
+  const held = new Promise(resolve => { release = resolve })
+  let lookups = 0
+  await page.route('**/functions/v1/create-store-order', async route => {
+    const headers = { 'access-control-allow-origin': '*' }
+    if (route.request().postDataJSON()?.action !== 'lookup') return route.abort()
+    lookups++
+    await held
+    await route.fulfill({headers, json: {order}})
+  })
+  await page.goto('/#/game-store')
+  await expect(page.locator('.store-v2-order-card')).toBeAttached()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect.poll(() => lookups).toBe(1)
+  await other.evaluate(key => localStorage.removeItem(key), key)
+  await expect(page.locator('.store-v2-order-card')).toHaveCount(0)
+  const received = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/create-store-order'))
+  release()
+  await (await received).finished()
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull()
+  expect(lookups).toBe(1)
+})
