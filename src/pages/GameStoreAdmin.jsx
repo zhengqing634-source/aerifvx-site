@@ -22,7 +22,20 @@ function MaintenanceQuotaCountdown({credits,fetchedAt}){
 function MaintenanceGiftPanel({ merchants, busy, onGift }) {
   const [merchantId, setMerchantId] = useState('')
   const [days, setDays] = useState(1)
+  const sliderFrameRef = useRef(0)
+  const pendingDaysRef = useRef(1)
   const approvedMerchants = merchants.filter(merchant => merchant.status === 'approved')
+  useEffect(() => () => {
+    if (sliderFrameRef.current) cancelAnimationFrame(sliderFrameRef.current)
+  }, [])
+  function handleGiftDaysChange(event) {
+    pendingDaysRef.current = Number(event.currentTarget.value)
+    if (sliderFrameRef.current) return
+    sliderFrameRef.current = requestAnimationFrame(() => {
+      sliderFrameRef.current = 0
+      setDays(pendingDaysRef.current)
+    })
+  }
   return (
     <section className="maintenance-gift-control" aria-label="开发商赠送服务器维护时间">
       <span className="index-no">— DEVELOPER COMPLIMENTARY QUOTA</span>
@@ -34,7 +47,7 @@ function MaintenanceGiftPanel({ merchants, busy, onGift }) {
         {approvedMerchants.map(merchant => <option key={merchant.id} value={merchant.id}>{merchant.store_name || merchant.username || merchant.slug} · {merchant.slug || '无店铺地址'}</option>)}
       </select>
       <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{days} 天 · 免费</strong></div>
-      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={event => setDays(Number(event.currentTarget.value))} onPointerCancel={() => setDays(value => Math.max(1, Math.min(365, value)))} />
+      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={handleGiftDaysChange} />
       <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
       <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{days * 24} 小时</strong><span>应付 ¥0.00</span></div>
       <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, days)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
@@ -619,6 +632,7 @@ export default function GameStoreAdmin() {
       setSession(nextSession)
       setPassword('')
       await loadOrders(nextSession)
+      loadSecurityOverview(nextSession).catch(() => {})
     } catch (error) {
       setNotice(error.message || '登录失败。')
     } finally {
