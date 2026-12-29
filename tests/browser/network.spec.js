@@ -99,7 +99,7 @@ test('offline navigation preserves public shop route only and reconnects', async
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('[data-reconnect]')).toBeVisible()
-  await expect(page.getByText('备用服务器访问')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/#/merchant/demo')
+  await expect(page.getByText('备用服务器')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/#/merchant/demo')
   await context.setOffline(false)
   await page.locator('[data-reconnect]').click()
   await expect(page.locator('#root')).toBeVisible()
