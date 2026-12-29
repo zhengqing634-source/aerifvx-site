@@ -23,20 +23,41 @@ function MaintenanceQuotaCountdown({credits,fetchedAt}){
 function MaintenanceGiftPanel({ merchants, busy, onGift }) {
   const [merchantId, setMerchantId] = useState('')
   const [days, setDays] = useState(1)
-  const sliderFrameRef = useRef(0)
   const pendingDaysRef = useRef(1)
+  const sliderFrameRef = useRef(0)
+  const daysLabelRef = useRef(null)
+  const hoursLabelRef = useRef(null)
   const approvedMerchants = merchants.filter(merchant => merchant.status === 'approved')
+
   useEffect(() => () => {
     if (sliderFrameRef.current) cancelAnimationFrame(sliderFrameRef.current)
   }, [])
-  function handleGiftDaysChange(event) {
-    pendingDaysRef.current = Number(event.currentTarget.value)
+
+  // Keep the native range control uncontrolled while dragging. This lets the
+  // browser move its thumb at native refresh rate without React re-rendering.
+  function handleGiftDaysInput(event) {
+    const nextDays = Math.max(1, Math.min(365, Number(event.currentTarget.value) || 1))
+    pendingDaysRef.current = nextDays
     if (sliderFrameRef.current) return
     sliderFrameRef.current = requestAnimationFrame(() => {
       sliderFrameRef.current = 0
-      setDays(pendingDaysRef.current)
+      if (daysLabelRef.current) daysLabelRef.current.textContent = nextDays + ' 天 · 免费'
+      if (hoursLabelRef.current) hoursLabelRef.current.textContent = (nextDays * 24) + ' 小时'
     })
   }
+
+  function commitGiftDays(event) {
+    const nextDays = Math.max(1, Math.min(365, Number(event?.currentTarget?.value) || pendingDaysRef.current || 1))
+    pendingDaysRef.current = nextDays
+    if (sliderFrameRef.current) {
+      cancelAnimationFrame(sliderFrameRef.current)
+      sliderFrameRef.current = 0
+    }
+    if (daysLabelRef.current) daysLabelRef.current.textContent = nextDays + ' 天 · 免费'
+    if (hoursLabelRef.current) hoursLabelRef.current.textContent = (nextDays * 24) + ' 小时'
+    setDays(nextDays)
+  }
+
   return (
     <section className="maintenance-gift-control" aria-label="开发商赠送服务器维护时间">
       <span className="index-no">— DEVELOPER COMPLIMENTARY QUOTA</span>
@@ -47,11 +68,24 @@ function MaintenanceGiftPanel({ merchants, busy, onGift }) {
         <option value="">请选择已审核通过的商家</option>
         {approvedMerchants.map(merchant => <option key={merchant.id} value={merchant.id}>{merchant.store_name || merchant.username || merchant.slug} · {merchant.slug || '无店铺地址'}</option>)}
       </select>
-      <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{days} 天 · 免费</strong></div>
-      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={handleGiftDaysChange} />
+      <div className="maintenance-purchase-heading"><span>赠送时长</span><strong ref={daysLabelRef}>{days} 天 · 免费</strong></div>
+      <input
+        className="arx-maintenance-gift-range"
+        aria-label="赠送服务器维护天数"
+        type="range"
+        min="1"
+        max="365"
+        step="1"
+        defaultValue="1"
+        onInput={handleGiftDaysInput}
+        onPointerUp={commitGiftDays}
+        onTouchEnd={commitGiftDays}
+        onKeyUp={commitGiftDays}
+        onBlur={commitGiftDays}
+      />
       <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
-      <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{days * 24} 小时</strong><span>应付 ¥0.00</span></div>
-      <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, days)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
+      <div className="maintenance-gift-preview"><span>本次赠送</span><strong ref={hoursLabelRef}>{days * 24} 小时</strong><span>应付 ¥0.00</span></div>
+      <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, pendingDaysRef.current)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
     </section>
   )
 }
