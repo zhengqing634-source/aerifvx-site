@@ -86,7 +86,7 @@ export default function MerchantPortal(){
   if(stored?.access_token&&stored.refresh_token&&stored.refresh_token!==activeSession.refresh_token){setSession(stored);window.dispatchEvent(new Event('aerifvx-merchant-session'));return stored}
   if(merchantRefreshPromiseRef.current)return merchantRefreshPromiseRef.current
   merchantRefreshPromiseRef.current=(async()=>{
-   const response=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:activeSession.refresh_token})})
+   const response=await fetchWithTimeout(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:activeSession.refresh_token})})
    const data=await response.json().catch(()=>({}))
    if(!response.ok||!data.access_token||!data.refresh_token){
     const latest=readStored()
@@ -114,37 +114,40 @@ export default function MerchantPortal(){
   return d
  }
  async function profile(s,bindDevice=false){
-  const d=await portal({action:'profile',...(bindDevice?getAccountDeviceInfo():{})},s)
-  const merchantData=d.merchant
+  // Fetch independent dashboard sections concurrently; a single slow module
+  // must not hold the merchant profile behind several serial network trips.
+  const results=await Promise.allSettled([
+   portal({action:'profile',...(bindDevice?getAccountDeviceInfo():{})},s),
+   portal({action:'maintenance_status'},s),
+   portal({action:'merchant_catalog'},s),
+   portal({action:'merchant_orders'},s),
+   portal({action:'merchant_files'},s)
+  ])
+  const [profileResult,maintenanceResult,catResult,orderResult,fileResult]=results
+  if(profileResult.status==='rejected')throw profileResult.reason
+  const merchantData=profileResult.value.merchant
   if(!merchantData?.id)throw Error('商家资料不存在，请重新登录或重新提交入驻申请。')
   setMerchant(merchantData)
   setStoreName(merchantData.store_name||'')
   setContact(merchantData.contact||'')
   setDescription(merchantData.description||'')
-  try{const maintenanceData=await portal({action:'maintenance_status'},s);applyMaintenanceSnapshot(maintenanceData.maintenance||null)}catch(e){applyMaintenanceSnapshot(null)}
+  if(maintenanceResult.status==='fulfilled')applyMaintenanceSnapshot(maintenanceResult.value.maintenance||null)
+  else applyMaintenanceSnapshot(null)
   let latestSession=s
   try{const storedSession=JSON.parse(localStorage.getItem(SK)||'null');if(storedSession?.access_token&&storedSession?.refresh_token)latestSession=storedSession}catch{}
   const next={...latestSession,merchant_slug:merchantData.slug}
   localStorage.setItem(SK,JSON.stringify(next))
   setSession(next)
   window.dispatchEvent(new Event('aerifvx-merchant-session'))
-
-  // 商品、订单和文件是独立模块；单个接口异常不再让整个商家工作台无法显示。
-  const results=await Promise.allSettled([
-    portal({action:'merchant_catalog'},next),
-    portal({action:'merchant_orders'},next),
-    portal({action:'merchant_files'},next)
-  ])
-  const [catResult,orderResult,fileResult]=results
   if(catResult.status==='fulfilled'){
-    const cat=catResult.value
-    setCatalog(cat.catalog||[])
-    setOffers(cat.products||[])
-    setCustomProducts(cat.custom_products||[])
-    setPrices(Object.fromEntries((cat.products||[]).map(x=>[x.product_id,(x.merchant_price_cents/100).toFixed(2)])))
+   const cat=catResult.value
+   setCatalog(cat.catalog||[])
+   setOffers(cat.products||[])
+   setCustomProducts(cat.custom_products||[])
+   setPrices(Object.fromEntries((cat.products||[]).map(x=>[x.product_id,(x.merchant_price_cents/100).toFixed(2)])))
   }else{
-    setCatalog([]);setOffers([]);setCustomProducts([])
-    setNotice('商家账号已验证，但商品管理模块暂不可用：'+(catResult.reason?.message||'请稍后刷新。'))
+   setCatalog([]);setOffers([]);setCustomProducts([])
+   setNotice('商家账号已验证，但商品管理模块暂不可用：'+(catResult.reason?.message||'请稍后刷新。'))
   }
   if(orderResult.status==='fulfilled')setOrders(orderResult.value.orders||[])
   else{setOrders([]);setNotice('商家账号已验证；订单模块暂不可用：'+(orderResult.reason?.message||'请稍后刷新。'))}
