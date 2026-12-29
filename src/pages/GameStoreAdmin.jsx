@@ -1050,7 +1050,7 @@ export default function GameStoreAdmin() {
         document.body
       )}
 
-      <div className="container" style={{ maxWidth: 900 }}>
+      <div className="container developer-admin-container" style={{ maxWidth: 1440, width: '100%' }}>
         <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
@@ -1079,7 +1079,9 @@ export default function GameStoreAdmin() {
             </div>
 
             {busy && <LoadingIndicator label="正在获取订单、商家及授权数据…" variant="bar" />}
-            <details className="admin-section-accordion" open>
+            <div className="developer-admin-workspace">
+          <div className="developer-admin-workspace__primary">
+<details className="admin-section-accordion" open>
               <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常检测 · 自动封禁 · IP 黑名单 · 管理员操作</span></summary>
               <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
@@ -1280,6 +1282,9 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无商家入驻申请。</p>}
             </div>
           </details>
+          </div>
+          <div className="developer-admin-workspace__secondary">
+
             <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
             <p className="store-note">商家自主购买维护费 ¥6.45 / 24小时。核实真实到账后，按申请天数自动累计维护期限。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
@@ -1419,6 +1424,9 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无授权记录。</p>}
             </div>
           </details>
+          </div>
+        </div>
+
           </div>
         )}
 
