@@ -1,7 +1,7 @@
 import {storeOrigin} from '../services/storeOrigin'
 import useDialogFocus from '../hooks/useDialogFocus'
 import OrderProgress,{awaitingPayment} from '../components/OrderProgress'
-import React,{useEffect,useMemo,useState} from 'react'
+import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {createPortal} from 'react-dom'
 import {useParams} from 'react-router-dom'
@@ -20,6 +20,7 @@ export default function MerchantStorefront(){
  useStoreInteractionEffects()
  const {slug}=useParams()
  const [store,setStore]=useState(null),[products,setProducts]=useState([]),[catalogMode,setCatalogMode]=useState('developer_fallback'),[qr,setQr]=useState(DEV),[loading,setLoading]=useState(true),[error,setError]=useState(''),[selected,setSelected]=useState(''),[email,setEmail]=useState(''),[method,setMethod]=useState('wechat'),[order,setOrder]=useState(()=>{try{return JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null')}catch{return null}}),[reference,setReference]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[filesOpen,setFilesOpen]=useState(false),[activeGame,setActiveGame]=useState('全部'),[quickPaymentOpen,setQuickPaymentOpen]=useState(false),[quickPaymentMethod,setQuickPaymentMethod]=useState('wechat'),[detailProduct,setDetailProduct]=useState(null)
+ const storefrontRequestRef=useRef(null),lastStorefrontLoadRef=useRef(0)
  const product=useMemo(()=>products.find(p=>p.product_id===selected)||products[0]||null,[products,selected])
  const licenseStartsAt=order?.license?.starts_at?Date.parse(order.license.starts_at):Number.NaN
  const licenseStarted=Number.isFinite(licenseStartsAt)&&licenseStartsAt<=Date.now()
@@ -31,7 +32,29 @@ export default function MerchantStorefront(){
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
  async function api(payload){const r=await fetchWithTimeout(URL+'/functions/v1/merchant-portal',{method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
- async function load(silent=false){if(!silent){setLoading(true);setError('')}try{const d=await api({action:'public_storefront',slug});setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);setSelected(current=>d.products?.some(item=>item.product_id===current)?current:(d.products?.[0]?.product_id||''))}catch(e){if(silent)setMessage('店铺信息暂时无法刷新，当前页面内容仍保留。');else setError(e.message)}finally{if(!silent)setLoading(false)}}
+ async function load(silent=false){
+  const now=Date.now()
+  if(storefrontRequestRef.current)return storefrontRequestRef.current
+  // Focus and visibility events often fire together on mobile browsers.
+  // Avoid repeating the same public catalog query on every tab switch.
+  if(silent&&now-lastStorefrontLoadRef.current<15000)return
+  if(!silent){setLoading(true);setError('')}
+  const request=(async()=>{
+   try{
+    const d=await api({action:'public_storefront',slug})
+    setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV)
+    setSelected(current=>d.products?.some(item=>item.product_id===current)?current:(d.products?.[0]?.product_id||''))
+   }catch(e){
+    if(silent)setMessage('店铺信息暂时无法刷新，当前页面内容仍保留。')
+    else setError(e.message)
+   }finally{
+    lastStorefrontLoadRef.current=Date.now()
+    if(!silent)setLoading(false)
+   }
+  })()
+  storefrontRequestRef.current=request
+  try{return await request}finally{if(storefrontRequestRef.current===request)storefrontRequestRef.current=null}
+ }
  useEffect(()=>{try{setOrder(JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null'))}catch{setOrder(null)}setSelected('');setActiveGame('全部');setReference('');setFilesOpen(false);setMessage('');setDetailProduct(null);setQuickPaymentOpen(false);load();const refresh=()=>{if(document.visibilityState==='visible')load(true)};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[slug])
  async function createOrder(){
   if(!product)return
