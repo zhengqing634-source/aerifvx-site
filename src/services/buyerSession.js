@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from './network'
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 export const BUYER_SESSION_KEY = 'aerifvx_buyer_session'
@@ -59,7 +60,7 @@ async function refreshBuyerSession(session) {
   refreshingToken = session.refresh_token
   const tokenBeingRefreshed = session.refresh_token
   refreshPromise = (async () => {
-    const response = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+    const response = await fetchWithTimeout(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token })
