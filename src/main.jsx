@@ -6,6 +6,28 @@ import App from './App'
 import { initializeAndroidOta } from './services/androidOta'
 import './styles/global.css'
 
+// Load optional brand web fonts after the first render. System font fallbacks
+// remain available immediately, so a slow/unreachable Google Fonts edge cannot
+// hold the storefront or any route behind a render-blocking stylesheet.
+function scheduleOptionalWebFonts() {
+  const load = () => {
+    if (document.querySelector('link[data-aerifvx-web-fonts]')) return
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@200;300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap'
+    link.media = 'print'
+    link.dataset.aerifvxWebFonts = 'true'
+    link.onload = () => { link.media = 'all' }
+    document.head.appendChild(link)
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(load, { timeout: 2500 })
+  } else {
+    window.setTimeout(load, 1200)
+  }
+}
+scheduleOptionalWebFonts()
+
 // Confirm the bundled JavaScript starts successfully before any network work.
 // OTA downloads are queued for the next app background/relaunch, never forced
 // into the middle of an active checkout, login, or merchant workflow.
