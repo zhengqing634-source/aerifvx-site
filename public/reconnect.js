@@ -114,33 +114,22 @@
     return
   }
 
-  // Startup fallback: keep a live, navigation-relative elapsed timer until the shop renders.
+  // Live elapsed time: update once per second for the entire connection attempt.
+  // There is intentionally no timeout warning, cutoff, or 8-second state change.
   const scene = document.querySelector('[data-connect-live]')
-  if (scene && !/\/loading(?:\.html)?\/?$/.test(location.pathname)) {
-    const state = scene.querySelector('.ax-state')
+  if (scene && !/\\/loading(?:\\.html)?\\/?$/.test(location.pathname)) {
     const elapsed = scene.querySelector('[data-connect-elapsed]')
-    const reconnect = scene.querySelector('[data-reconnect]')
-    const footnote = scene.querySelector('.ax-foot p')
-    let slowShown = false
+    const startedAt = performance.now()
     const updateElapsed = () => {
       if (!scene.isConnected) {
         clearInterval(timer)
         return
       }
-      const seconds = Math.max(0, Math.floor(performance.now() / 1000))
+      const seconds = Math.floor((performance.now() - startedAt) / 1000)
       if (elapsed) elapsed.textContent = '连接耗时：' + seconds + ' 秒'
-      if (seconds >= 8) {
-        if (!slowShown) {
-          slowShown = true
-          scene.classList.add('ax-slow')
-          reconnect.hidden = false
-        }
-        state.textContent = '连接仍在进行 · 已等待 ' + seconds + ' 秒'
-        if (footnote) footnote.textContent = '连接尚未完成，请继续等待，或重试、切换访问入口'
-      }
     }
     updateElapsed()
-    const timer = setInterval(updateElapsed, 250)
+    const timer = setInterval(updateElapsed, 1000)
   }
   document.querySelector('[data-reconnect]')?.addEventListener('click', () => location.reload())
 })()
