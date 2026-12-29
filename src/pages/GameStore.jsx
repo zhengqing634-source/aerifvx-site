@@ -408,7 +408,7 @@ export default function GameStore() {
         <div className="store-v2-hero-meta"><span><b>01</b> 精准选择</span><span><b>02</b> 安全支付</span><span><b>03</b> 审核发卡</span></div>
       </div>
       <div className="store-v2-hero-art" aria-hidden="true"><div className="store-v2-orbit orbit-a" /><div className="store-v2-orbit orbit-b" /><div className="store-v2-core"><span>ARX</span><b>ACCESS</b><small>SECURE / VERIFIED</small></div><i className="store-v2-star star-a" /><i className="store-v2-star star-b" /><i className="store-v2-star star-c" /></div>
-      <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>免注册下单 · 订单凭证本机保存 · 审核通过后开放下载</span></div>
+      <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>登录后下单 · 订单凭证本机保存 · 审核通过后开放下载</span></div>
     </section>
 
     <section className="store-v2-catalog" id="store-v2-catalog">
@@ -424,7 +424,7 @@ export default function GameStore() {
           <span className="store-v2-card-action">{item.id === 'yihuan_version_5' ? '服务器配置同步中 · 暂不可下单' : productId === item.id && !customSelected ? '当前已选中 ✓' : '选择此方案 →'}</span>
         </button>)}
         <button type="button" className={'store-v2-card store-v2-custom' + (customSelected ? ' is-selected' : '')} aria-pressed={customSelected} onClick={() => { setCustomSelected(true); document.getElementById('store-order-configuration')?.scrollIntoView({behavior:'smooth',block:'center'}) }}>
-          <span className="store-v2-card-top"><small>11 / CUSTOM SERVICE</small><em>BY REQUEST</em></span><span className="store-v2-card-symbol">＋</span><strong className="store-v2-card-title">专属定制<small>按需求沟通报价</small></strong><span className="store-v2-price"><b>¥268</b><small>起</small></span><span className="store-v2-card-note">提交需求后由 AeRifvX 专人沟通，不直接创建标准发卡订单。</span><span className="store-v2-card-action">{customSelected ? '已选择定制服务 ✓' : '了解定制服务 →'}</span>
+          <span className="store-v2-card-top"><small>{String(visibleProducts.length + 1).padStart(2, '0')} / CUSTOM SERVICE</small><em>BY REQUEST</em></span><span className="store-v2-card-symbol">＋</span><strong className="store-v2-card-title">专属定制<small>按需求沟通报价</small></strong><span className="store-v2-price"><b>¥268</b><small>起</small></span><span className="store-v2-card-note">提交需求后由 AeRifvX 专人沟通，不直接创建标准发卡订单。</span><span className="store-v2-card-action">{customSelected ? '已选择定制服务 ✓' : '了解定制服务 →'}</span>
         </button>
       </div>
     </section>
