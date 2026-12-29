@@ -15,6 +15,8 @@ test('public routes render without an uncaught application error', async ({ page
     await page.goto('/#' + route, { waitUntil: 'domcontentloaded' })
     await expect(page.locator('#root').locator(':scope > *').first()).toBeVisible()
     await expect(page.locator('#root')).not.toBeEmpty()
+    await expect.poll(() => page.locator('link[rel="stylesheet"]').count()).toBeGreaterThan(0)
+    await expect(page.locator('link[rel="preload"][as="style"]')).toHaveCount(0)
   }
   expect(pageErrors).toEqual([])
 })

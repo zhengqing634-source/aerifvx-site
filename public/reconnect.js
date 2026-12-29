@@ -1,5 +1,16 @@
 // Public-route recovery only. Never forward auth tokens, query strings or private fragments.
 (() => {
+// Promote deferred CSS preloads once downloaded; do not leave the app on unstyled HTML.
+  for (const link of document.querySelectorAll('link[rel="preload"][as="style"]')) {
+    const activate = () => {
+      link.rel = 'stylesheet'
+      link.removeAttribute('as')
+    }
+    link.addEventListener('load', activate, { once: true })
+    const resource = performance.getEntriesByName(link.href).at(-1)
+    if (resource && resource.responseEnd > 0) activate()
+  }
+
   const links = document.querySelectorAll('[data-store-entry]')
   const path = location.hash.split('?')[0]
   const route = /^#\/(?:game-store(?:-admin|-merchant|-downloads)?|merchant-admin|buyer-account|buyer-password-recovery|merchant\/[a-zA-Z0-9_-]{1,90}(?:\/downloads)?)$/.test(path) ? path : ''
@@ -117,7 +128,7 @@
   // Live elapsed time: update once per second for the entire connection attempt.
   // There is intentionally no timeout warning, cutoff, or 8-second state change.
   const scene = document.querySelector('[data-connect-live]')
-  if (scene && !/\\/loading(?:\\.html)?\\/?$/.test(location.pathname)) {
+  if (scene && !/\/loading(?:\.html)?\/?$/.test(location.pathname)) {
     const elapsed = scene.querySelector('[data-connect-elapsed]')
     const startedAt = performance.now()
     const updateElapsed = () => {
