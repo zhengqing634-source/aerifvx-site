@@ -7,3 +7,11 @@
   X-Permitted-Cross-Domain-Policies: none
   X-DNS-Prefetch-Control: off
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-moKS89VionoA0YbJ0HNkBKFl/DhwIP3oKbeWuitmkZc=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://pgcveuohlpvygipzbqio.supabase.co wss://pgcveuohlpvygipzbqio.supabase.co https://challenges.cloudflare.com https://api.coingecko.com https://api.dexscreener.com; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; upgrade-insecure-requests
+
+
+/
+  Cache-Control: public, max-age=60, stale-while-revalidate=120
+/index.html
+  Cache-Control: public, max-age=60, stale-while-revalidate=120
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

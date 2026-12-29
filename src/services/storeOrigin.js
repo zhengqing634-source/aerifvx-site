@@ -1,4 +1,2 @@
-// Keep shared links on the storefront that the visitor can already reach.
-const origins = ['https://ax.xavio.icu','https://aerifvx-site.pages.dev']
-export const storeOrigin = origins.includes(window.location.origin) ? window.location.origin :
-  window.location.origin==='https://zhengqing634-source.github.io' ? window.location.origin+'/aerifvx-site' : origins[0]
+// Copied storefront links use the primary host. Existing sessions stay on their original site.
+export const storeOrigin = 'https://aerifvx-site.pages.dev'

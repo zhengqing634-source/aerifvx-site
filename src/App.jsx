@@ -15,7 +15,7 @@ import ScrollProgress from './components/ScrollProgress'
 import Toast from './components/Toast'
 import RouteLoader from './components/RouteLoader'
 import NetworkStatus from './components/NetworkStatus'
-import GameStoreAdmin from './pages/GameStoreAdmin'
+import GameStore from './pages/GameStore'
 import ErrorBoundary from './components/ErrorBoundary'
 import { getBuyerSession } from './services/buyerSession'
 
@@ -44,7 +44,7 @@ const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
 const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
 const Shop = lazyWithRetry(() => import('./pages/Shop'))
-const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
+const GameStoreAdmin = lazyWithRetry(() => import('./pages/GameStoreAdmin'))
 const MerchantPortal = lazyWithRetry(() => import('./pages/MerchantPortal'))
 const StoreDownloads = lazyWithRetry(() => import('./pages/StoreDownloads'))
 const MerchantStorefront = lazyWithRetry(() => import('./pages/MerchantStorefront'))
@@ -120,12 +120,10 @@ function RouteShell() {
 
 const routePreloaders = [
   [/^\/home(?:\/|$)/, () => import('./pages/Home')],
-  [/^\/(?:$|\?)/, () => import('./pages/GameStore')],
   [/^\/crypto\/[^/]+/, () => import('./pages/CryptoProject')],
   [/^\/crypto(?:\/|$)/, () => import('./pages/Crypto')],
   [/^\/shop(?:\/|$)/, () => import('./pages/Shop')],
   [/^\/web4(?:\/|$)/, () => import('./pages/Web4')],
-  [/^\/game-store(?:\/|$)/, () => import('./pages/GameStore')],
   [/^\/game-store-downloads(?:\/|$)/, () => import('./pages/StoreDownloads')],
   [/^\/game-store-merchant(?:\/|$)/, () => import('./pages/MerchantPortal')],
   [/^\/merchant-admin(?:\/|$)/, () => import('./pages/MerchantAdminLogin')],

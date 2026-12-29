@@ -110,8 +110,12 @@ test('blocked startup bundle leaves public links without authentication fragment
   await page.route('**/assets/index-*.js', route => route.abort())
   await page.goto('/#access_token=discard-me')
   await expect(page.locator('[data-store-entry]')).toHaveCount(3)
-  await expect(page.getByText('备用线路')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
-  await expect(page.getByText('主站访问')).toHaveAttribute('rel','noreferrer noopener')
+  await expect(page.locator('[data-reconnect]')).toBeHidden()
+  await expect(page.locator('[data-reconnect]')).toBeVisible({timeout:11000})
+  await expect(page.getByRole('status')).toContainText('连接已超过 8 秒')
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
+  await expect(page.getByText('主站访问')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
+  await expect(page.getByText('备用线路')).toHaveAttribute('rel','noreferrer noopener')
 })
 
 test.describe('startup without a previously installed worker', () => {
@@ -119,11 +123,11 @@ test.describe('startup without a previously installed worker', () => {
 test('full screen connection artwork lasts until the first shop route renders', async ({page}) => {
   let release
   const gate = new Promise(resolve => { release = resolve })
-  await page.route('**/assets/GameStore-*.js',async route => {
+  await page.route('**/assets/index-*.js',async route => {
     await gate
     await route.continue()
   })
-  await page.goto('/',{waitUntil:'domcontentloaded'})
+  await page.goto('/',{waitUntil:'commit'})
   const screen = page.locator('#ax-dawn')
   try {
     await expect(screen).toBeVisible()
