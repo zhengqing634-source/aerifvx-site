@@ -1,3 +1,4 @@
+import { prepareRuntime } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = ["https://zhengqing634-source.github.io", "https://aerifvx-site.pages.dev", "https://ax.xavio.icu", "https://localhost"];
@@ -194,7 +195,7 @@ async function readZipTextFiles(bytes: Uint8Array) {
     let plain: Uint8Array;
     if (method === 0) plain = packed.slice();
     else {
-      const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const stream = new Blob([packed.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
       const reader = stream.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;
@@ -340,22 +341,19 @@ Deno.serve(async (req: Request) => {
     if (action === "public_storefront") {
       const slug = String(body.slug || "").toLowerCase();
       if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(slug)) return json({ error: "店铺地址无效。" }, 400);
-      const { data: merchant, error: merchantError } = await supabase.from("store_merchants")
-        .select("id,slug,store_name,description,contact,status,wechat_qr_path,alipay_qr_path,server_enabled,server_expires_at,server_suspended_at")
-        .eq("slug", slug).maybeSingle();
-      if (merchantError) throw merchantError;
-      if (!merchant) return json({ error: "该商家平台不存在。" }, 404);
+      // One SQL RPC returns the approved merchant profile and its three catalog
+      // relations in a single database round-trip instead of four sequential/parallel
+      // PostgREST requests. The RPC is executable only by service_role.
+      const { data: storefrontData, error: storefrontError } = await supabase
+        .rpc("storefront_public_data", { p_slug: slug });
+      if (storefrontError) throw storefrontError;
+      if (!storefrontData?.merchant) return json({ error: "该商家平台不存在。" }, 404);
+      const merchant = storefrontData.merchant;
       if (merchant.status !== "approved") return json({ error: "该商家平台尚未通过审核，暂不可访问。" }, 404);
       if (!merchant.server_enabled || !merchant.server_expires_at || new Date(merchant.server_expires_at).getTime() <= Date.now()) return json({ error: "商家服务器维护欠费，已被开发商暂停服务。请联系商家完成维护费续缴。", code: "SERVER_OVERDUE", server_expires_at: merchant.server_expires_at }, 402);
-      const { data: offers, error: offerError } = await supabase.from("store_merchant_products")
-        .select("product_id,merchant_price_cents,active").eq("merchant_id", merchant.id);
-      if (offerError) throw offerError;
-      const [{ data: catalog, error: catalogError }, { data: customProducts, error: customError }] = await Promise.all([
-        supabase.from("store_product_catalog").select("product_id,game,product_name,duration,expiry_type,developer_price_cents").eq("active", true).order("game"),
-        supabase.from("store_merchant_custom_products").select("product_id,game,product_name,description,contact,image_path,duration,price_cents,active,source_analysis_status,authorization_mode,source_analysis_note,source_project_type,source_build_status,source_adapter_status,source_analysis_evidence").eq("merchant_id", merchant.id)
-      ]);
-      if (catalogError) throw catalogError;
-      if (customError) throw customError;
+      const offers = storefrontData.offers || [];
+      const catalog = storefrontData.catalog || [];
+      const customProducts = storefrontData.custom_products || [];
       const activeOffers = (offers || []).filter((x: any) => x.active);
       const customOffers = (customProducts || []).filter((p: any) => p.active).map((p: any) => ({
         product_id: p.product_id, game: p.game, product_name: p.product_name,
@@ -874,11 +872,27 @@ Deno.serve(async (req: Request) => {
         if (files.length === 0) throw new Error("未找到可读取的源码文本文件；暂不判断授权模式，请检查 ZIP 是否包含完整源码工程。");
         const result = classifyAuthorization(files);
         const project = detectSourceProject(files);
-        const adapterNote = project.adapter === "candidate" ? "检测到 Node/JavaScript 构建工程，可进入后续隔离构建适配评估；尚未修改源码或生成运行文件。" : project.adapter === "manual_review" ? "已识别项目类型，但当前不自动改写该构建体系，需人工适配评估。" : "未识别到当前可自动适配的构建工程，暂不修改源码。";
+        let ready=false;
+        if(result.mode==="needs_central_integration"){
+          const {data:file,error:fileError}=await supabase.from("store_product_files").select("id,storage_path,file_name,file_size")
+            .eq("merchant_id",merchant.id).eq("product_id",productId).eq("owner_type","merchant").eq("status","pending_sdk")
+            .order("created_at").limit(1).maybeSingle();
+          if(fileError) throw fileError;
+          if(file){
+            const runtime=await prepareRuntime(supabase,productId,file.storage_path,file.file_name,Number(file.file_size),files);
+            if(runtime.status==="active"){
+              const {data:activated,error}=await supabase.from("store_product_files").update(runtime)
+                .eq("id",file.id).eq("merchant_id",merchant.id).eq("status","pending_sdk").select("id").single();
+              if(error||!activated) throw new Error("授权文件登记失败");
+              ready=true;
+            }
+          }
+        }
+        const adapterNote=ready?"已匹配源码并生成独立 Node.js 卡密验证入口，启动前设置 AERIFVX_LICENSE_KEY。":"原文件已私有保存，授权待适配或复核，暂不开放下载。";
         const { data: updated, error: updateError } = await supabase.from("store_merchant_custom_products")
-          .update({ source_analysis_status: "completed", authorization_mode: result.mode, source_analysis_note: result.note + " " + adapterNote, source_project_type: project.type, source_build_status: "not_started", source_adapter_status: project.adapter, source_analysis_evidence: [...result.evidence, ...project.evidence] })
+          .update({ source_analysis_status: "completed", authorization_mode: result.mode==="merchant"?"needs_review":result.mode, source_analysis_note: adapterNote, source_project_type: project.type, source_build_status: ready?"success":"not_started", source_adapter_status: ready?"integrated":project.adapter, source_analysis_evidence: [...result.evidence, ...project.evidence] })
           .eq("merchant_id", merchant.id).eq("product_id", productId)
-          .select("product_id,source_analysis_status,authorization_mode,source_analysis_note").single();
+          .select("product_id,source_analysis_status,authorization_mode,source_analysis_note,source_build_status,source_adapter_status").single();
         if (updateError) throw updateError;
         return json({ success: true, product: updated, scanned_text_files: files.length, evidence: result.evidence });
       } catch (scanError) {
@@ -948,7 +962,7 @@ Deno.serve(async (req: Request) => {
       if (hasRuntime) {
         const { data: fileRow, error: fileError } = await supabase.from("store_product_files").insert({
           owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id,
-          file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active"
+          file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "pending_sdk"
         }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
         if (fileError) {
           await supabase.from("store_merchant_custom_products").delete().eq("merchant_id", merchant.id).eq("product_id", productId);
@@ -1009,7 +1023,7 @@ Deno.serve(async (req: Request) => {
       const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
       if (me) throw me;
       if (!merchant) return json({ files: [], merchant_status: null });
-      const { data, error } = await supabase.from("store_product_files").select("id,product_id,file_name,file_size,mime_type,description,status,created_at").eq("owner_type", "merchant").eq("merchant_id", merchant.id).eq("status", "active").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("store_product_files").select("id,product_id,file_name,file_size,mime_type,description,status,created_at").eq("owner_type", "merchant").eq("merchant_id", merchant.id).in("status", ["active","pending_sdk"]).order("created_at", { ascending: false });
       if (error) throw error;
       return json({ files: data || [], merchant_status: merchant.status });
     }
@@ -1023,7 +1037,7 @@ Deno.serve(async (req: Request) => {
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size), mime = String(body.mime_type || "application/octet-stream"), description = String(body.description || "").trim();
       if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/merchant/" + merchant.id + "/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
       const [{ data: custom, error: ce }, { data: offer, error: oe }] = await Promise.all([
-        supabase.from("store_merchant_custom_products").select("product_id").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle(),
+        supabase.from("store_merchant_custom_products").select("product_id,authorization_mode,source_adapter_status,source_storage_path").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle(),
         supabase.from("store_merchant_products").select("product_id").eq("merchant_id", merchant.id).eq("product_id", productId).eq("active", true).maybeSingle()
       ]);
       if (ce) throw ce; if (oe) throw oe;
@@ -1034,7 +1048,17 @@ Deno.serve(async (req: Request) => {
       const storedObject = (objects || []).find((x: any) => x.name === baseName);
       if (!storedObject) return json({ error: "服务器未找到已上传文件，请重新上传。" }, 404);
       if (Number(storedObject.metadata?.size) !== size) return json({ error: "文件实际大小与登记信息不一致，请重新上传。" }, 409);
-      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id, file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active" }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
+      let sources;
+      if(custom){
+        sources=[];
+        if(custom.authorization_mode==="needs_central_integration" && custom.source_adapter_status==="integrated" && /\.mjs$/i.test(fileName)){
+          const {data:archive,error:readError}=await supabase.storage.from("store-project-files").download(custom.source_storage_path);
+          if(readError||!archive||archive.size>MAX_ARCHIVE_BYTES) throw new Error("无法核对已扫描源码");
+          sources=await readZipTextFiles(new Uint8Array(await archive.arrayBuffer()));
+        }
+      }
+      const runtime=await prepareRuntime(supabase,productId,path,fileName,size,sources);
+      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, mime_type: mime, description }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
       return json({ file: data }, 201);
     }
@@ -1044,12 +1068,12 @@ Deno.serve(async (req: Request) => {
       if (me) throw me;
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
       const fileId = String(body.file_id || "");
-      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("owner_type", "merchant").eq("merchant_id", merchant.id).eq("status", "active").maybeSingle();
+      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("owner_type", "merchant").eq("merchant_id", merchant.id).in("status", ["active","pending_sdk"]).maybeSingle();
       if (fe) throw fe;
       if (!file) return json({ error: "文件不存在或已删除。" }, 404);
       const { data: deleted, error } = await supabase.from("store_product_files")
         .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
-        .eq("id", file.id).eq("merchant_id", merchant.id).eq("status", "active")
+        .eq("id", file.id).eq("merchant_id", merchant.id).in("status", ["active","pending_sdk"])
         .select("id").maybeSingle();
       if (error) throw error;
       if (!deleted) return json({ error: "文件已被其他操作删除，请刷新列表。" }, 409);

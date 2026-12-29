@@ -1,3 +1,4 @@
+import { prepareRuntime } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = ["https://zhengqing634-source.github.io", "https://aerifvx-site.pages.dev", "https://ax.xavio.icu", "https://localhost"];
@@ -89,7 +90,7 @@ async function readZipTextFiles(bytes: Uint8Array) {
     let plain: Uint8Array;
     if (method === 0) plain = packed.slice();
     else {
-      const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const stream = new Blob([packed.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
       const reader = stream.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;
@@ -300,7 +301,12 @@ Deno.serve(async (req: Request) => {
 
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
     const user = userData?.user;
-    if (userError || !user || user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
+    if (userError || !user) {
+      if (userError && (userError.status === 429 || !userError.status || userError.status >= 500))
+        return json({error:"身份服务繁忙，请稍后重试。"},503);
+      return json({error:"管理员凭证无效或已过期。"},401);
+    }
+    if (user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
       return json({ error: "管理员身份验证失败" }, 403);
     }
 
@@ -756,7 +762,7 @@ Deno.serve(async (req: Request) => {
       const productId = String(body.product_id || ""), path = String(body.storage_path || "");
       const fileName = String(body.file_name || "").trim(), size = Number(body.file_size), mime = String(body.mime_type || "application/octet-stream"), description = String(body.description || "").trim();
       if (!productId || !fileName || fileName.length > 180 || !Number.isSafeInteger(size) || size < 1 || size > 209715200 || mime.length > 120 || description.length > 300 || !path.startsWith(user.id + "/developer/") || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.split("/").some((part: string) => !part || part === "." || part === "..")) return json({ error: "文件信息或存储路径无效（最大200MB）。" }, 400);
-      const { data: product, error: pe } = await supabase.from("store_product_catalog").select("product_id").eq("product_id", productId).eq("active", true).maybeSingle();
+      const { data: product, error: pe } = await supabase.from(productId.startsWith("d_") ? "store_developer_custom_products" : "store_product_catalog").select("product_id").eq("product_id", productId).eq("active", true).maybeSingle();
       if (pe) throw pe; if (!product) return json({ error: "开发商商品目录不存在。" }, 404);
       const parts = path.split("/"), folder = parts.slice(0, -1).join("/"), baseName = parts[parts.length - 1];
       const { data: objects, error: se } = await supabase.storage.from("store-project-files").list(folder, { search: baseName, limit: 5 });
@@ -764,7 +770,20 @@ Deno.serve(async (req: Request) => {
       const storedObject = (objects || []).find((x: any) => x.name === baseName);
       if (!storedObject) return json({ error: "服务器未找到已上传文件，请重新上传。" }, 404);
       if (Number(storedObject.metadata?.size) !== size) return json({ error: "文件实际大小与登记信息不一致，请重新上传。" }, 409);
-      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "developer", merchant_id: null, product_id: productId, uploaded_by: user.id, file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "active" }).select("id,owner_type,product_id,file_name,file_size,mime_type,description,status,created_at").single();
+      let sources;
+      if (!productId.startsWith("d_") && /\.mjs$/i.test(fileName)) {
+        const {data:source,error:sourceError}=await supabase.from("store_developer_source_files")
+          .select("storage_path,authorization_mode,source_analysis_status").eq("product_id",productId).maybeSingle();
+        if(sourceError) throw sourceError;
+        sources=[];
+        if(source?.source_analysis_status==="completed" && source.authorization_mode==="needs_central_integration"){
+          const {data:archive,error:readError}=await supabase.storage.from("store-project-files").download(source.storage_path);
+          if(readError||!archive||archive.size>MAX_ARCHIVE_BYTES) throw new Error("无法核对已扫描源码");
+          sources=await readZipTextFiles(new Uint8Array(await archive.arrayBuffer()));
+        }
+      }
+      const runtime=await prepareRuntime(supabase,productId,path,fileName,size,sources);
+      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "developer", merchant_id: null, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, mime_type: mime, description }).select("id,owner_type,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
       return json({ file: data }, 201);
     }
@@ -772,11 +791,11 @@ Deno.serve(async (req: Request) => {
     if (body.action === "delete_product_file") {
       const fileId = String(body.file_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(fileId)) return json({ error: "文件编号无效。" }, 400);
-      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("status", "active").maybeSingle();
+      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).in("status", ["active","pending_sdk"]).maybeSingle();
       if (fe) throw fe; if (!file) return json({ error: "文件不存在或已删除。" }, 404);
       const { data: deleted, error } = await supabase.from("store_product_files")
         .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
-        .eq("id", file.id).eq("status", "active").select("id").maybeSingle();
+        .eq("id", file.id).in("status", ["active","pending_sdk"]).select("id").maybeSingle();
       if (error) throw error;
       if (!deleted) return json({ error: "文件已被其他操作删除。" }, 409);
       const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);

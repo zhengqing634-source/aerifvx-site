@@ -181,6 +181,9 @@ export default function GameStoreAdmin() {
 
   async function refreshAdminSession(activeSession) {
     if (adminRefreshPromiseRef.current) return adminRefreshPromiseRef.current
+    const saved = JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null')
+    if (!saved?.access_token) throw new Error('请重新登录管理员账号。')
+    if (saved.access_token !== activeSession.access_token) return saved
     if (!activeSession?.refresh_token) throw new Error('管理员登录已过期，请重新登录。')
     adminRefreshPromiseRef.current = (async () => {
       const controller = new AbortController()
@@ -193,7 +196,11 @@ export default function GameStoreAdmin() {
           signal: controller.signal
         })
         const data = await response.json().catch(() => ({}))
+        const latest = JSON.parse(localStorage.getItem('aerifvx_store_session') || 'null')
+        if (!latest) throw new Error('已退出管理员账号。')
+        if (latest.access_token !== activeSession.access_token) return latest
         if (!response.ok || !data.access_token || !data.refresh_token) {
+          if (![400,401].includes(response.status)) throw new Error('登录服务暂时不可用，已保留会话，请稍后刷新。')
           localStorage.removeItem('aerifvx_store_session')
           setSession(null)
           throw new Error('管理员登录凭据已失效，请重新登录。')
@@ -235,9 +242,12 @@ export default function GameStoreAdmin() {
         return { response, data }
       }
       let currentSession = activeSession
+      if (activeSession.expires_at && activeSession.expires_at * 1000 <= Date.now() + 30000) {
+        currentSession = await refreshAdminSession(activeSession)
+      }
       let result = await send(currentSession.access_token)
       if (result.response.status === 401) {
-        currentSession = await refreshAdminSession(activeSession)
+        currentSession = await refreshAdminSession(currentSession)
         result = await send(currentSession.access_token)
       }
       if (!result.response.ok) {
@@ -533,12 +543,13 @@ export default function GameStoreAdmin() {
     setFileUploading(true); setNotice('')
     const uploadedPaths = []
     try {
+      const uploadSession = session.expires_at * 1000 <= Date.now()+60000 ? await refreshAdminSession(session) : session
       const uploadOne = async (file, folder) => {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'project-file'
         const path = session.user.id + '/' + folder + '/' + crypto.randomUUID() + '-' + safeName
         const upload = await fetch(SUPABASE_URL + '/storage/v1/object/store-project-files/' + path, {
           method: 'POST',
-          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': '3600' },
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + uploadSession.access_token, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': '3600' },
           body: file
         })
         const uploadData = await upload.json().catch(() => ({}))
@@ -547,30 +558,22 @@ export default function GameStoreAdmin() {
         return path
       }
       const runtimeResults = []
+      let scan = null
+      if (sourceFile && !isCustomProduct) {
+        const sourcePath = await uploadOne(sourceFile, 'developer-source')
+        await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
+        setNotice('正在扫描源码 ZIP，完成后再核对运行文件。')
+        scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      }
       for (const runtimeFile of runtimeFiles) {
         const runtimePath = await uploadOne(runtimeFile, 'developer')
         const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
         runtimeResults.push(registered.file)
       }
-      let scan = null
-      if (sourceFile && !isCustomProduct) {
-        const sourcePath = await uploadOne(sourceFile, 'developer-source')
-        await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
-        setNotice('已上传 ' + runtimeResults.length + ' 个运行文件和1个源码 ZIP，正在进行源码安全扫描……')
-        scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
-      }
       setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
       await loadProjectFiles()
-      if (isCustomProduct) {
-        setNotice('开发商自有商品运行文件已上传并关联；付款审核通过后将开放下载。')
-      } else {
-        const mode = scan?.source?.authorization_mode
-        setNotice('批量上传成功：' + runtimeResults.length + ' 个运行文件 + 1 个源码 ZIP。' + (mode === 'merchant'
-          ? '检测到开发商原有授权机制，已标记保留原逻辑。'
-          : mode === 'needs_review'
-          ? '发现疑似授权机制，需人工复核；未改写程序。'
-          : '未发现现有授权机制，已进入中央授权适配评估；尚未改写或构建运行文件。'))
-      }
+      const ready = runtimeResults.filter(file => file.status === 'active').length
+      setNotice('已写入中央授权 SDK：' + ready + ' 个。待适配：' + (runtimeResults.length-ready) + ' 个，待适配文件不会开放下载。' + (scan?.source?.authorization_mode === 'merchant' ? '源码含原有授权，请复核。' : ''))
     } catch (error) {
       await loadProjectFiles().catch(() => {})
       setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
@@ -975,7 +978,7 @@ export default function GameStoreAdmin() {
     }
   }, [session?.access_token])
 
-  if (merchantSession?.access_token) {
+  if (!session?.access_token && merchantSession?.access_token) {
     const trialRunning = !!maintenance?.server_enabled && !!maintenance?.server_expires_at && new Date(maintenance.server_expires_at).getTime() > Date.now()
     const active = !!maintenance?.active
     const latest = maintenance?.latest_payment
@@ -1428,7 +1431,7 @@ export default function GameStoreAdmin() {
             </ReviewWorkspace>
             <section className="admin-section-accordion review-files">
             <h3 id="developer-project-downloads" style={{ scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
-            <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <p className="store-note">独立 Node.js 18+ .mjs 入口（最多 1 MB，无静态导入）可自动接入卡密 SDK，启动前设置环境变量 AERIFVX_LICENSE_KEY。其他格式仅私有保存，需适配后再发布。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
             <div className="developer-file-form review-file-fields">
               <label className="store-label">关联商品
               <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
@@ -1455,8 +1458,8 @@ export default function GameStoreAdmin() {
             ))}
             {projectFiles.length ? projectFiles.map(file => (
               <article className="developer-file-row" key={file.id}>
-                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
-                {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
+                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : file.status === 'pending_sdk' ? '待适配 · 未开放下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
+                {file.status !== 'deleted' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
               </article>
             )) : <p className="muted">暂无项目运行文件。</p>}
             </div>

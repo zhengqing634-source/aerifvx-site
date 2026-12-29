@@ -13,7 +13,7 @@ import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import ShopAccessGate from '../components/ShopAccessGate'
 import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
-import { fetchWithTimeout } from '../services/network'
+import { fetchJsonWithTimeout } from '../services/network'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -86,16 +86,21 @@ export default function GameStore() {
 
   useEffect(() => {
     let alive = true;
-    const loadStoreCatalog = async () => {
+    let pending = false, lastSuccess = 0, retry
+    const loadStoreCatalog = async (again = false) => {
+      if (!alive || pending || Date.now()-lastSuccess < 4000) return
+      pending = true
+      clearTimeout(retry)
       try {
-        const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/create-store-order', {
+        const { response, data } = await fetchJsonWithTimeout(SUPABASE_URL + '/functions/v1/create-store-order', {
           method: 'POST', cache: 'no-store',
           headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'list_products' })
-        });
-        const data = await response.json();
+        }, 10000);
         if (!response.ok) throw new Error(data.error || '商品目录读取失败');
         if (!alive) return;
+        lastSuccess = Date.now()
+        setMessage(value => value.startsWith('商品目录暂时无法连接') ? '' : value)
         const rows = data.catalog || [];
         setCatalogRows(rows);
         setDeveloperRows(data.developer_products || []);
@@ -103,15 +108,16 @@ export default function GameStore() {
         setProductId(current => availableIds.has(current) ? current : (rows[0]?.product_id || data.developer_products?.[0]?.product_id || ''));
       } catch (error) {
         if (!alive) return;
-        // 保留本地内置商品目录作为离线兜底；网络错误不能让整个商城变成空目录。
+        if (!again && navigator.onLine) retry = setTimeout(() => loadStoreCatalog(true), 1800)
         setMessage('商品目录暂时无法连接，已保留可用商品列表。' + (error.message ? '（' + error.message + '）' : ''));
-      }
+      } finally { pending = false }
     };
     loadStoreCatalog();
     const refresh = () => { if (document.visibilityState === 'visible') loadStoreCatalog(); };
+    window.addEventListener('online', refresh);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    return () => { alive = false; window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+    return () => { alive = false; clearTimeout(retry); window.removeEventListener('online', refresh); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, []);
 
   useEffect(() => {
