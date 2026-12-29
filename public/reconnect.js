@@ -15,6 +15,8 @@
     const progress = offlinePanel.querySelector('[data-retry-progress]')
     const note = offlinePanel.querySelector('[data-retry-note]')
     const button = offlinePanel.querySelector('[data-reconnect]')
+    const initialNote = note.textContent
+    const initialButton = button.textContent
     const maxAttempts = 8
     const intervalMs = 12000
     let attempts = 0
@@ -36,7 +38,7 @@
           method: 'HEAD',
           cache: 'no-store',
           credentials: 'omit',
-          redirect: 'follow',
+          redirect: 'error',
           signal: activeController.signal
         })
         if (response.ok && !response.headers.has('cf-mitigated')) {
@@ -101,6 +103,8 @@
       if (stopped && attempts >= maxAttempts) {
         stopped = false
         attempts = 0
+        note.textContent = initialNote
+        button.textContent = initialButton
         update()
       }
       await retry()

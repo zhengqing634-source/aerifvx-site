@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v7'
+const CACHE_NAME = 'aerifvx-static-v8'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
@@ -62,14 +62,18 @@ self.addEventListener('fetch', (event) => {
 
   // Only cache Vite's content-hashed static assets. User data and HTML stay network-only.
   const isHashedAsset = /\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|svg|png|webp)$/i.test(url.pathname)
-  if (!isHashedAsset) return
+  const assetsPath = new URL('./assets/', self.registration.scope).pathname
+  if (!isHashedAsset || !url.pathname.startsWith(assetsPath) || url.search ||
+      request.headers.has('authorization') || request.headers.has('range')) return
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME).catch(() => null)
     const cached = cache && await cache.match(request).catch(() => null)
     if (cached) return cached
     const response = await fetch(request)
-    if (cache && response.ok && response.type === 'basic' && !response.redirected &&
+    if (cache && response.status === 200 &&
+        !/\b(?:no-store|private|no-cache)\b/i.test(response.headers.get('cache-control') || '') &&
+        response.type === 'basic' && !response.redirected &&
         !response.headers.has('cf-mitigated') && !/text\/html/i.test(response.headers.get('content-type') || '')) {
       try { event.waitUntil(cache.put(request, response.clone()).catch(() => {})) } catch { /* A full disk must not block the network response. */ }
     }

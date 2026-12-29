@@ -165,6 +165,10 @@ test('offline recovery shows the signal-wave and six-dot loader, then stops afte
   await expect(page.locator('[data-retry-note]')).toContainText('备用服务器入口')
   await page.clock.fastForward(36000)
   await expect(page.locator('[data-retry-count]')).toContainText('8 / 8')
+  await page.locator('[data-reconnect]').click()
+  await expect(page.locator('[data-retry-count]')).toContainText('1 / 8')
+  await expect(page.locator('[data-reconnect]')).toHaveText('立即重新连接')
+  await expect(page.locator('[data-retry-note]')).not.toContainText('备用服务器入口')
 })
 
 test('real reachability probe detects internet failure while navigator.onLine remains true', async ({ page }) => {
@@ -195,4 +199,26 @@ test('offline recovery overlay is mounted on isolated storefront routes', async 
   await expect(page.locator('.offline-overlay.show')).toBeVisible()
   await expect(page.locator('.offline-dots i')).toHaveCount(6)
   await expect(page.locator('.offline-retry-count')).toContainText('0 / 8')
+})
+
+test('an online event alone cannot announce recovery or consume a timed retry', async ({ page }) => {
+  let calls = 0
+  await page.route(url => url.searchParams.has('_ax_health'), route => {
+    calls++
+    return route.abort()
+  })
+  await page.goto('/#/game-store')
+  const count = page.locator('.offline-retry-count')
+  await expect(count).toContainText('0 / 8')
+  await expect(page.locator('.offline-overlay.show')).toBeVisible()
+  const before = calls
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'))
+    window.dispatchEvent(new Event('online'))
+  })
+  await expect.poll(() => calls).toBeGreaterThan(before)
+  await expect(count).toContainText('0 / 8')
+  expect(calls).toBe(before + 1)
+  await expect(page.locator('.net-restore-toast.show')).toHaveCount(0)
+  await expect(page.getByText('网络已连接，可刷新订单确认最新状态。')).toHaveCount(0)
 })
