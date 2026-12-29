@@ -114,16 +114,34 @@
     return
   }
 
-  // Startup fallback: reveal recovery controls after eight seconds without changing the storefront UI.
+  // Startup fallback: keep a live, navigation-relative elapsed timer until the shop renders.
   const scene = document.querySelector('[data-connect-live]')
   if (scene && !/\/loading(?:\.html)?\/?$/.test(location.pathname)) {
-    setTimeout(() => {
-      if (!scene.isConnected) return
-      scene.classList.add('ax-slow')
-      scene.querySelector('.ax-state').textContent = '连接已超过 8 秒'
-      scene.querySelector('.ax-foot p').textContent = '仍在连接，可重试或切换入口'
-      scene.querySelector('[data-reconnect]').hidden = false
-    }, Math.max(0, 8000 - performance.now()))
+    const state = scene.querySelector('.ax-state')
+    const elapsed = scene.querySelector('[data-connect-elapsed]')
+    const reconnect = scene.querySelector('[data-reconnect]')
+    const footnote = scene.querySelector('.ax-foot p')
+    const startedAt = performance.timeOrigin
+    let slowShown = false
+    const updateElapsed = () => {
+      if (!scene.isConnected) {
+        clearInterval(timer)
+        return
+      }
+      const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      if (elapsed) elapsed.textContent = '连接耗时：' + seconds + ' 秒'
+      if (seconds >= 8) {
+        if (!slowShown) {
+          slowShown = true
+          scene.classList.add('ax-slow')
+          reconnect.hidden = false
+        }
+        state.textContent = '连接仍在进行 · 已等待 ' + seconds + ' 秒'
+        if (footnote) footnote.textContent = '连接尚未完成，请继续等待，或重试、切换访问入口'
+      }
+    }
+    updateElapsed()
+    const timer = setInterval(updateElapsed, 250)
   }
   document.querySelector('[data-reconnect]')?.addEventListener('click', () => location.reload())
 })()
