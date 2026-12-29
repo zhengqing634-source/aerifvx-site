@@ -16,6 +16,8 @@ import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
 import { fetchWithTimeout } from '../services/network'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
+// Tiny in-tab cache: avoids repeat cold reads when a visitor navigates back to a merchant page.
+const storefrontMemoryCache = new Map()
 export default function MerchantStorefront(){
  useStoreInteractionEffects()
  const {slug}=useParams()
@@ -35,6 +37,16 @@ export default function MerchantStorefront(){
  async function load(silent=false){
   const now=Date.now()
   if(storefrontRequestRef.current)return storefrontRequestRef.current
+  // Reuse a very recent public snapshot across component remounts. The short
+  // 4-second TTL keeps listings and maintenance state fresh while avoiding
+  // duplicate database round-trips during back/forward navigation.
+  const cached=storefrontMemoryCache.get(slug)
+  if(cached&&now-cached.savedAt<4000){
+   setStore(cached.data.merchant);setProducts(cached.data.products||[]);setCatalogMode(cached.data.catalog_mode||'developer_fallback');setQr(cached.data.payment_qr||DEV)
+   setSelected(current=>cached.data.products?.some(item=>item.product_id===current)?current:(cached.data.products?.[0]?.product_id||''))
+   if(!silent)setLoading(false)
+   return
+  }
   // Focus and visibility events often fire together on mobile browsers.
   // Avoid repeating the same public catalog query on every tab switch.
   if(silent&&now-lastStorefrontLoadRef.current<15000)return
@@ -42,7 +54,7 @@ export default function MerchantStorefront(){
   const request=(async()=>{
    try{
     const d=await api({action:'public_storefront',slug})
-    setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV)
+    setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);storefrontMemoryCache.set(slug,{savedAt:Date.now(),data:d})
     setSelected(current=>d.products?.some(item=>item.product_id===current)?current:(d.products?.[0]?.product_id||''))
    }catch(e){
     if(silent)setMessage('店铺信息暂时无法刷新，当前页面内容仍保留。')
