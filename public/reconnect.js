@@ -121,14 +121,13 @@
     const elapsed = scene.querySelector('[data-connect-elapsed]')
     const reconnect = scene.querySelector('[data-reconnect]')
     const footnote = scene.querySelector('.ax-foot p')
-    const startedAt = performance.timeOrigin
     let slowShown = false
     const updateElapsed = () => {
       if (!scene.isConnected) {
         clearInterval(timer)
         return
       }
-      const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+      const seconds = Math.max(0, Math.floor(performance.now() / 1000))
       if (elapsed) elapsed.textContent = '连接耗时：' + seconds + ' 秒'
       if (seconds >= 8) {
         if (!slowShown) {
