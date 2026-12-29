@@ -13,6 +13,7 @@ import { readBuyerSession, getBuyerSession, BUYER_SESSION_EVENT, buyerAuthentica
 import QuickPaymentModal from '../components/QuickPaymentModal'
 import ShopAccessGate from '../components/ShopAccessGate'
 import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
+import { fetchWithTimeout } from '../services/network'
 const URL='https://pgcveuohlpvygipzbqio.supabase.co',KEY='sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
 const DEV={wechat:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/wechat-qr.png',alipay:'https://raw.githubusercontent.com/zhengqing634-source/cuimop/main/alipay-qr.jpg'}
 export default function MerchantStorefront(){
@@ -29,7 +30,7 @@ export default function MerchantStorefront(){
  const games=useMemo(()=>['全部',...Array.from(new Set(products.map(p=>p.game).filter(Boolean)))],[products])
  const visibleProducts=useMemo(()=>products.filter(p=>activeGame==='全部'||p.game===activeGame),[products,activeGame])
  useSEO({title:store?.store_name||'商家独立商城',description:store?.description||'商家独立商品平台'})
- async function api(payload){const r=await fetch(URL+'/functions/v1/merchant-portal',{method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
+ async function api(payload){const r=await fetchWithTimeout(URL+'/functions/v1/merchant-portal',{method:'POST',cache:'no-store',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();if(!r.ok)throw Error(d.error||'店铺暂不可用');return d}
  async function load(silent=false){if(!silent){setLoading(true);setError('')}try{const d=await api({action:'public_storefront',slug});setStore(d.merchant);setProducts(d.products||[]);setCatalogMode(d.catalog_mode||'developer_fallback');setQr(d.payment_qr||DEV);setSelected(current=>d.products?.some(item=>item.product_id===current)?current:(d.products?.[0]?.product_id||''))}catch(e){if(silent)setMessage('店铺信息暂时无法刷新，当前页面内容仍保留。');else setError(e.message)}finally{if(!silent)setLoading(false)}}
  useEffect(()=>{try{setOrder(JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null'))}catch{setOrder(null)}setSelected('');setActiveGame('全部');setReference('');setFilesOpen(false);setMessage('');setDetailProduct(null);setQuickPaymentOpen(false);load();const refresh=()=>{if(document.visibilityState==='visible')load(true)};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[slug])
  async function createOrder(){
