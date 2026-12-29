@@ -1,16 +1,5 @@
 // Public-route recovery only. Never forward auth tokens, query strings or private fragments.
 (() => {
-// Promote deferred CSS preloads once downloaded; do not leave the app on unstyled HTML.
-  for (const link of document.querySelectorAll('link[rel="preload"][as="style"]')) {
-    const activate = () => {
-      link.rel = 'stylesheet'
-      link.removeAttribute('as')
-    }
-    link.addEventListener('load', activate, { once: true })
-    const resource = performance.getEntriesByName(link.href).at(-1)
-    if (resource && resource.responseEnd > 0) activate()
-  }
-
   const links = document.querySelectorAll('[data-store-entry]')
   const path = location.hash.split('?')[0]
   const route = /^#\/(?:game-store(?:-admin|-merchant|-downloads)?|merchant-admin|buyer-account|buyer-password-recovery|merchant\/[a-zA-Z0-9_-]{1,90}(?:\/downloads)?)$/.test(path) ? path : ''
@@ -57,7 +46,9 @@
           count.textContent = '连接成功'
           progress.style.width = '100%'
           note.textContent = '正在安全地重新载入商城页面。'
-          location.replace(target.href)
+          // A fragment-only replacement leaves the offline document mounted.
+          if (/\/offline(?:\.html)?\/?$/.test(location.pathname)) location.replace(target.href)
+          else location.reload()
           return
         }
       } catch {
@@ -75,7 +66,7 @@
     }
 
     async function retry() {
-      if (stopped || attempts >= maxAttempts) return
+      if (running || stopped || attempts >= maxAttempts) return
       attempts += 1
       status.textContent = `正在进行第 ${attempts} / ${maxAttempts} 次连接尝试…`
       update()
@@ -95,16 +86,18 @@
       status.textContent = '连接暂未恢复，正在等待下一次尝试…'
     }
 
-    function scheduleNext() {
+    function scheduleNext(delay = intervalMs) {
+      clearTimeout(timer)
       if (stopped || attempts >= maxAttempts) return
       timer = setTimeout(async () => {
         await retry()
         scheduleNext()
-      }, intervalMs)
+      }, delay)
     }
 
     button.addEventListener('click', async () => {
-      if (running) return
+      if (running || (stopped && attempts < maxAttempts)) return
+      clearTimeout(timer)
       if (stopped && attempts >= maxAttempts) {
         stopped = false
         attempts = 0
@@ -120,7 +113,7 @@
     update()
     scheduleNext()
     window.addEventListener('online', () => {
-      if (!stopped && !running) probe()
+      if (!stopped && !running) scheduleNext(1000)
     })
     return
   }
@@ -130,13 +123,12 @@
   const scene = document.querySelector('[data-connect-live]')
   if (scene && !/\/loading(?:\.html)?\/?$/.test(location.pathname)) {
     const elapsed = scene.querySelector('[data-connect-elapsed]')
-    const startedAt = performance.now()
     const updateElapsed = () => {
       if (!scene.isConnected) {
         clearInterval(timer)
         return
       }
-      const seconds = Math.floor((performance.now() - startedAt) / 1000)
+      const seconds = Math.floor(performance.now() / 1000)
       if (elapsed) elapsed.textContent = '连接耗时：' + seconds + ' 秒'
     }
     updateElapsed()

@@ -12,7 +12,10 @@ export default defineConfig({
     buildStart() {
       // The preview reuses the inline scene without starting the app or its APIs.
       const source = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
-      const artwork = source.slice(source.indexOf('<style>'), source.indexOf('<script async src="./reconnect.js"'))
+      const start = source.indexOf('<style>')
+      const end = source.indexOf('<script', start)
+      if (start < 0 || end < start) this.error('Missing connection preview markup')
+      const artwork = source.slice(start, end)
       this.emitFile({
         type: 'asset', fileName: 'loading.html',
         source: `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex">

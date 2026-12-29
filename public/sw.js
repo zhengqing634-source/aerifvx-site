@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v6'
+const CACHE_NAME = 'aerifvx-static-v7'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
@@ -6,7 +6,7 @@ const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
-    await cache.addAll([OFFLINE_URL, ICON_URL, RECONNECT_URL])
+    await cache.addAll([OFFLINE_URL, ICON_URL, RECONNECT_URL].map(url => new Request(url, { cache: 'reload' })))
     await self.skipWaiting()
   })())
 })
@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
 // Pages redirects offline.html to /offline. A navigation cannot use a
 // redirected fetch response when the original request has redirect mode manual.
 async function offlinePage() {
-  const page = await caches.match(OFFLINE_URL)
+  const page = await caches.match(OFFLINE_URL, { cacheName: CACHE_NAME })
   if (!page || !page.redirected) return page
   return new Response(page.body, {status: page.status, headers: page.headers})
 }
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (/\/(?:auth|rest|functions|storage|updates)(?:\/|$)/i.test(url.pathname)) return
 
   if (url.href === RECONNECT_URL || url.href === ICON_URL) {
-    event.respondWith(caches.match(request).catch(() => null).then(hit => hit || fetch(request)))
+    event.respondWith(caches.match(request, { cacheName: CACHE_NAME }).catch(() => null).then(hit => hit || fetch(request)))
     return
   }
   if (request.mode === 'navigate') {
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
     const response = await fetch(request)
     if (cache && response.ok && response.type === 'basic' && !response.redirected &&
         !response.headers.has('cf-mitigated') && !/text\/html/i.test(response.headers.get('content-type') || '')) {
-      try { await cache.put(request, response.clone()) } catch { /* A full disk must not block the network response. */ }
+      try { event.waitUntil(cache.put(request, response.clone()).catch(() => {})) } catch { /* A full disk must not block the network response. */ }
     }
     return response
   })())
