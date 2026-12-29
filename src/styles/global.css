@@ -1875,6 +1875,13 @@ body.light .info-row dd.pending { color: var(--text-on-light-faint); }
   to { stroke-dashoffset: 0; }
 }
 
+.offline-card .offline-anim .oa-slash { display:none; }
+.offline-dots { display:flex; align-items:center; justify-content:center; gap:11px; min-height:28px; }
+.offline-dots i { width:8px; height:8px; border-radius:50%; background:linear-gradient(145deg,#fff,#a9eaff); box-shadow:0 0 13px #a9eaff75; animation:offlineDotHop 1.05s ease-in-out infinite; }
+.offline-dots i:nth-child(2){animation-delay:.1s}.offline-dots i:nth-child(3){animation-delay:.2s}.offline-dots i:nth-child(4){animation-delay:.3s}.offline-dots i:nth-child(5){animation-delay:.4s}.offline-dots i:nth-child(6){animation-delay:.5s}
+.offline-retry-count { margin:0; font-size:.82rem; opacity:.78; }
+@keyframes offlineDotHop { 0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-9px);opacity:1} }
+@media(prefers-reduced-motion:reduce){.offline-dots i{animation:none!important}}
 .net-restore-toast {
   position: fixed;
   left: 50%;

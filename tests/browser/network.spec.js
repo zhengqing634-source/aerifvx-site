@@ -162,3 +162,25 @@ test('offline recovery shows the signal-wave and six-dot loader, then stops afte
   await page.clock.fastForward(36000)
   await expect(page.locator('[data-retry-count]')).toContainText('8 / 8')
 })
+
+test('real reachability probe detects internet failure while navigator.onLine remains true', async ({ page }) => {
+  let calls = 0
+  await page.route(url => new URL(url).searchParams.has('_ax_health'), route => { calls += 1; return route.abort() })
+  await page.goto('/#/game-store')
+  await expect(page.locator('.offline-overlay.show')).toBeVisible()
+  await expect(page.locator('.offline-dots i')).toHaveCount(6)
+  await expect(page.locator('.offline-retry-count')).toContainText('0 / 8')
+  expect(await page.evaluate(() => navigator.onLine)).toBe(true)
+  expect(calls).toBeGreaterThan(0)
+})
+
+test('real reachability recovery closes the offline overlay without reloading the page', async ({ page }) => {
+  let online = false
+  await page.route(url => new URL(url).searchParams.has('_ax_health'), route => online ? route.fulfill({ status: 200, body: '' }) : route.abort())
+  await page.goto('/#/game-store')
+  await expect(page.locator('.offline-overlay.show')).toBeVisible()
+  online = true
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.locator('.offline-overlay.show')).toHaveCount(0)
+  await expect(page.locator('.net-restore-toast.show')).toBeVisible()
+})
