@@ -301,8 +301,14 @@ export default function GameStoreAdmin() {
   }
 
   async function loadMerchantAccount(activeSession = merchantSession) {
-    const profileData = await callMerchant({ action: 'profile', ...getAccountDeviceInfo() }, activeSession)
-    const maintenanceData = await callMerchant({ action: 'maintenance_status' }, activeSession)
+    // Profile, maintenance, orders and licenses are independent reads.
+    // Run them together to avoid serial cross-region round trips on login.
+    const [profileData, maintenanceData, orderData, licenseData] = await Promise.all([
+      callMerchant({ action: 'profile', ...getAccountDeviceInfo() }, activeSession),
+      callMerchant({ action: 'maintenance_status' }, activeSession),
+      callMerchant({ action: 'merchant_orders' }, activeSession),
+      callMerchant({ action: 'merchant_licenses' }, activeSession)
+    ])
     setMerchantProfile(profileData.merchant)
     let latestSession = activeSession
     try {
@@ -313,8 +319,8 @@ export default function GameStoreAdmin() {
     localStorage.setItem('aerifvx_merchant_session', JSON.stringify(syncedSession))
     setMerchantSession(syncedSession)
     window.dispatchEvent(new Event('aerifvx-merchant-session'))
-    setMaintenance(maintenanceData.maintenance); setMaintenanceFetchedAt(Date.now())
-    const [orderData, licenseData] = await Promise.all([callMerchant({ action: 'merchant_orders' }, activeSession), callMerchant({ action: 'merchant_licenses' }, activeSession)])
+    setMaintenance(maintenanceData.maintenance)
+    setMaintenanceFetchedAt(Date.now())
     setMerchantOrders(orderData.orders || [])
     setMerchantLicenses(licenseData.licenses || [])
   }
