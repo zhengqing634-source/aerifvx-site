@@ -875,6 +875,16 @@ Deno.serve(async (req: Request) => {
       return json({ catalog: catalog || [], developer_products: custom || [] });
     }
 
+    if (body.action === "set_store_catalog_price") {
+      const productId = String(body.product_id || "");
+      const price = Number(body.price_cents);
+      if (!productId || productId.length > 100 || !Number.isSafeInteger(price) || price <= 0 || price > 100000000) return json({ error: "商品编号或售价无效，请填写大于0且不超过1000000元的价格。" }, 400);
+      const { data, error } = await supabase.from("store_product_catalog").update({ developer_price_cents: price, updated_at: new Date().toISOString() }).eq("product_id", productId).select("product_id,developer_price_cents,updated_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "开发商目录商品不存在。" }, 404);
+      return json({ product: data, storefront_synced: true, merchant_prices_preserved: true });
+    }
+
     if (body.action === "set_store_catalog_product") {
       const productId = String(body.product_id || "");
       if (!productId || productId.length > 100 || typeof body.active !== "boolean") return json({ error: "商品编号或上下架状态无效。" }, 400);
@@ -903,6 +913,16 @@ Deno.serve(async (req: Request) => {
       }).select("product_id,game,product_name,description,duration,price_cents,active,created_at,updated_at").single();
       if (error) throw error;
       return json({ product: data, published: true }, 201);
+    }
+
+    if (body.action === "set_developer_custom_product_price") {
+      const productId = String(body.product_id || "");
+      const price = Number(body.price_cents);
+      if (!/^d_[0-9a-f]{32}$/.test(productId) || !Number.isSafeInteger(price) || price <= 0 || price > 100000000) return json({ error: "开发商商品编号或售价无效。" }, 400);
+      const { data, error } = await supabase.from("store_developer_custom_products").update({ price_cents: price, updated_at: new Date().toISOString() }).eq("product_id", productId).select("product_id,price_cents,updated_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "开发商自有商品不存在。" }, 404);
+      return json({ product: data, storefront_synced: true });
     }
 
     if (body.action === "set_developer_custom_product") {

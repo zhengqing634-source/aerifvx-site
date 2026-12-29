@@ -505,6 +505,28 @@ export default function GameStoreAdmin() {
     finally { setBusy(false); }
   }
 
+  async function changeDeveloperProductPrice(item) {
+    const raw = window.prompt('修改「' + item.game + ' · ' + item.product_name + '」的售价（元）', (item.price_cents / 100).toFixed(2));
+    if (raw === null) return;
+    const value = Number(raw.trim());
+    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
+    setBusy(true); setNotice('');
+    try { await callAdmin({ action: 'set_developer_custom_product_price', product_id: item.product_id, price_cents: Math.round(value * 100) }); await loadDeveloperProducts(); setNotice('开发商自有商品售价已更新。'); }
+    catch (error) { setNotice(error.message || '商品售价更新失败。'); }
+    finally { setBusy(false); }
+  }
+
+  async function changeCatalogPrice(item) {
+    const raw = window.prompt('修改「' + item.game + ' · ' + item.product_name + '」的开发商目录售价（元）', (item.developer_price_cents / 100).toFixed(2));
+    if (raw === null) return;
+    const value = Number(raw.trim());
+    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
+    setBusy(true); setNotice('');
+    try { await callAdmin({ action: 'set_store_catalog_price', product_id: item.product_id, price_cents: Math.round(value * 100) }); await loadDeveloperProducts(); setNotice('开发商目录售价已更新；商家自行设置的售价不会被覆盖。'); }
+    catch (error) { setNotice(error.message || '目录售价更新失败。'); }
+    finally { setBusy(false); }
+  }
+
   async function toggleDeveloperProduct(item) {
     const active = !item.active;
     if (!window.confirm('确定将「' + item.game + ' · ' + item.product_name + '」' + (active ? '重新上架' : '下架') + '？')) return;
@@ -1355,7 +1377,7 @@ export default function GameStoreAdmin() {
                 <h3 style={{marginTop:'1.5rem'}}>开发商自有商品 · {developerProducts.length} 条</h3>
                 {developerProducts.length ? developerProducts.map(item => <article className="developer-file-row" key={item.product_id}>
                   <div><strong>{item.game} · {item.product_name}</strong><small>编号：{item.product_id} · ¥{(item.price_cents/100).toFixed(2)} · {item.duration}</small><small>{item.active?'已上架':'已下架'} · {item.description || '暂无详情'}</small></div>
-                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleDeveloperProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                  <div className="developer-file-actions"><button className="btn btn--ghost" type="button" disabled={busy} onClick={() => changeDeveloperProductPrice(item)}>修改价格</button><button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleDeveloperProduct(item)}>{item.active?'下架':'重新上架'}</button></div>
                 </article>) : <p className="muted">暂无开发商自有商品。</p>}
               </div>
             </details>
@@ -1470,7 +1492,7 @@ export default function GameStoreAdmin() {
                 <div className="review-catalog-grid">
                 {developerCatalog.map(item => <article className="developer-file-row" key={item.product_id}>
                   <div><strong>{item.game} · {item.product_name}</strong><small>{item.product_id} · ¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration} · {item.active?'已上架':'已下架'}</small></div>
-                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                  <div className="developer-file-actions"><button className="btn btn--ghost" type="button" disabled={busy} onClick={() => changeCatalogPrice(item)}>修改价格</button><button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button></div>
                 </article>)}
                 </div>
             </section>

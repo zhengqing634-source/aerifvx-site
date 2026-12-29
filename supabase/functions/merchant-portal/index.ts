@@ -519,7 +519,7 @@ Deno.serve(async (req: Request) => {
       "set_merchant_product", "remove_merchant_product", "save_payment_qr",
       "merchant_archive_all_pending_orders", "merchant_restore_license", "merchant_revoke_license",
       "merchant_archive_order", "analyze_custom_product_source", "publish_custom_product_with_file",
-      "set_custom_product", "remove_custom_product", "register_merchant_file",
+      "set_custom_product", "set_custom_product_price", "remove_custom_product", "register_merchant_file",
       "delete_merchant_file", "update_profile"
     ]);
     if (auditedMerchantActions.has(action)) {
@@ -978,6 +978,19 @@ Deno.serve(async (req: Request) => {
 
     if (action === "set_custom_product") {
       return json({ error: "自有商品必须通过一次性发布流程提交商品名称、价格和商品文件。请重新上传商品文件后发布。" }, 410);
+    }
+
+    if (action === "set_custom_product_price") {
+      const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
+      if (me) throw me;
+      if (!merchant) return json({ error: "商家资料不存在。" }, 404);
+      const productId = String(body.product_id || "");
+      const price = Number(body.price_cents);
+      if (!/^m_[a-f0-9]{32}$/.test(productId) || !Number.isSafeInteger(price) || price <= 0 || price > 100000000) return json({ error: "商品编号或售价无效，请填写大于0且不超过1000000元的价格。" }, 400);
+      const { data, error } = await supabase.from("store_merchant_custom_products").update({ price_cents: price, updated_at: new Date().toISOString() }).eq("merchant_id", merchant.id).eq("product_id", productId).select("product_id,price_cents,updated_at").maybeSingle();
+      if (error) throw error;
+      if (!data) return json({ error: "商品不存在或不属于当前商家。" }, 404);
+      return json({ success: true, product: data, storefront_synced: true });
     }
 
     if (action === "set_custom_product_active") {
