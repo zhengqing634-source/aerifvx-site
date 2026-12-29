@@ -754,3 +754,44 @@ body.light .merchant-admin-review::after{
   .developer-admin-legacy::after,
   .merchant-admin-review::after{animation:none;transform:none}
 }
+
+
+/* 2026-12-29: Desktop two-column developer admin workspace.
+   The original top-level overview stays in the left column; all sections
+   below merchant application review occupy the previously empty right side. */
+.developer-admin-legacy .developer-admin-container{
+  max-width:1440px!important;
+  width:min(100%,1440px)!important;
+}
+.developer-admin-legacy .developer-admin-workspace{
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(360px,.96fr);
+  align-items:start;
+  gap:clamp(14px,2vw,26px);
+  width:100%;
+}
+.developer-admin-legacy .developer-admin-workspace__primary,
+.developer-admin-legacy .developer-admin-workspace__secondary{
+  min-width:0;
+  display:grid;
+  align-content:start;
+  gap:14px;
+}
+.developer-admin-legacy .developer-admin-workspace__primary>*,
+.developer-admin-legacy .developer-admin-workspace__secondary>*{
+  min-width:0;
+  max-width:100%;
+}
+.developer-admin-legacy .developer-admin-workspace__secondary>h3:first-child{
+  margin-top:0!important;
+}
+@media(max-width:900px){
+  .developer-admin-legacy .developer-admin-workspace{
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  .developer-admin-legacy .developer-admin-workspace__primary,
+  .developer-admin-legacy .developer-admin-workspace__secondary{
+    gap:12px;
+  }
+}
