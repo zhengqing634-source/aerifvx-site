@@ -34,7 +34,7 @@ function MaintenanceGiftPanel({ merchants, busy, onGift }) {
         {approvedMerchants.map(merchant => <option key={merchant.id} value={merchant.id}>{merchant.store_name || merchant.username || merchant.slug} · {merchant.slug || '无店铺地址'}</option>)}
       </select>
       <div className="maintenance-purchase-heading"><span>赠送时长</span><strong>{days} 天 · 免费</strong></div>
-      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={event => setDays(Number(event.target.value))} />
+      <input className="arx-maintenance-gift-range" aria-label="赠送服务器维护天数" type="range" min="1" max="365" step="1" value={days} onChange={event => setDays(Number(event.currentTarget.value))} onPointerCancel={() => setDays(value => Math.max(1, Math.min(365, value)))} />
       <div className="maintenance-range-ends"><span>1天</span><span>365天</span></div>
       <div className="maintenance-gift-preview"><span>本次赠送</span><strong>{days * 24} 小时</strong><span>应付 ¥0.00</span></div>
       <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, days)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
@@ -103,28 +103,41 @@ export default function GameStoreAdmin() {
     if (adminRefreshPromiseRef.current) return adminRefreshPromiseRef.current
     if (!activeSession?.refresh_token) throw new Error('管理员登录已过期，请重新登录。')
     adminRefreshPromiseRef.current = (async () => {
-      const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-        method: 'POST',
-        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: activeSession.refresh_token })
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok || !data.access_token || !data.refresh_token) {
-        localStorage.removeItem('aerifvx_store_session')
-        setSession(null)
-        throw new Error('管理员登录凭据已失效，请重新登录。')
+      const controller = new AbortController()
+      const timeoutId = window.setTimeout(() => controller.abort(), 10000)
+      try {
+        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: activeSession.refresh_token }),
+          signal: controller.signal
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.access_token || !data.refresh_token) {
+          localStorage.removeItem('aerifvx_store_session')
+          setSession(null)
+          throw new Error('管理员登录凭据已失效，请重新登录。')
+        }
+        if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) {
+          localStorage.removeItem('aerifvx_store_session')
+          setSession(null)
+          throw new Error('刷新后的账户不具备管理员身份，请使用管理员账户重新登录。')
+        }
+        localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
+        setSession(data)
+        return data
+      } catch (error) {
+        if (error?.name === 'AbortError') throw new Error('管理员会话续期超时（10秒），请检查网络后点击重新读取。')
+        throw error
+      } finally {
+        window.clearTimeout(timeoutId)
       }
-      if (data.user?.email?.toLowerCase() !== ADMIN_EMAIL || !data.user?.email_confirmed_at) {
-        localStorage.removeItem('aerifvx_store_session')
-        setSession(null)
-        throw new Error('刷新后的账户不具备管理员身份，请使用管理员账户重新登录。')
-      }
-      localStorage.setItem('aerifvx_store_session', JSON.stringify(data))
-      setSession(data)
-      return data
     })()
-    try { return await adminRefreshPromiseRef.current }
-    finally { adminRefreshPromiseRef.current = null }
+    const refreshPromise = adminRefreshPromiseRef.current
+    try { return await refreshPromise }
+    finally {
+      if (adminRefreshPromiseRef.current === refreshPromise) adminRefreshPromiseRef.current = null
+    }
   }
 
   async function callAdmin(payload, activeSession = session) {
@@ -285,7 +298,12 @@ export default function GameStoreAdmin() {
   }
 
   async function loadSecurityOverview(activeSession = session) {
-    if (!activeSession?.access_token || securityRequestRef.current) return
+    if (!activeSession?.access_token) {
+      setSecurityLoading(false)
+      setSecurityLoadError('管理员登录状态不可用，请重新登录后读取安全数据。')
+      return
+    }
+    if (securityRequestRef.current) return
     securityRequestRef.current = true
     setSecurityLoading(true)
     setSecurityLoadError('')
