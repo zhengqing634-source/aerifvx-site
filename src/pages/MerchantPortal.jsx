@@ -294,7 +294,7 @@ export default function MerchantPortal(){
   const raw=window.prompt('修改「'+item.game+' · '+item.product_name+'」的售价（元）',(item.price_cents/100).toFixed(2));
   if(raw===null)return;
   const value=Number(raw.trim());
-  if(!Number.isFinite(value)||value<=0||value>1000000||!/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(raw.trim())){setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。');return}
+  if(!Number.isFinite(value)||value<=0||value>1000000||!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw.trim())){setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。');return}
   setBusy(true);setNotice('');
   try{const d=await portal({action:'set_custom_product_price',product_id:item.product_id,price_cents:Math.round(value*100)});setCustomProducts(old=>old.map(x=>x.product_id===item.product_id?{...x,...d.product}:x));setNotice('自有商品售价已保存，公开商家店铺已同步更新')}
   catch(e){setNotice(e.message||'商品售价更新失败')}

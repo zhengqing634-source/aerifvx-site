@@ -509,7 +509,7 @@ export default function GameStoreAdmin() {
     const raw = window.prompt('修改「' + item.game + ' · ' + item.product_name + '」的售价（元）', (item.price_cents / 100).toFixed(2));
     if (raw === null) return;
     const value = Number(raw.trim());
-    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
+    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\d{1,7}(?:\.\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
     setBusy(true); setNotice('');
     try { await callAdmin({ action: 'set_developer_custom_product_price', product_id: item.product_id, price_cents: Math.round(value * 100) }); await loadDeveloperProducts(); setNotice('开发商自有商品售价已更新。'); }
     catch (error) { setNotice(error.message || '商品售价更新失败。'); }
@@ -520,7 +520,7 @@ export default function GameStoreAdmin() {
     const raw = window.prompt('修改「' + item.game + ' · ' + item.product_name + '」的开发商目录售价（元）', (item.developer_price_cents / 100).toFixed(2));
     if (raw === null) return;
     const value = Number(raw.trim());
-    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\\d{1,7}(?:\\.\\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
+    if (!Number.isFinite(value) || value <= 0 || value > 1000000 || !/^\d{1,7}(?:\.\d{1,2})?$/.test(raw.trim())) { setNotice('请输入大于0且不超过1000000元、最多两位小数的有效价格。'); return; }
     setBusy(true); setNotice('');
     try { await callAdmin({ action: 'set_store_catalog_price', product_id: item.product_id, price_cents: Math.round(value * 100) }); await loadDeveloperProducts(); setNotice('开发商目录售价已更新；商家自行设置的售价不会被覆盖。'); }
     catch (error) { setNotice(error.message || '目录售价更新失败。'); }
