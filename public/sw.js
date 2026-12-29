@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v2'
+const CACHE_NAME = 'aerifvx-static-v3'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
@@ -18,6 +18,14 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim()
   })())
 })
+
+// Pages redirects offline.html to /offline. A navigation cannot use a
+// redirected fetch response when the original request has redirect mode manual.
+async function offlinePage() {
+  const page = await caches.match(OFFLINE_URL)
+  if (!page || !page.redirected) return page
+  return new Response(page.body, {status: page.status, headers: page.headers})
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
@@ -42,9 +50,9 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(request, { signal: controller.signal })
         if (![502,503,504].includes(response.status) || response.headers.has('cf-mitigated')) return response
-        return await caches.match(OFFLINE_URL).catch(() => null) || response
+        return await offlinePage().catch(() => null) || response
       } catch {
-        return await caches.match(OFFLINE_URL) || Response.error()
+        return await offlinePage() || Response.error()
       } finally {
         clearTimeout(timer)
       }
