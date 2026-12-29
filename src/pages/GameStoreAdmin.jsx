@@ -1,5 +1,5 @@
 // Admin reliability patch: bounded auth refresh and frame-batched mobile quota slider.
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
@@ -90,6 +90,36 @@ function MaintenanceGiftPanel({ merchants, busy, onGift }) {
       <button className="btn btn--primary" disabled={busy || !merchantId} onClick={() => onGift(merchantId, pendingDaysRef.current)}>{busy ? '正在赠送…' : '确认赠送 ' + days + ' 天'}</button>
     </section>
   )
+}
+
+// Keep the DOM and tab order stable when a card expands or receives new data.
+function ReviewWorkspace({ children }) {
+  const workspace = useRef(null)
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const grid = workspace.current
+    const cards = Array.from(grid.children)
+    const resize = () => {
+      const style = getComputedStyle(grid)
+      const unit = parseFloat(style.gridAutoRows)
+      const gap = parseFloat(style.columnGap)
+      const spans = cards.map(card => Math.ceil((card.offsetHeight + gap) / unit))
+      cards.forEach((card, i) => {
+        const end = 'span ' + spans[i]
+        if (card.style.gridRowEnd !== end) card.style.gridRowEnd = end
+      })
+    }
+    grid.classList.add('is-measured')
+    resize()
+    const observer = new ResizeObserver(resize)
+    cards.forEach(card => observer.observe(card, { box: 'border-box' }))
+    return () => {
+      observer.disconnect()
+      grid.classList.remove('is-measured')
+      cards.forEach(card => { card.style.gridRowEnd = '' })
+    }
+  }, [])
+  return <div className="developer-admin-workspace" ref={workspace}>{children}</div>
 }
 
 export default function GameStoreAdmin() {
@@ -1052,7 +1082,7 @@ export default function GameStoreAdmin() {
         document.body
       )}
 
-      <div className="container developer-admin-container" style={{ maxWidth: 1440, width: '100%' }}>
+      <div className="container developer-admin-container">
         <div className="store-admin-theme-bar"><StoreThemeToggle /></div>
         <span className="index-no">AERIFVX / STORE ADMIN</span>
         <h1 className="display-m">商城订单审核</h1>
@@ -1081,9 +1111,8 @@ export default function GameStoreAdmin() {
             </div>
 
             {busy && <LoadingIndicator label="正在获取订单、商家及授权数据…" variant="bar" />}
-            <div className="developer-admin-workspace">
-          <div className="developer-admin-workspace__primary">
-<details className="admin-section-accordion" open>
+            <ReviewWorkspace>
+            <details className="admin-section-accordion" open>
               <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常检测 · 自动封禁 · IP 黑名单 · 管理员操作</span></summary>
               <div className="admin-section-accordion-body" style={{display:'grid',gap:'1rem'}}>
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
@@ -1256,7 +1285,7 @@ export default function GameStoreAdmin() {
             </div>
           </details>
 
-                      <details className="admin-section-accordion">
+            <details className="admin-section-accordion">
             <summary><strong>商家入驻审核 · 待审核 {merchants.filter(item => item.status === 'pending').length} 条</strong><span>全部入驻申请统一展开 · 默认收起，点击展开</span></summary>
             <div className="admin-section-accordion-body">
             <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'1rem'}}><h3 style={{margin:0}}>商家申请记录 · {merchants.length} 条</h3><button className="btn btn--ghost" type="button" disabled={busy} onClick={async()=>{setBusy(true);try{const latest=await callAdmin({action:'list_merchants'},session);setMerchants(latest.merchants||[]);setNotice('商家审核列表已从服务器刷新。最新记录：'+(latest.merchants||[]).length+' 条')}catch(e){setNotice(e.message||'刷新商家审核列表失败')}finally{setBusy(false)}}}>刷新审核列表</button></div>
@@ -1284,10 +1313,8 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无商家入驻申请。</p>}
             </div>
           </details>
-          </div>
-          <div className="developer-admin-workspace__secondary">
-
-            <h3 style={{ marginTop: '2rem' }}>商家服务器维护费审核</h3>
+            <section className="admin-section-accordion">
+            <h3>商家服务器维护费审核</h3>
             <p className="store-note">商家自主购买维护费 ¥6.45 / 24小时。核实真实到账后，按申请天数自动累计维护期限。</p>
             {maintenancePayments.length ? maintenancePayments.map(payment => (
               <article key={payment.id} style={{borderTop:'1px solid var(--hairline)',padding:'1rem 0',display:'grid',gap:'.45rem'}}>
@@ -1302,6 +1329,7 @@ export default function GameStoreAdmin() {
               </article>
             )) : <p className="muted">暂无待审核维护费申请。</p>}
 
+            </section>
             <MaintenanceGiftPanel merchants={merchants} busy={busy} onGift={giftMerchantMaintenance} />
             <details className="admin-section-accordion" open>
               <summary><strong>开发商商品发布与上下架</strong><span>开发商自有商品独立管理 · 状态同步到开发商商城</span></summary>
@@ -1326,16 +1354,11 @@ export default function GameStoreAdmin() {
                   <div><strong>{item.game} · {item.product_name}</strong><small>编号：{item.product_id} · ¥{(item.price_cents/100).toFixed(2)} · {item.duration}</small><small>{item.active?'已上架':'已下架'} · {item.description || '暂无详情'}</small></div>
                   <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleDeveloperProduct(item)}>{item.active?'下架':'重新上架'}</button>
                 </article>) : <p className="muted">暂无开发商自有商品。</p>}
-                <h3 style={{marginTop:'1.5rem'}}>开发商原有目录商品上下架</h3>
-                <p className="store-note">此处控制原有开发商授权目录。下架后开发商商城不再显示；依赖该目录的商家转售商品也会同步隐藏。商家自行发布的自有商品不受影响。</p>
-                {developerCatalog.map(item => <article className="developer-file-row" key={item.product_id}>
-                  <div><strong>{item.game} · {item.product_name}</strong><small>{item.product_id} · ¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration} · {item.active?'已上架':'已下架'}</small></div>
-                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button>
-                </article>)}
               </div>
             </details>
 
-            <h3 style={{ marginTop: '2rem' }}>激活项目管理中心</h3>
+            <section className="admin-section-accordion">
+            <h3>激活项目管理中心</h3>
             <p className="store-note">为未来接入的游戏客户端或激活服务登记项目。项目密钥只在创建 / 轮换时显示一次；数据库仅保存 SHA-256 摘要。当前网关只验证 AeRifvX 授权，不会自动操作第三方游戏账号。</p>
             <div className="activation-project-form">
               <label className="store-label">项目代码（唯一标识，如 delta-client）</label>
@@ -1364,34 +1387,9 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无激活项目。创建后将在此处管理。</p>}
 
 
-            <h3 id="developer-project-downloads" style={{ marginTop: '2rem', scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
-            <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
-            <div className="developer-file-form">
-              <label className="store-label">关联商品</label>
-              <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
-                {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
-              </select>
-              <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）</label>
-              <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/><small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
-              <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）</label>
-              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId || fileProductId.startsWith("d_")} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
-              <label className="store-label">运行文件说明（选填）</label>
-              <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
-              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
-            </div>
-            {developerSourceFiles.map(source => (
-              <article className="developer-file-row" key={source.id}>
-                <div><strong>源码扫描 · {source.product_id}</strong><small>{source.file_name} · {(source.file_size / 1024 / 1024).toFixed(2)} MB</small><small>扫描：{source.source_analysis_status} · 授权：{source.authorization_mode}</small><small>工程：{source.source_project_type || '待识别'} · 适配：{source.source_adapter_status || '未评估'} · 构建：{source.source_build_status || '未开始'}</small><small>{source.source_analysis_note || '等待扫描'}</small></div>
-              </article>
-            ))}
-            {projectFiles.length ? projectFiles.map(file => (
-              <article className="developer-file-row" key={file.id}>
-                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
-                {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
-              </article>
-            )) : <p className="muted">暂无项目运行文件。</p>}
-
-            <h3 style={{ marginTop: '2rem' }}>付款已核实 · 待交付订单</h3>
+            </section>
+            <section className="admin-section-accordion">
+            <h3>付款已核实 · 待交付订单</h3>
             <p className="store-note">此处单独显示已确认真实到账、但授权适配或授权模式仍未完成的订单。付款审核已完成不代表软件交付完成；未完成适配的商品不会开放下载或错误签发中央授权。</p>
             {deliveryPending.length ? deliveryPending.map(item => (
               <article key={item.id} className="developer-file-row">
@@ -1405,6 +1403,7 @@ export default function GameStoreAdmin() {
               </article>
             )) : <p className="muted">暂无待交付订单。</p>}
 
+            </section>
             <details className="admin-section-accordion">
             <summary><strong>已发放授权</strong><span>全部授权统一展开 · 默认收起，点击展开</span></summary>
             <div className="admin-section-accordion-body">
@@ -1426,9 +1425,52 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">暂无授权记录。</p>}
             </div>
           </details>
-          </div>
-        </div>
-
+            </ReviewWorkspace>
+            <section className="admin-section-accordion review-files">
+            <h3 id="developer-project-downloads" style={{ scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
+            <p className="store-note">每个商品必须同时上传至少一个运行文件与源码 ZIP。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <div className="developer-file-form review-file-fields">
+              <label className="store-label">关联商品
+              <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
+                {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
+              </select>
+              </label>
+              <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）
+              <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/>
+              <small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
+              </label>
+              <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）
+              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId || fileProductId.startsWith("d_")} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+              </label>
+              <label className="store-label">运行文件说明（选填）
+              <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
+              </label>
+              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
+            </div>
+            <div className="review-catalog-grid">
+            {developerSourceFiles.map(source => (
+              <article className="developer-file-row" key={source.id}>
+                <div><strong>源码扫描 · {source.product_id}</strong><small>{source.file_name} · {(source.file_size / 1024 / 1024).toFixed(2)} MB</small><small>扫描：{source.source_analysis_status} · 授权：{source.authorization_mode}</small><small>工程：{source.source_project_type || '待识别'} · 适配：{source.source_adapter_status || '未评估'} · 构建：{source.source_build_status || '未开始'}</small><small>{source.source_analysis_note || '等待扫描'}</small></div>
+              </article>
+            ))}
+            {projectFiles.length ? projectFiles.map(file => (
+              <article className="developer-file-row" key={file.id}>
+                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
+                {file.status === 'active' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
+              </article>
+            )) : <p className="muted">暂无项目运行文件。</p>}
+            </div>
+            </section>
+            <section className="admin-section-accordion review-catalog">
+                <h3>开发商原有目录商品上下架</h3>
+                <p className="store-note">此处控制原有开发商授权目录。下架后开发商商城不再显示；依赖该目录的商家转售商品也会同步隐藏。商家自行发布的自有商品不受影响。</p>
+                <div className="review-catalog-grid">
+                {developerCatalog.map(item => <article className="developer-file-row" key={item.product_id}>
+                  <div><strong>{item.game} · {item.product_name}</strong><small>{item.product_id} · ¥{(item.developer_price_cents/100).toFixed(2)} / {item.duration} · {item.active?'已上架':'已下架'}</small></div>
+                  <button className={item.active?'btn btn--ghost':'btn btn--primary'} type="button" disabled={busy} onClick={() => toggleCatalogProduct(item)}>{item.active?'下架':'重新上架'}</button>
+                </article>)}
+                </div>
+            </section>
           </div>
         )}
 

@@ -756,104 +756,114 @@ body.light .merchant-admin-review::after{
 }
 
 
-/* 2026-12-29: Desktop two-column developer admin workspace.
-   The original top-level overview stays in the left column; all sections
-   below merchant application review occupy the previously empty right side. */
-.developer-admin-legacy .developer-admin-container{
-  max-width:1440px!important;
-  width:min(100%,1440px)!important;
+/* Keep oversized decorative layers within the page at every zoom level. */
+.section.developer-admin-legacy.arx-review-ambient{
+  overflow:hidden;
+  overflow:clip;
+  padding-block:clamp(26px,4vw,64px);
 }
-.developer-admin-legacy .developer-admin-workspace{
+.developer-admin-legacy .developer-admin-container{
+  width:100%;
+  max-width:1760px;
+  margin-inline:auto;
+  padding-inline:clamp(10px,2vw,36px);
+}
+.developer-admin-legacy .developer-admin-container>.store-account{
+  padding:clamp(12px,1.65vw,26px);
+  border-radius:20px;
+  margin-top:16px;
+}
+.developer-admin-legacy .store-account>.auth-actions{margin-top:0}
+.developer-admin-legacy .developer-admin-workspace,
+.developer-admin-legacy .review-catalog-grid{
+  --review-gap:clamp(12px,1.2vw,20px);
   display:grid;
-  grid-template-columns:minmax(0,1.04fr) minmax(360px,.96fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--review-gap);
   align-items:start;
-  gap:clamp(14px,2vw,26px);
+  margin-top:var(--review-gap);
+}
+.developer-admin-legacy .developer-admin-workspace.is-measured{
+  grid-auto-rows:4px;
+  row-gap:0;
+}
+.developer-admin-legacy .developer-admin-workspace>*,
+.developer-admin-legacy .review-catalog-grid>.developer-file-row,
+.developer-admin-legacy .store-account>.review-catalog{
+  margin:0;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.developer-admin-legacy .developer-admin-workspace>section>h3:first-child,
+.developer-admin-legacy .review-catalog>h3{margin-top:0}
+.developer-admin-legacy .developer-admin-workspace .auth-actions{flex-wrap:wrap}
+.developer-admin-legacy .developer-admin-workspace .auth-actions>div{min-width:0}
+.developer-admin-legacy .developer-admin-workspace .auth-actions>.auth-actions{
+  margin-top:0;
   width:100%;
 }
-.developer-admin-legacy .developer-admin-workspace__primary,
-.developer-admin-legacy .developer-admin-workspace__secondary{
-  min-width:0;
-  display:grid;
-  align-content:start;
-  gap:14px;
-}
-.developer-admin-legacy .developer-admin-workspace__primary>*,
-.developer-admin-legacy .developer-admin-workspace__secondary>*{
+.developer-admin-legacy .developer-admin-workspace .btn,
+.developer-admin-legacy .developer-admin-workspace .store-input{
   min-width:0;
   max-width:100%;
 }
-.developer-admin-legacy .developer-admin-workspace__secondary>h3:first-child{
-  margin-top:0!important;
+.developer-admin-legacy .developer-admin-workspace .btn{
+  white-space:normal;
+  text-align:center;
+  padding-inline:14px;
 }
-@media(max-width:900px){
-  .developer-admin-legacy .developer-admin-workspace{
-    grid-template-columns:minmax(0,1fr);
-    gap:12px;
-  }
-  .developer-admin-legacy .developer-admin-workspace__primary,
-  .developer-admin-legacy .developer-admin-workspace__secondary{
-    gap:12px;
-  }
+.developer-admin-legacy .admin-section-accordion-body,
+.developer-admin-legacy .developer-file-form,
+.developer-admin-legacy .activation-project-form{
+  grid-template-columns:minmax(0,1fr);
 }
-
-
-/* 2026-12-29: Fill the actual phone/browser viewport and distribute admin
-   panels as equal-width grid items instead of two long independent columns.
-   Some Android browsers request desktop layout; the coarse-pointer rule
-   catches those devices even when their CSS viewport is wider than the glass. */
-@media (max-width: 1100px), (pointer: coarse) {
-  .developer-admin-legacy .developer-admin-container {
-    width: min(100vw, 1680px) !important;
-    max-width: none !important;
-    margin-left: calc(50% - 50vw) !important;
-    margin-right: calc(50% - 50vw) !important;
-    padding-left: clamp(12px, 2.2vw, 24px) !important;
-    padding-right: clamp(12px, 2.2vw, 24px) !important;
-    box-sizing: border-box !important;
+@media(min-width:1240px){
+  .developer-admin-legacy .developer-admin-workspace,
+  .developer-admin-legacy .review-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:739px){
+  .developer-admin-legacy .developer-admin-workspace,
+  .developer-admin-legacy .review-catalog-grid{grid-template-columns:minmax(0,1fr)}
+  .developer-admin-legacy .store-account>.auth-actions .btn{
+    min-width:0;
+    padding-inline:6px;
+    white-space:normal;
+    text-align:center;
   }
 }
-@media (min-width: 520px) and (max-width: 1100px), (pointer: coarse) {
-  .developer-admin-legacy .developer-admin-workspace {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-flow: row dense;
-    align-items: start;
-    gap: clamp(10px, 1.8vw, 18px) !important;
-    width: 100% !important;
-  }
-  .developer-admin-legacy .developer-admin-workspace__primary,
-  .developer-admin-legacy .developer-admin-workspace__secondary {
-    display: contents !important;
-  }
-  .developer-admin-legacy .developer-admin-workspace > * {
-    min-width: 0 !important;
-    width: 100%;
-    max-width: 100% !important;
-    align-self: start;
-  }
-  .developer-admin-legacy .developer-admin-workspace > h3,
-  .developer-admin-legacy .developer-admin-workspace > p {
-    grid-column: 1 / -1;
-  }
+.developer-admin-legacy .store-account>.review-files{
+  margin:0 0 clamp(12px,1.2vw,20px);
+  overflow-wrap:anywhere;
 }
-@media (max-width: 519px) {
-  .developer-admin-legacy .developer-admin-container {
-    width: 100% !important;
-    margin-inline: 0 !important;
-    padding-inline: 12px !important;
-  }
-  .developer-admin-legacy .developer-admin-workspace {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 12px !important;
-  }
-  .developer-admin-legacy .developer-admin-workspace__primary,
-  .developer-admin-legacy .developer-admin-workspace__secondary {
-    display: contents !important;
-  }
-  .developer-admin-legacy .developer-admin-workspace > * {
-    min-width: 0 !important;
-    width: 100%;
-    max-width: 100% !important;
-  }
+.developer-admin-legacy .review-files>h3{margin-top:0}
+.developer-admin-legacy .review-file-fields{
+  max-width:none;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+.developer-admin-legacy .review-file-fields .store-label{
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:8px;
+  min-width:0;
+  margin:0;
+}
+.developer-admin-legacy .review-file-fields .store-input{
+  min-width:0;
+  font-size:.9rem;
+}
+.developer-admin-legacy .review-file-fields>.btn{
+  grid-column:1/-1;
+  justify-self:start;
+  white-space:normal;
+}
+.developer-admin-legacy .review-catalog-grid .developer-file-row{
+  grid-template-columns:minmax(0,1fr);
+}
+.developer-admin-legacy .review-catalog-grid .developer-file-row>.btn{justify-self:start}
+body.light .developer-admin-legacy .store-message{color:#25465f}
+@media(max-width:739px){
+  .developer-admin-legacy .review-file-fields{grid-template-columns:minmax(0,1fr)}
 }
