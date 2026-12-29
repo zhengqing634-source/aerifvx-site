@@ -7,6 +7,7 @@ import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
 import {getAccountDeviceInfo} from '../services/accountDevice'
+import { fetchWithTimeout } from '../services/network'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -192,10 +193,10 @@ export default function GameStoreAdmin() {
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
     const controller = new AbortController()
-    const timeoutId = window.setTimeout(() => controller.abort(), 18000)
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000)
     try {
       const send = async token => {
-        const response = await fetch(`${SUPABASE_URL}/functions/v1/store-admin`, {
+        const response = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/store-admin`, {
           method: 'POST',
           headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
