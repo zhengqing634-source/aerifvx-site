@@ -58,14 +58,126 @@
     />
   </head>
   <body>
-    <div id="root"><div style="padding:3rem 6%;background:#101d32;color:white;font:16px/2 system-ui">
-      正在连接 AeRifvX，若长时间没有响应，请尝试其他入口。<br>
-<nav aria-label="商城备用入口" style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://ax.xavio.icu/">主站商城</a>
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://aerifvx-site.pages.dev/">Pages 商城</a>
-      <a data-store-entry style="color:#9ce8ff" rel="noreferrer noopener" target="_blank" href="https://zhengqing634-source.github.io/aerifvx-site/">GitHub 商城</a>
-    </nav>    </div></div>
+    <style>
+      #ax-dawn{--ice:#bcfaff;position:fixed;inset:0;z-index:2147483647;overflow:auto;color:white;font:normal 14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:center;background:#314e9c;isolation:isolate}
+      #ax-dawn *{box-sizing:border-box}
+      #ax-dawn .ax-scene{position:relative;min-height:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse 72% 26% at 51% 67%,#fff9ce 0%,#ffd5ac 21%,#ff9ca779 50%,transparent 85%),radial-gradient(ellipse 70% 55% at 0 35%,#43d8f489,transparent 81%),linear-gradient(#141e60,#345aba 32%,#958ee7 51%,#ffc3d1 65%,#f1abbe 68%,#656ec7 78%,#213976 91%,#172754)}
+      #ax-dawn .ax-sky{position:absolute;inset:0;width:100%;height:67%;opacity:.93}
+      #ax-dawn .ax-fold{position:absolute;top:42%;left:0;width:100%;height:37%}
+      #ax-dawn .ax-gleam{position:absolute;left:50%;top:67%;width:min(84vw,740px);height:21%;transform:translateX(-50%)}
+      #ax-dawn .ax-sun{position:absolute;top:67%;left:50%;width:min(12vw,9vh);aspect-ratio:1;transform:translate(-50%,-65%);border-radius:50%;background:#fffde0;box-shadow:0 0 24px 12px #fff9c998,0 0 65px 30px #ffbc9177}
+      #ax-dawn .ax-comet{position:absolute;top:7%;right:2%;width:min(32vw,250px);height:1px;background:linear-gradient(90deg,white,transparent);transform-origin:left;animation:ax-flight 8s infinite both}
+      #ax-dawn .ax-comet:before{content:"";position:absolute;width:3px;height:3px;top:-1px;left:0;border-radius:50%;background:white;box-shadow:0 0 8px 2px #9cfaff}
+      #ax-dawn .ax-center{position:absolute;left:50%;top:32%;width:100%;transform:translate(-50%,-50%)}
+      #ax-dawn .ax-emblem{display:block;width:min(70vw,34vh,320px);height:auto;margin:0 auto;overflow:visible;animation:ax-float 5s ease-in-out infinite}
+      #ax-dawn .ax-name{display:block;margin:-.05em auto .46em;color:white;font:600 clamp(34px,5.5vh,58px)/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:.04em;text-shadow:0 3px 22px #2d399344}
+      #ax-dawn .ax-state{font-size:clamp(14px,1.9vh,18px);letter-spacing:.2em;font-weight:500;text-shadow:0 1px 6px #25367799}
+      #ax-dawn .ax-track{position:relative;width:min(56vw,300px);height:4px;overflow:hidden;border-radius:5px;background:#fff5;margin:16px auto 0}
+      #ax-dawn .ax-track i{display:block;position:absolute;inset:0;background:linear-gradient(90deg,#aefaff,white 60%,#d9feff);border-radius:6px;transform-origin:left;animation:ax-progress 2s cubic-bezier(.5,0,.25,1) infinite both}
+      #ax-dawn .ax-track i+i{animation-delay:1s}
+      #ax-dawn .ax-foot{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));left:0;right:0;padding:0 12px;color:#f4f7ff}
+      #ax-dawn .ax-foot p{margin:0 0 15px;color:inherit;font-size:13px;letter-spacing:.05em;text-shadow:0 1px 4px #172754}
+      #ax-dawn nav{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+      #ax-dawn a:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 clamp(12px,4vw,26px);gap:12px;color:white;text-decoration:none;border-radius:40px;border:1px solid #ffffff68;background:linear-gradient(140deg,#ffffff30,#d6eaff0c);box-shadow:inset 0 1px #ffffff20,0 6px 18px #14275930;font-size:14px;transition:background .2s,transform .2s}
+      #ax-dawn a:not([hidden]):after{content:"↗";font:17px/1 Arial;color:var(--ice)}
+      #ax-dawn a:hover,#ax-dawn a:focus-visible{background:#ffffff44}
+      #ax-dawn a:active{transform:scale(.97)}
+      #ax-dawn .ax-flicker{animation:ax-shine 3.3s ease-in-out infinite alternate}
+      #ax-dawn .ax-water{animation:ax-ripple 4.2s ease-in-out infinite alternate;transform-origin:center}
+      #ax-dawn .ax-orbit{animation:ax-loop 13s linear infinite}
+      @keyframes ax-loop{to{stroke-dashoffset:-620}}
+      @keyframes ax-shine{from{opacity:.28}to{opacity:1}}
+      @keyframes ax-ripple{from{transform:scaleX(.85);opacity:.56}to{transform:scaleX(1.1);opacity:.96}}
+      @keyframes ax-flight{0%{transform:rotate(-27deg) translateX(15vw);opacity:0}6%{opacity:1}20%,100%{transform:rotate(-27deg) translateX(-55vw);opacity:0}}
+      @keyframes ax-float{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}
+      @keyframes ax-progress{0%{transform:translateX(-22%) scaleX(.2)}43%{transform:translateX(28%) scaleX(.49)}75%,100%{transform:translateX(102%) scaleX(.08)}}
+      @media(max-height:595px){#ax-dawn .ax-scene{min-height:450px}#ax-dawn .ax-center{top:29%}#ax-dawn .ax-emblem{width:145px}#ax-dawn .ax-name{font-size:28px;margin-bottom:7px}#ax-dawn .ax-track{margin-top:8px}#ax-dawn .ax-foot{bottom:3%}#ax-dawn .ax-foot p{margin-bottom:7px}}
+      @media(prefers-reduced-motion:reduce){#ax-dawn *{animation:none!important}}
+    </style>
+    <div id="ax-dawn">
+      <div class="ax-scene">
+        <svg class="ax-sky" viewBox="0 0 500 500" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <pattern id="ax-sparks" width="139" height="121" patternUnits="userSpaceOnUse">
+              <path stroke="#fff" stroke-linecap="round" stroke-width="1.45" d="M14 43h.1m32 24h.1m67-41h.1m-19 83h.1M64 14h.1"/>
+              <path stroke="#d7efff" stroke-width=".8" d="M24 75h1M30 13h1M51 97h1M101 64h1M125 87h1M78 52h1M4 112h1"/>
+            </pattern>
+            <linearGradient id="ax-haze" x2="0" y2="1"><stop stop-color="#8deeff" stop-opacity="0"/><stop offset="1" stop-color="#aeeaff" stop-opacity=".21"/></linearGradient>
+            <path id="ax-spark" d="M0-6Q.6-.7 4 0Q.6.7 0 6Q-.6.7-4 0Q-.6-.7 0-6" fill="white"/>
+          </defs>
+          <path d="M0 160Q85 69 265 95T500 5V0H0Z" fill="url(#ax-haze)"/>
+          <path d="M0 114C160 7 338 184 500 40V0H0Z" fill="url(#ax-haze)" opacity=".56"/>
+          <path d="M0 0H500V370H0Z" fill="url(#ax-sparks)" opacity=".65"/>
+          <g class="ax-flicker"><use href="#ax-spark" x="71" y="86"/><use href="#ax-spark" x="439" y="254"/><use href="#ax-spark" x="144" y="290"/><use href="#ax-spark" x="324" y="45"/></g>
+          <g class="ax-flicker" style="animation-delay:-2.8s"><use href="#ax-spark" x="392" y="138"/><use href="#ax-spark" x="88" y="217"/><use href="#ax-spark" x="198" y="41"/></g>
+        </svg>
+        <div class="ax-comet"></div><div class="ax-comet" style="right:65%;top:16%;animation-delay:-4.1s"></div>
+        <div class="ax-sun"></div>
+                <svg class="ax-fold" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="ax-range" x2="0" y2="1"><stop stop-color="#796bd1"/><stop offset="1" stop-color="#edabc7"/></linearGradient>
+            <linearGradient id="ax-back" x2="0" y2="1"><stop stop-color="#4947a4"/><stop offset="1" stop-color="#9d92ec"/></linearGradient>
+            <linearGradient id="ax-cliff" x2=".1" y2="1"><stop stop-color="#26387f"/><stop offset="1" stop-color="#5d64c1"/></linearGradient>
+            <linearGradient id="ax-lake" x2="0" y2="1"><stop stop-color="#ffdfb9"/><stop offset=".23" stop-color="#f6b2c0"/><stop offset="1" stop-color="#7775ca" stop-opacity="0"/></linearGradient>
+          </defs>
+          <path fill="url(#ax-range)" d="M0 87 64 133 93 121 148 174 178 155 228 186 245 184 288 203H313L357 186 377 189 434 151 449 160 514 104 540 130 600 92V215H0Z"/>
+          <path fill="#ffd0cc" opacity=".8" d="M93 121 148 174 110 149 118 160 94 140 86 145ZM178 155 222 182 194 171 198 179 182 165 156 174ZM514 104 449 160 489 138 477 155 507 128 520 130Z"/>
+          <path fill="url(#ax-back)" d="M0 76 42 122 58 119 88 151 119 166 133 178 165 173 215 196 260 204 0 212ZM600 65 551 130 532 125 497 157 478 160 457 181 428 174 375 197 341 204 600 212Z"/>
+          <path fill="url(#ax-lake)" d="M0 203H600V300H0Z"/>
+          <path fill="url(#ax-cliff)" d="M0 115 34 152 57 155 115 190 148 192 176 203 213 207 0 215ZM600 108 558 157 522 163 489 189 461 193 437 204 394 209 600 218Z"/>
+          <path fill="#394690" d="M0 171 49 196 85 201 110 215 161 221 0 232ZM600 182 567 202 551 202 526 216 442 228 600 236Z"/>
+          <path fill="#27387b" d="M0 205 45 220 79 226 94 236 142 245 0 254ZM600 209 578 229 556 233 539 244 482 254 600 269Z"/>
+          <path stroke="#ffeede" stroke-width="1.3" stroke-linecap="round" opacity=".8" d="M223 205h144m-232 9h48m242 2h62M41 234h21m97-7h33m170-3h42m-20 13h72m-272 9h59m-115 12h31m281 7h43m-96 10h20"/>
+          <g fill="none" stroke="#5d568d" stroke-width="2" stroke-linecap="round"><path d="M370 134q10-2 14 5 4-9 13-10M405 118q6-2 10 3 2-6 8-7M415 142q6-2 10 3 2-6 8-7"/></g>
+        </svg>
+        <svg class="ax-gleam" viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke="#fff5c8">
+            <path class="ax-water" stroke-width="3" d="M162 3H238M172 8h53m-41 7h44m-50 4h31m-7 7h20m-47 6h36m-15 6h11m-26 7h24m-4 9h19m-34 12h12m4 9h10m-25 17h9"/>
+            <path class="ax-water" style="animation-delay:-4s" stroke-width="1.4" d="M126 12h30m72 5h43M154 25h29m41 12h15m-83 18h22m51 11h8m-65 13h9m22 26h14m-40 6h10m12 13h12m-76-33h16m113-10h16"/>
+          </g>
+        </svg>
+
+        <div class="ax-center">
+          <svg class="ax-emblem" viewBox="0 0 300 184" aria-hidden="true">
+            <defs>
+              <linearGradient id="ax-pearl" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".47" stop-color="#acffff"/><stop offset="1" stop-color="#5599fc"/></linearGradient>
+              <linearGradient id="ax-violet" x2=".1" y2="1"><stop stop-color="#fdfdff"/><stop offset=".45" stop-color="#dad5ff"/><stop offset="1" stop-color="#9d88fa"/></linearGradient>
+              <linearGradient id="ax-edge"><stop stop-color="#9ba0ff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+              <radialGradient id="ax-aura"><stop stop-color="#83deff" stop-opacity=".65"/><stop offset="1" stop-color="#a4dfff" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle cx="150" cy="95" r="116" fill="url(#ax-aura)"/>
+            <g transform="rotate(-17 150 104)" fill="none" stroke="#ccf8ff">
+              <ellipse cx="150" cy="104" rx="132" ry="35" opacity=".55"/>
+              <ellipse cx="150" cy="104" rx="142" ry="46" opacity=".42" stroke-dasharray="1 6"/>
+              <ellipse class="ax-orbit" cx="150" cy="104" rx="142" ry="46" pathLength="620" stroke="white" stroke-linecap="round" stroke-width="5" stroke-dasharray=".1 619.9"/>
+            </g>
+            <g stroke-linejoin="round" stroke-width="1" stroke="#fff9">
+              <path fill="url(#ax-pearl)" d="M150 18 77 148 112 130 150 64Z"/>
+              <path fill="url(#ax-violet)" d="M150 18 222 148 187 130 150 64Z"/>
+              <path fill="url(#ax-edge)" d="M77 148 112 130H187L222 148Z"/>
+              <path fill="#73a9fb" d="M150 86 127 125 150 115Z"/>
+              <path fill="#fff" d="M150 86 173 125 150 115Z"/>
+              <path fill="#c4eeff" d="M127 125 150 115 173 125Z"/>
+            </g>
+            <path d="M24 144C34 179 265 112 276 68" stroke="#fff" stroke-width="1.6" fill="none"/>
+            <circle cx="61" cy="155" r="3" fill="#fff"/>
+          </svg>
+          <strong class="ax-name">AeRifvX</strong>
+          <div class="ax-state" role="status">正在连接</div>
+          <div class="ax-track" aria-hidden="true"><i></i><i></i></div>
+        </div>
+        <div class="ax-foot">
+          <p>若连接时间过长，可切换访问入口</p>
+          <nav aria-label="商城备用入口">
+      <a data-store-entry rel="noreferrer noopener" target="_blank" href="https://ax.xavio.icu/">主站访问</a>
+      <a data-store-entry rel="noreferrer noopener" target="_blank" href="https://aerifvx-site.pages.dev/">备用线路</a>
+      <a data-store-entry rel="noreferrer noopener" target="_blank" href="https://zhengqing634-source.github.io/aerifvx-site/">备用服务器访问</a>
+    </nav>
+        </div>
+      </div>
+    </div>
     <script async src="./reconnect.js"></script>
+    <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

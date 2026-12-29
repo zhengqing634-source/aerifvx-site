@@ -23,6 +23,7 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error) {
+    document.getElementById('ax-dawn')?.remove()
     // 保留错误信息便于排查（不展示给用户）
     if (typeof console !== 'undefined') console.warn('[AeRifvX] 页面加载失败：', error)
   }
@@ -72,7 +73,7 @@ export default class ErrorBoundary extends React.Component {
         <p className="muted">切换入口需要重新登录。如已付款，请先查询订单。</p>
         <nav aria-label="商城备用入口" style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'1rem'}}>
           {['https://ax.xavio.icu/','https://aerifvx-site.pages.dev/','https://zhengqing634-source.github.io/aerifvx-site/'].map((url,i) =>
-            new URL(url).origin !== location.origin && <a key={url} className="btn btn--ghost" href={url} target="_blank" rel="noreferrer noopener">{['主站商城','Pages 商城','GitHub 商城'][i]}</a>
+            new URL(url).origin !== location.origin && <a key={url} className="btn btn--ghost" href={url} target="_blank" rel="noreferrer noopener">{['主站访问','备用线路','备用服务器访问'][i]}</a>
           )}
         </nav>
       </div>

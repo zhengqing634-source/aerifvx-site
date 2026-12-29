@@ -99,7 +99,7 @@ test('offline navigation preserves public shop route only and reconnects', async
   await context.setOffline(true)
   await page.reload()
   await expect(page.locator('[data-reconnect]')).toBeVisible()
-  await expect(page.getByText('GitHub 商城')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/#/merchant/demo')
+  await expect(page.getByText('备用服务器访问')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/#/merchant/demo')
   await context.setOffline(false)
   await page.locator('[data-reconnect]').click()
   await expect(page.locator('#root')).toBeVisible()
@@ -110,6 +110,32 @@ test('blocked startup bundle leaves public links without authentication fragment
   await page.route('**/assets/index-*.js', route => route.abort())
   await page.goto('/#access_token=discard-me')
   await expect(page.locator('[data-store-entry]')).toHaveCount(3)
-  await expect(page.getByText('Pages 商城')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
-  await expect(page.getByText('主站商城')).toHaveAttribute('rel','noreferrer noopener')
+  await expect(page.getByText('备用线路')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
+  await expect(page.getByText('主站访问')).toHaveAttribute('rel','noreferrer noopener')
+})
+
+test.describe('startup without a previously installed worker', () => {
+  test.use({ serviceWorkers: 'block' })
+test('full screen connection artwork lasts until the first shop route renders', async ({page}) => {
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  await page.route('**/assets/GameStore-*.js',async route => {
+    await gate
+    await route.continue()
+  })
+  await page.goto('/',{waitUntil:'domcontentloaded'})
+  const screen = page.locator('#ax-dawn')
+  try {
+    await expect(screen).toBeVisible()
+    await expect(screen.getByRole('status')).toHaveText('正在连接')
+    await expect(screen.getByText('备用服务器访问')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/')
+    await expect(screen.locator('.ax-track i')).toHaveCount(2)
+    expect(await screen.evaluate(el=>el.clientHeight===innerHeight && el.scrollWidth===innerWidth)).toBe(true)
+    expect(await screen.locator('.ax-track i').first().evaluate(el=>getComputedStyle(el).animationName)).toBe('ax-progress')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await expect(screen.locator('.ax-track i').first()).toHaveCSS('animation-name','none')
+  } finally { release() }
+  await expect(screen).toHaveCount(0)
+  await expect(page.locator('h1').first()).toBeVisible()
+})
 })

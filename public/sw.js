@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v3'
+const CACHE_NAME = 'aerifvx-static-v4'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href

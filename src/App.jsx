@@ -64,6 +64,14 @@ const Privacy = lazyWithRetry(() => import('./pages/Privacy'))
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 
 /** 路由切换：公开店铺始终可访问；后台页面在各自页面内执行登录校验。 */
+// Mounts only once Suspense has resolved the initial page, including root redirects.
+function InitialPageReady({path}) {
+  React.useLayoutEffect(() => {
+    if (path !== '/') document.getElementById('ax-dawn')?.remove()
+  }, [path])
+  return null
+}
+
 function RouteShell() {
   const location = useLocation()
 
@@ -75,6 +83,7 @@ function RouteShell() {
     <ErrorBoundary resetKey={location.pathname}>
       <Suspense fallback={<RouteLoader />}>
         <div className="page-enter" key={location.pathname}>
+          <InitialPageReady path={location.pathname} />
           <Routes location={location}>
           <Route path="/" element={<Navigate to="/game-store" replace />} />
           <Route path="/home" element={<Home />} />
