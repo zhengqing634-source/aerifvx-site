@@ -41,8 +41,9 @@ function MaintenanceGiftPanel({ merchants, busy, onGift }) {
     if (sliderFrameRef.current) return
     sliderFrameRef.current = requestAnimationFrame(() => {
       sliderFrameRef.current = 0
-      if (daysLabelRef.current) daysLabelRef.current.textContent = nextDays + ' 天 · 免费'
-      if (hoursLabelRef.current) hoursLabelRef.current.textContent = (nextDays * 24) + ' 小时'
+      const latestDays = pendingDaysRef.current
+      if (daysLabelRef.current) daysLabelRef.current.textContent = latestDays + ' 天 · 免费'
+      if (hoursLabelRef.current) hoursLabelRef.current.textContent = (latestDays * 24) + ' 小时'
     })
   }
 
