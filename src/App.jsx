@@ -15,7 +15,6 @@ import ScrollProgress from './components/ScrollProgress'
 import Toast from './components/Toast'
 import RouteLoader from './components/RouteLoader'
 import NetworkStatus from './components/NetworkStatus'
-import GameStore from './pages/GameStore'
 import ErrorBoundary from './components/ErrorBoundary'
 import { getBuyerSession } from './services/buyerSession'
 
@@ -39,6 +38,15 @@ function lazyWithRetry(factory, retries = 2) {
     }
   })
 }
+
+// Start the default storefront chunk early, without including its full code in the critical entry bundle.
+// The request begins during module evaluation so it downloads in parallel with app startup.
+let gameStoreImport = import('./pages/GameStore')
+const GameStore = lazyWithRetry(() => {
+  const pending = gameStoreImport
+  gameStoreImport = null
+  return pending || import('./pages/GameStore')
+})
 
 const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
