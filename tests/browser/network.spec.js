@@ -89,3 +89,27 @@ test('slow response from previous merchant cannot replace current store', async 
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   await expect(page.locator('main h1')).toContainText('Shop two')
 })
+
+test('offline navigation preserves public shop route only and reconnects', async ({ page, context }) => {
+  await page.goto('/#/merchant/demo?private=discard-me')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))
+  })
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.locator('[data-reconnect]')).toBeVisible()
+  await expect(page.getByText('GitHub 商城')).toHaveAttribute('href','https://zhengqing634-source.github.io/aerifvx-site/#/merchant/demo')
+  await context.setOffline(false)
+  await page.locator('[data-reconnect]').click()
+  await expect(page.locator('#root')).toBeVisible()
+  await expect(page).toHaveURL(/#\/merchant\/demo\?private=discard-me$/)
+})
+
+test('blocked startup bundle leaves public links without authentication fragments', async ({page}) => {
+  await page.route('**/assets/index-*.js', route => route.abort())
+  await page.goto('/#access_token=discard-me')
+  await expect(page.locator('[data-store-entry]')).toHaveCount(3)
+  await expect(page.getByText('Pages 商城')).toHaveAttribute('href','https://aerifvx-site.pages.dev/')
+  await expect(page.getByText('主站商城')).toHaveAttribute('rel','noreferrer noopener')
+})

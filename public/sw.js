@@ -1,11 +1,12 @@
-const CACHE_NAME = 'aerifvx-static-v1'
+const CACHE_NAME = 'aerifvx-static-v2'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
+const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME)
-    await cache.addAll([OFFLINE_URL, ICON_URL])
+    await cache.addAll([OFFLINE_URL, ICON_URL, RECONNECT_URL])
     await self.skipWaiting()
   })())
 })
@@ -27,11 +28,27 @@ self.addEventListener('fetch', (event) => {
   // Never cache API/auth/payment/order/license/download/OTA responses.
   if (/\/(?:auth|rest|functions|storage|updates)(?:\/|$)/i.test(url.pathname)) return
 
+  if (url.href === RECONNECT_URL || url.href === ICON_URL) {
+    event.respondWith(caches.match(request).catch(() => null).then(hit => hit || fetch(request)))
+    return
+  }
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () => {
-      const cached = await caches.match(OFFLINE_URL)
-      return cached || Response.error()
-    }))
+    // The offline page uses scope-relative resources. Keep explicit access denials intact.
+    const root = new URL(self.registration.scope)
+    if (url.pathname !== root.pathname && url.pathname !== root.pathname + 'index.html') return
+    event.respondWith((async () => {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 18000)
+      try {
+        const response = await fetch(request, { signal: controller.signal })
+        if (![502,503,504].includes(response.status) || response.headers.has('cf-mitigated')) return response
+        return await caches.match(OFFLINE_URL).catch(() => null) || response
+      } catch {
+        return await caches.match(OFFLINE_URL) || Response.error()
+      } finally {
+        clearTimeout(timer)
+      }
+    })())
     return
   }
 
@@ -40,11 +57,14 @@ self.addEventListener('fetch', (event) => {
   if (!isHashedAsset) return
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME)
-    const cached = await cache.match(request)
+    const cache = await caches.open(CACHE_NAME).catch(() => null)
+    const cached = cache && await cache.match(request).catch(() => null)
     if (cached) return cached
     const response = await fetch(request)
-    if (response.ok && response.type === 'basic') await cache.put(request, response.clone())
+    if (cache && response.ok && response.type === 'basic' && !response.redirected &&
+        !response.headers.has('cf-mitigated') && !/text\/html/i.test(response.headers.get('content-type') || '')) {
+      try { await cache.put(request, response.clone()) } catch { /* A full disk must not block the network response. */ }
+    }
     return response
   })())
 })
