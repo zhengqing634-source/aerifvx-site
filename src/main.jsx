@@ -6,6 +6,12 @@ import App from './App'
 import { initializeAndroidOta } from './services/androidOta'
 import './styles/global.css'
 
+// Vite places the real stylesheet after the splash. Retire only matching hints.
+const activeStyles = new Set(Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href))
+for (const hint of document.querySelectorAll('link[rel="preload"][as="style"]')) {
+  if (activeStyles.has(hint.href)) hint.remove()
+}
+
 // Load optional brand web fonts after the first render. System font fallbacks
 // remain available immediately, so a slow/unreachable Google Fonts edge cannot
 // hold the storefront or any route behind a render-blocking stylesheet.
