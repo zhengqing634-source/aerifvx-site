@@ -13,6 +13,7 @@ import LoadingIndicator from '../components/LoadingIndicator'
 import { readBuyerSession, BUYER_SESSION_EVENT, buyerAuthenticatedFetch, clearBuyerSession } from '../services/buyerSession'
 import ShopAccessGate from '../components/ShopAccessGate'
 import useStoreInteractionEffects from '../hooks/useStoreInteractionEffects'
+import { fetchWithTimeout } from '../services/network'
 
 const SUPABASE_URL = 'https://pgcveuohlpvygipzbqio.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_saAV5gm4NdXA8dc9NhuItQ_iAEV6yXG'
@@ -87,7 +88,7 @@ export default function GameStore() {
     let alive = true;
     const loadStoreCatalog = async () => {
       try {
-        const response = await fetch(SUPABASE_URL + '/functions/v1/create-store-order', {
+        const response = await fetchWithTimeout(SUPABASE_URL + '/functions/v1/create-store-order', {
           method: 'POST', cache: 'no-store',
           headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'list_products' })
