@@ -192,16 +192,13 @@ export default function GameStoreAdmin() {
 
   async function callAdmin(payload, activeSession = session) {
     if (!activeSession?.access_token) throw new Error('登录状态已失效，请重新登录。')
-    const controller = new AbortController()
-    const timeoutId = window.setTimeout(() => controller.abort(), 10000)
     try {
       const send = async token => {
         const response = await fetchWithTimeout(`${SUPABASE_URL}/functions/v1/store-admin`, {
           method: 'POST',
           headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        })
+          body: JSON.stringify(payload)
+        }, 10000)
         const raw = await response.text()
         let data = {}
         try { data = raw ? JSON.parse(raw) : {} } catch { throw new Error('管理员服务返回了无法识别的数据，请稍后重试。') }
@@ -223,13 +220,10 @@ export default function GameStoreAdmin() {
       }
       return result.data
     } catch (error) {
-      if (error?.name === 'AbortError') throw new Error('管理员请求超时（18秒），请检查网络后重试。')
+      if (/网络请求超时/.test(error?.message || '')) throw new Error('管理员请求超时（10秒），请检查网络后重试。')
       throw error
-    } finally {
-      window.clearTimeout(timeoutId)
     }
   }
-
 
   async function refreshMerchantSession(activeSession) {
     if (!activeSession?.refresh_token) throw new Error('商家登录凭据缺少续期令牌，请重新登录。')
