@@ -32,16 +32,20 @@
       if (running || stopped) return
       running = true
       activeController = new AbortController()
-      const timeout = setTimeout(() => activeController?.abort(), 5000)
+      const timeout = setTimeout(() => activeController?.abort(), 10000)
       try {
         const response = await fetch(target.href, {
-          method: 'HEAD',
+          method: 'GET',
+          referrerPolicy: 'no-referrer',
           cache: 'no-store',
           credentials: 'omit',
           redirect: 'error',
           signal: activeController.signal
         })
-        if (response.ok && !response.headers.has('cf-mitigated')) {
+        // Verify the actual app document. Some networks reject HEAD, and
+        // captive portals may answer GET with a completely unrelated page.
+        if (response.ok && !response.headers.has('cf-mitigated') &&
+            (await response.text()).includes('id="ax-dawn"')) {
           stopped = true
           clearTimeout(timer)
           status.textContent = '网络已恢复，正在返回商城…'
@@ -117,7 +121,8 @@
     update()
     scheduleNext()
     window.addEventListener('online', () => {
-      if (!stopped && !running) scheduleNext(1000)
+      if (running) return
+      if (!stopped) scheduleNext(1000)
     })
     return
   }

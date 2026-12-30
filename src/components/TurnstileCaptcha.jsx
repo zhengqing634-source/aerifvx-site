@@ -1,3 +1,4 @@
+import { connectivity, isDisconnected } from '../services/reachability'
 import React,{useCallback,useEffect,useRef,useState} from 'react'
 
 const URL='https://pgcveuohlpvygipzbqio.supabase.co'
@@ -103,7 +104,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
    lastTurnstileTokenRef.current=''
    setTurnstileReady(false)
    waitingForNetwork=transient
-   if(transient&&navigator.onLine===false){
+   if(transient&&isDisconnected()){
     setMessage('网络已断开，恢复连接后将自动重新加载验证。')
     return
    }
@@ -126,7 +127,7 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
    if(!failed)fail('网络已断开。')
   }
   const online=()=>{
-   if(waitingForNetwork&&!disposed){retryCount.current=0;retry()}
+   if(waitingForNetwork&&!disposed&&!isDisconnected()){retryCount.current=0;retry()}
   }
   const error=raw=>{
    const code=String(raw||'')
@@ -175,9 +176,10 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
   clearProof(true)
   setShowAlternate(false)
   setTurnstileReady(false)
-  window.addEventListener('offline',offline)
+  connectivity.addEventListener('lost',offline)
+  connectivity.addEventListener('restored',online)
   window.addEventListener('online',online)
-  if(navigator.onLine===false)offline()
+  if(isDisconnected())offline()
   else if(window.turnstile?.render)mount()
   else{
    script=document.querySelector('script[data-aerifvx-turnstile]')
@@ -196,7 +198,8 @@ export default function TurnstileCaptcha({onToken,fallbackSupported=false}){
    disposed=true
    stopTimer()
    clearTimeout(retryId)
-   window.removeEventListener('offline',offline)
+   connectivity.removeEventListener('lost',offline)
+   connectivity.removeEventListener('restored',online)
    window.removeEventListener('online',online)
    script?.removeEventListener('load',mount)
    script?.removeEventListener('error',scriptError)

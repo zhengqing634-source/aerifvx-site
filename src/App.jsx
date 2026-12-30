@@ -39,14 +39,9 @@ function lazyWithRetry(factory, retries = 2) {
   })
 }
 
-// Start the default storefront chunk early, without including its full code in the critical entry bundle.
-// The request begins during module evaluation so it downloads in parallel with app startup.
-let gameStoreImport = import('./pages/GameStore')
-const GameStore = lazyWithRetry(() => {
-  const pending = gameStoreImport
-  gameStoreImport = null
-  return pending || import('./pages/GameStore')
-})
+// The production HTML preloads the initial storefront graph during parsing.
+// Other deep links should never import this route until it is actually needed.
+const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
 
 const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
@@ -75,7 +70,12 @@ const NotFound = lazyWithRetry(() => import('./pages/NotFound'))
 // Mounts only once Suspense has resolved the initial page, including root redirects.
 function InitialPageReady({path}) {
   React.useLayoutEffect(() => {
-    if (path !== '/') document.getElementById('ax-dawn')?.remove()
+    if (path === '/') return
+    const splash = document.getElementById('ax-dawn')
+    if (!splash) return
+    splash.remove()
+    document.querySelectorAll('link[data-ax-hint]').forEach(link => link.remove())
+    window.dispatchEvent(new Event('aerifvx-page-ready'))
   }, [path])
   return null
 }
@@ -127,6 +127,7 @@ function RouteShell() {
 }
 
 const routePreloaders = [
+  [/^\/game-store(?:\/|$)/, () => import('./pages/GameStore')],
   [/^\/home(?:\/|$)/, () => import('./pages/Home')],
   [/^\/crypto\/[^/]+/, () => import('./pages/CryptoProject')],
   [/^\/crypto(?:\/|$)/, () => import('./pages/Crypto')],
@@ -199,7 +200,7 @@ function AppChrome() {
     }
   }, [])
   const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/merchant/')
-  const isolatedMode = location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
+  const isolatedMode = location.pathname === '/' || location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
   return <>
     {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
     <main><RouteShell /></main>

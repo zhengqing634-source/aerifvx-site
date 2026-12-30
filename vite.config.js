@@ -1,6 +1,44 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+
+// Hash only the fixed code, never the changing asset names. The HTML and
+// Cloudflare response policy must allow the same exact script.
+const warmStore = String.raw`if (/^#?\/?(?:game-store\/?)?$/.test(location.hash.split('?')[0])) {
+  for (const path of document.currentScript.dataset.store.split(' ')) {
+    const hint = document.createElement('link')
+    hint.dataset.axHint = ''
+    hint.crossOrigin = 'anonymous'
+    hint.href = './' + path
+    if (path.endsWith('.css')) {
+      hint.rel = 'preload'
+      hint.as = 'style'
+    } else hint.rel = 'modulepreload'
+    document.head.appendChild(hint)
+  }
+}`
+
+function storefrontHints(bundle, html) {
+  const digest = createHash('sha256').update(warmStore).digest('base64')
+  const policy = readFileSync(new URL('./public/_headers', import.meta.url), 'utf8')
+  if (![html, policy].every(source => source.includes("'sha256-" + digest + "'"))) {
+    throw new Error('Storefront preload script and CSP do not match')
+  }
+  const assets = new Set()
+  function visit(chunk) {
+    if (!chunk || chunk.type !== 'chunk' || chunk.isEntry || assets.has(chunk.fileName)) return
+    if (html.includes('"./' + chunk.fileName + '"')) return
+    assets.add(chunk.fileName)
+    for (const css of chunk.viteMetadata?.importedCss || []) assets.add(css)
+    for (const file of chunk.imports) visit(bundle[file])
+  }
+  visit(Object.values(bundle).find(chunk => chunk.type === 'chunk' && chunk.name === 'GameStore'))
+  if (!assets.size || [...assets].some(file => !/^assets\/[\w-]+\.(js|css)$/.test(file))) {
+    throw new Error('Missing or invalid storefront assets')
+  }
+  return `<script data-store="${[...assets].join(' ')}">${warmStore}</script>`
+}
 
 // AeRifvX 官方网站构建配置
 // base 使用相对路径，保证导出后可在任意静态目录 / 子路径下运行
@@ -26,7 +64,7 @@ export default defineConfig({
     },
     transformIndexHtml: {
       order: 'post',
-      handler(html) {
+      handler(html, { bundle }) {
         if (!html.includes('id="ax-dawn"')) return html
         // Start fetching CSS in the head, but let the inline artwork paint first.
         const styles = []
@@ -34,13 +72,28 @@ export default defineConfig({
           styles.push(tag)
           return tag.replace('rel="stylesheet"', 'rel="preload" as="style"')
         })
-        return document.replace('<div id="root">', styles.join('') + '<div id="root">')
+        return document
+          .replace('</head>', storefrontHints(bundle, document) + '</head>')
+          .replace('<div id="root">', styles.join('') + '<div id="root">')
       }
     }
   }],
   build: {
     target: 'es2018',
     cssCodeSplit: true,
+    // These small components are shared by the two storefronts. Keep account,
+    // admin and other routes out of the default storefront graph.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{
+            name: 'store-shared',
+            test: /[\\/]src[\\/](?:components[\\/](?:OrderProgress|QuickPaymentModal|ShopAccessGate|StoreThemeToggle)\.jsx|hooks[\\/](?:useStoreInteractionEffects|useDialogFocus)\.js|services[\\/]storeOrigin\.js|styles[\\/](?:feedback|theme-transition|store|motion)\.css)$/,
+            includeDependenciesRecursively: false
+          }]
+        }
+      }
+    },
     chunkSizeWarningLimit: 900
   },
   server: {

@@ -8,7 +8,7 @@
   <style>
     *{box-sizing:border-box}
     :root{color-scheme:dark}
-    body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow:hidden;padding:24px;background:radial-gradient(ellipse at 50% 8%,#536fba 0%,transparent 48%),radial-gradient(ellipse at 8% 90%,#4d78a7 0%,transparent 45%),linear-gradient(145deg,#172957 0%,#293e79 48%,#514b88 100%);color:#f7f9ff;font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+    body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow-x:hidden;overflow-y:auto;padding:24px;background:radial-gradient(ellipse at 50% 8%,#536fba 0%,transparent 48%),radial-gradient(ellipse at 8% 90%,#4d78a7 0%,transparent 45%),linear-gradient(145deg,#172957 0%,#293e79 48%,#514b88 100%);color:#f7f9ff;font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
     body:before,body:after{content:"";position:fixed;inset:auto;width:60vmax;height:60vmax;border:1px solid #d9ecff16;border-radius:50%;pointer-events:none;animation:halo 12s ease-in-out infinite alternate}
     body:before{left:-34vmax;top:-32vmax}body:after{right:-36vmax;bottom:-42vmax;animation-delay:-6s}
     main{position:relative;width:min(100%,460px);padding:clamp(26px,6vw,42px);border:1px solid #ffffff38;border-radius:32px;background:linear-gradient(145deg,#ffffff20,#d9e9ff0b);box-shadow:0 28px 90px #0b16465c,inset 0 1px #ffffff35;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);text-align:center;overflow:hidden}
@@ -48,8 +48,8 @@
 <body>
   <main data-offline-retry>
     <div class="brand"><img src="./aerifvx-icon.svg" alt=""><strong>AeRifvX</strong></div>
-    <h1>正在恢复网络连接</h1>
-    <p class="intro">当前网络暂时无法连接商城服务，系统正在自动尝试恢复。请保持页面开启。</p>
+    <h1>正在重新连接商城</h1>
+    <p class="intro">商城页面暂时未能加载，系统将自动重试。你也可以使用备用入口。</p>
     <div class="signal-wrap" aria-hidden="true">
       <svg class="signal" viewBox="0 0 120 108">
         <path class="phone" d="M60 38v48m-13-4h26"/>

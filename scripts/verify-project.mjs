@@ -375,7 +375,7 @@ assert.ok(merchantPortalFunction.includes('PRODUCT_NAME_REQUIRED') && merchantPo
 // Default website entry must open the full storefront while preserving the company homepage as /home.
 assert.ok(appSource.includes('path="/" element={<Navigate to="/game-store" replace />}'), 'root route must redirect visitors to the storefront')
 assert.ok(appSource.includes('path="/home" element={<Home />}'), 'company homepage must remain available at /home')
-assert.ok(appSource.includes('[/^\\/home(?:\\/|$)/, () => import(\'./pages/Home\')]') && appSource.includes("let gameStoreImport = import('./pages/GameStore')") && appSource.includes('const GameStore = lazyWithRetry(') && !appSource.includes("import GameStore from './pages/GameStore'") && appSource.includes("const GameStoreAdmin = lazyWithRetry(() => import('./pages/GameStoreAdmin'))"), 'load the default store in the entry bundle and keep admin separate')
+assert.ok(appSource.includes('[/^\\/home(?:\\/|$)/, () => import(\'./pages/Home\')]') && appSource.includes("const GameStore = lazyWithRetry(() => import('./pages/GameStore'))") && read('../vite.config.js').includes('storefrontHints') && !appSource.includes("import GameStore from './pages/GameStore'") && appSource.includes("const GameStoreAdmin = lazyWithRetry(() => import('./pages/GameStoreAdmin'))"), 'preload the default storefront and keep admin separate')
 console.log('AeRifvX storefront-first landing route checks passed.')
 
 

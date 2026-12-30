@@ -1,3 +1,4 @@
+import { connectivity } from '../services/reachability'
 import {storeOrigin} from '../services/storeOrigin'
 import useDialogFocus from '../hooks/useDialogFocus'
 import OrderProgress,{awaitingPayment} from '../components/OrderProgress'
@@ -90,11 +91,13 @@ function MerchantShop({slug}){
   try{setOrder(JSON.parse(localStorage.getItem('aerifvx_merchant_order_'+slug)||'null'))}catch{setOrder(null)}
   setSelected('')
   load()
-  const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)load(true)}
+  const refresh=()=>{if(document.visibilityState==='visible')load(true)}
+  connectivity.addEventListener('restored',refresh)
   window.addEventListener('focus',refresh)
   window.addEventListener('online',refresh)
   document.addEventListener('visibilitychange',refresh)
   return()=>{
+   connectivity.removeEventListener('restored',refresh)
    window.removeEventListener('focus',refresh)
    window.removeEventListener('online',refresh)
    document.removeEventListener('visibilitychange',refresh)

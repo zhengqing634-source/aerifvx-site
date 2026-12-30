@@ -1,3 +1,4 @@
+import { connectivity, isDisconnected } from '../services/reachability'
 import {storeOrigin} from '../services/storeOrigin'
 import useDialogFocus from '../hooks/useDialogFocus'
 import OrderProgress,{awaitingPayment} from '../components/OrderProgress'
@@ -108,16 +109,17 @@ export default function GameStore() {
         setProductId(current => availableIds.has(current) ? current : (rows[0]?.product_id || data.developer_products?.[0]?.product_id || ''));
       } catch (error) {
         if (!alive) return;
-        if (!again && navigator.onLine) retry = setTimeout(() => loadStoreCatalog(true), 1800)
+        if (!again && !isDisconnected()) retry = setTimeout(() => loadStoreCatalog(true), 1800)
         setMessage('商品目录暂时无法连接，已保留可用商品列表。' + (error.message ? '（' + error.message + '）' : ''));
       } finally { pending = false }
     };
     loadStoreCatalog();
     const refresh = () => { if (document.visibilityState === 'visible') loadStoreCatalog(); };
+    connectivity.addEventListener('restored', refresh);
     window.addEventListener('online', refresh);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
-    return () => { alive = false; clearTimeout(retry); window.removeEventListener('online', refresh); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
+    return () => { alive = false; clearTimeout(retry); connectivity.removeEventListener('restored', refresh); window.removeEventListener('online', refresh); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh); };
   }, []);
 
   useEffect(() => {
@@ -336,7 +338,7 @@ export default function GameStore() {
     const pending = currentOrder.payment_review_status === 'pending'
     if (!pending && !(currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active')) return
     let timer, disposed = false
-    const visible = () => !disposed && !document.hidden && navigator.onLine
+    const visible = () => !disposed && !document.hidden && !isDisconnected()
     function schedule() {
       clearTimeout(timer)
       if (visible()) timer = setTimeout(poll, pending ? 8000 : 20000)
@@ -350,13 +352,15 @@ export default function GameStore() {
     schedule()
     document.addEventListener('visibilitychange', poll)
     window.addEventListener('online', poll)
-    window.addEventListener('offline', schedule)
+    connectivity.addEventListener('lost', schedule)
+    connectivity.addEventListener('restored', poll)
     return () => {
       disposed = true
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', poll)
       window.removeEventListener('online', poll)
-      window.removeEventListener('offline', schedule)
+      connectivity.removeEventListener('lost', schedule)
+      connectivity.removeEventListener('restored', poll)
     }
   }, [currentOrder, busy, referenceBusy])
 

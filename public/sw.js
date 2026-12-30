@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v8'
+const CACHE_NAME = 'aerifvx-static-v9'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
@@ -15,6 +15,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys()
     await Promise.all(keys.filter((key) => key.startsWith('aerifvx-static-') && key !== CACHE_NAME).map((key) => caches.delete(key)))
+    // Start document retrieval alongside worker startup on return visits.
+    await self.registration.navigationPreload?.enable().catch(() => {})
     await self.clients.claim()
   })())
 })
@@ -46,9 +48,19 @@ self.addEventListener('fetch', (event) => {
     if (url.pathname !== root.pathname && url.pathname !== root.pathname + 'index.html') return
     event.respondWith((async () => {
       const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 18000)
+      let timer
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort()
+          reject(new Error('Navigation timeout'))
+        }, 18000)
+      })
       try {
-        const response = await fetch(request, { signal: controller.signal })
+        const load = async () => {
+          const preload = await event.preloadResponse?.catch(() => undefined)
+          return preload || fetch(request, { signal: controller.signal })
+        }
+        const response = await Promise.race([timeout, load()])
         if (![502,503,504].includes(response.status) || response.headers.has('cf-mitigated')) return response
         return await offlinePage().catch(() => null) || response
       } catch {

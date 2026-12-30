@@ -2331,3 +2331,23 @@ body.light textarea::placeholder{
   color:#687f92;
   opacity:1;
 }
+
+/* Only a confirmed loss of connectivity needs the full recovery panel. */
+.offline-overlay:not(.show) { pointer-events: none; }
+.offline-overlay:not(.show) .offline-dots i { animation-play-state: paused; }
+.offline-overlay.show { overflow: auto; }
+.site-connection-note {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%;
+  transform: translateX(-50%); z-index: 2147483646; width: max-content;
+  max-width: 92vw; padding: 6px 10px 6px 16px; border-radius: 18px;
+  display: flex; align-items: center; gap: 8px;
+  color: #fff; background: #12263df5; box-shadow: 0 4px 20px #0003;
+  font-size: 14px; line-height: 1.4;
+}
+.site-connection-note button {
+  color: #a9eaff; font: inherit; background: transparent; cursor: pointer;
+  white-space: nowrap; border: 0; padding: 8px; min-width: 36px;
+}
+
+/* Do not display unreachable controls under the first-visit consent dialog. */
+body:has(.arx-consent-backdrop) .site-connection-note { display: none; }

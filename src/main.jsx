@@ -1,4 +1,3 @@
-import ConnectionNotice from './components/ConnectionNotice'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
@@ -16,6 +15,8 @@ for (const hint of document.querySelectorAll('link[rel="preload"][as="style"]'))
 // remain available immediately, so a slow/unreachable Google Fonts edge cannot
 // hold the storefront or any route behind a render-blocking stylesheet.
 function scheduleOptionalWebFonts() {
+  const connection = navigator.connection
+  if (connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType)) return
   const load = () => {
     if (document.querySelector('link[data-aerifvx-web-fonts]')) return
     const link = document.createElement('link')
@@ -32,7 +33,8 @@ function scheduleOptionalWebFonts() {
     window.setTimeout(load, 1200)
   }
 }
-scheduleOptionalWebFonts()
+// Never compete with the route styles, consent panel or the initial catalog.
+window.addEventListener('aerifvx-page-ready', scheduleOptionalWebFonts, { once: true })
 
 // Confirm the bundled JavaScript starts successfully before any network work.
 // OTA downloads are queued for the next app background/relaunch, never forced
@@ -52,6 +54,5 @@ if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
-    <ConnectionNotice />
   </React.StrictMode>
 )

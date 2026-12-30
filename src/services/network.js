@@ -1,3 +1,5 @@
+import { connectivity } from './reachability'
+
 // Bounded network requests for user-facing page loads.
 // A slow or unreachable API must fail visibly instead of leaving a page spinning forever.
 async function request(input, init, timeoutMs, readJson) {
@@ -7,6 +9,9 @@ async function request(input, init, timeoutMs, readJson) {
     const response = await fetch(input, { ...init, signal: controller.signal })
     if (!readJson) return response
     const data = await response.json()
+    if (response.ok && data && !response.headers.has('cf-mitigated')) {
+      connectivity.dispatchEvent(new Event('service-ok'))
+    }
     return { response, data }
   } catch (error) {
     if (error?.name === 'AbortError') {
