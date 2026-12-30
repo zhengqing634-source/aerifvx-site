@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -61,6 +62,18 @@ export default defineConfig({
           <title>AeRifvX · 加载动画预览</title></head><body>
           ${artwork.replace('若连接时间过长，可切换访问入口', '动画预览 · 选择入口进入商城')}<script src="./reconnect.js"></script></body></html>`
       })
+    },
+    writeBundle({ dir }, bundle) {
+      // A missing file may resolve to the SPA shell during a Pages rollout.
+      // Never apply a year-long immutable rule to unrecognized URLs.
+      const base = readFileSync(new URL('./public/_headers', import.meta.url), 'utf8')
+      const used = base.split(/\r?\n/).filter(line => line.startsWith('/')).length
+      const rules = Object.keys(bundle)
+        .filter(file => /^assets\/[\w-]+-[\w-]{8,}\.(js|css|woff2?|svg|png|webp)$/.test(file))
+        .sort()
+        .slice(0, Math.max(0, 100 - used))
+        .map(file => '/' + file + '\n  Cache-Control: public, max-age=31536000, immutable\n')
+      writeFileSync(resolve(dir, '_headers'), base.trimEnd() + '\n\n' + rules.join(''))
     },
     transformIndexHtml: {
       order: 'post',

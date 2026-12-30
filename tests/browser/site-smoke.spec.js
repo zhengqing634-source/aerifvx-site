@@ -49,3 +49,17 @@ test('mobile viewport does not introduce horizontal page overflow', async ({ pag
   }))
   expect(dimensions.page).toBeLessThanOrEqual(dimensions.viewport + 1)
 })
+
+test('immutable cache headers apply only to emitted files, never a fallback document', async () => {
+  const {readFile, readdir} = await import('node:fs/promises')
+  const headers = await readFile('dist/_headers', 'utf8')
+  const assets = new Set(await readdir('dist/assets'))
+  const paths = headers.split('\n').filter(line => line.startsWith('/'))
+  expect(paths).not.toContain('/assets/*')
+  expect(paths.length).toBeLessThanOrEqual(100)
+  const cached = [...headers.matchAll(/^\/(assets\/[^\n]+)\n  Cache-Control: .*immutable$/gm)].map(match => match[1])
+  expect(cached.length).toBeGreaterThan(0)
+  for (const file of cached) expect(assets.has(file.slice('assets/'.length))).toBe(true)
+  const html = await readFile('dist/index.html','utf8')
+  for (const match of html.matchAll(/assets\/[\w-]+\.(?:css|js)/g)) expect(cached).toContain(match[0])
+})

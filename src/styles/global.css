@@ -2346,7 +2346,7 @@ body.light textarea::placeholder{
 }
 .site-connection-note button {
   color: #a9eaff; font: inherit; background: transparent; cursor: pointer;
-  white-space: nowrap; border: 0; padding: 8px; min-width: 36px;
+  white-space: nowrap; border: 0; padding: 8px; min-width: 44px; min-height: 44px;
 }
 
 /* Do not display unreachable controls under the first-visit consent dialog. */

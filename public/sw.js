@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aerifvx-static-v9'
+const CACHE_NAME = 'aerifvx-static-v10'
 const OFFLINE_URL = new URL('./offline.html', self.registration.scope).href
 const RECONNECT_URL = new URL('./reconnect.js', self.registration.scope).href
 const ICON_URL = new URL('./aerifvx-icon.svg', self.registration.scope).href
@@ -82,7 +82,15 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(CACHE_NAME).catch(() => null)
     const cached = cache && await cache.match(request).catch(() => null)
     if (cached) return cached
-    const response = await fetch(request)
+    let response = await fetch(request)
+    // An older deployment could cache the HTML fallback under a module URL.
+    // Refresh that specific wrong response once, preserving denials and challenges.
+    if (response.status === 200 && response.type === 'basic' && !response.redirected &&
+        !response.headers.has('cf-mitigated') && /\.(?:js|css)$/i.test(url.pathname) &&
+        /text\/html/i.test(response.headers.get('content-type') || '') &&
+        (await response.clone().text()).includes('id="ax-dawn"')) {
+      response = await fetch(request, { cache: 'reload' })
+    }
     if (cache && response.status === 200 &&
         !/\b(?:no-store|private|no-cache)\b/i.test(response.headers.get('cache-control') || '') &&
         response.type === 'basic' && !response.redirected &&
