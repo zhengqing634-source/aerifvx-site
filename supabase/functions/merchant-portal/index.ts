@@ -739,15 +739,24 @@ Deno.serve(async (req: Request) => {
       if (merchantError) throw merchantError;
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
       const archivedAt = new Date().toISOString();
-      const { data, error } = await supabase.from("store_orders")
+      let archive = supabase.from("store_orders")
         .update({ archived_at: archivedAt, archived_by: user.id })
         .eq("merchant_id", merchant.id)
         .eq("payment_status", "pending")
         .eq("payment_review_status", "not_submitted")
-        .is("archived_at", null)
-        .select("id");
+        .is("archived_at", null);
+      // Old clients omit order_ids. New clients only archive the confirmed snapshot.
+      if (body.order_ids !== undefined) {
+        const ids = body.order_ids;
+        if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+            ids.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) {
+          return json({ error: "归档订单范围无效。" }, 400);
+        }
+        archive = archive.in("id", ids);
+      }
+      const { data, error } = await archive.select("id");
       if (error) throw error;
-      return json({ success: true, archived_count: (data || []).length, archived_at: archivedAt });
+      return json({ success: true, archived_count: (data || []).length, archived_ids: (data || []).map(row => row.id), archived_at: archivedAt });
     }
 
     if (action === "merchant_licenses") {

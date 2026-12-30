@@ -90,7 +90,8 @@ function RouteShell() {
   return (
     <ErrorBoundary resetKey={location.pathname}>
       <Suspense fallback={<RouteLoader />}>
-        <div className="page-enter" key={location.pathname}>
+        {/* A transforming ancestor would turn the fixed review backdrop into a page-sized layer. */}
+        <div className={/^\/game-store-admin\/?$/i.test(location.pathname) ? undefined : 'page-enter'} key={location.pathname}>
           <InitialPageReady path={location.pathname} />
           <Routes location={location}>
           <Route path="/" element={<Navigate to="/game-store" replace />} />

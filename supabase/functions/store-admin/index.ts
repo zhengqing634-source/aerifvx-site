@@ -392,7 +392,29 @@ Deno.serve(async (req: Request) => {
       return json({ result: data });
     }
 
+    if (body.action === "process_admin_batch") {
+      const operation = String(body.operation || "");
+      const items = body.items;
+      const reason = String(body.reason || "").trim().slice(0, 500);
+      if (!["acknowledge", "approve", "revoke"].includes(operation) ||
+          !Array.isArray(items) || !items.length || items.length > 50 ||
+          items.some(item => !item || typeof item.id !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.id)) ||
+          new Set(items.map(item => item.id.toLowerCase())).size !== items.length ||
+          (operation === "revoke" && reason.length < 3)) {
+        return json({ error: "批量操作参数无效，请刷新后重新选择。" }, 400);
+      }
+      // The RPC audits each target and never returns plaintext licenses.
+      const { data, error } = await supabase.rpc("admin_process_store_batch", {
+        p_actor: user.id, p_operation: operation, p_items: items, p_reason: reason || null
+      });
+      if (error) throw error;
+      return json(data);
+    }
+
     if (body.action === "list_pending") {
+      const offset = Number(body.offset ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0) return json({ error: "无效的分页位置。" }, 400);
       const { data, error } = await supabase
         .from("store_orders")
         .select("id, product_id, selected_game, amount_cents, customer_email, created_at, payment_status, payment_method, payment_reference, payment_review_status, payment_reviewed_at, payment_rejection_reason, merchant_id, merchant_store_name, merchant_store_slug, delivery_status")
@@ -400,9 +422,10 @@ Deno.serve(async (req: Request) => {
         .neq("payment_review_status", "rejected")
         .is("archived_at", null)
         .order("created_at", { ascending: true })
-        .limit(200);
+        .order("id", { ascending: true })
+        .range(offset, offset + 200);
       if (error) throw error;
-      return json({ orders: data || [] });
+      return json({ orders: (data || []).slice(0, 200), has_more: (data || []).length > 200 });
     }
 
     if (body.action === "list_order_history") {
@@ -439,14 +462,23 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "archive_all_pending_orders") {
       const archivedAt = new Date().toISOString();
-      const { data, error } = await supabase.from("store_orders")
+      let archive = supabase.from("store_orders")
         .update({ archived_at: archivedAt, archived_by: user.id })
         .eq("payment_status", "pending")
         .eq("payment_review_status", "not_submitted")
-        .is("archived_at", null)
-        .select("id");
+        .is("archived_at", null);
+      // Old clients omit order_ids. New clients only archive the confirmed snapshot.
+      if (body.order_ids !== undefined) {
+        const ids = body.order_ids;
+        if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+            ids.some(id => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) {
+          return json({ error: "归档订单范围无效。" }, 400);
+        }
+        archive = archive.in("id", ids);
+      }
+      const { data, error } = await archive.select("id");
       if (error) throw error;
-      return json({ success: true, archived_count: (data || []).length, archived_at: archivedAt });
+      return json({ success: true, archived_count: (data || []).length, archived_ids: (data || []).map(row => row.id), archived_at: archivedAt });
     }
 
     if (body.action === "list_delivery_pending") {
@@ -454,6 +486,7 @@ Deno.serve(async (req: Request) => {
         .from("store_orders")
         .select("id, product_id, selected_game, amount_cents, customer_email, created_at, paid_at, payment_method, payment_reference, payment_review_status, delivery_status, delivery_note, merchant_id, merchant_store_name, merchant_store_slug")
         .eq("payment_status", "paid")
+        .is("archived_at", null)
         .in("delivery_status", ["awaiting_integration", "awaiting_review", "failed"])
         .order("paid_at", { ascending: true })
         .limit(200);
@@ -462,15 +495,18 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "list_licenses") {
+      const offset = Number(body.offset ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0) return json({ error: "无效的分页位置。" }, 400);
       const { data, error } = await supabase
         .from("store_licenses")
         .select("id, order_id, customer_email, game, product_id, status, starts_at, expires_at, created_at, revoked_at, revocation_reason, revoked_by_type")
         .order("created_at", { ascending: false })
-        .limit(500);
+        .order("id", { ascending: true })
+        .range(offset, offset + 500);
       if (error) throw error;
       // License keys are never returned in bulk. Administrators must use
       // reveal_license_key for a single audited, on-demand disclosure.
-      return json({ licenses: data || [] });
+      return json({ licenses: (data || []).slice(0, 500), has_more: (data || []).length > 500 });
     }
 
     if (body.action === "reveal_license_key") {
@@ -510,6 +546,7 @@ Deno.serve(async (req: Request) => {
       const { data: reviewOrder, error: reviewError } = await supabase
         .from("store_orders")
         .select("product_id, selected_game, payment_reference, payment_review_status, payment_status")
+        .is("archived_at", null)
         .eq("id", orderId)
         .maybeSingle();
       if (reviewError) throw reviewError;
@@ -561,6 +598,7 @@ Deno.serve(async (req: Request) => {
         .update({ status: "revoked", revoked_at: new Date().toISOString(), revoked_by: user.id, revocation_reason: reason, revoked_by_type: "developer" })
         .eq("id", licenseId)
         .eq("status", "active")
+        .gt("expires_at", new Date().toISOString())
         .select("id, status, revoked_at, revocation_reason, revoked_by_type")
         .maybeSingle();
       if (error) throw error;

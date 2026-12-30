@@ -3,6 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import '../styles/store.css'
 import '../styles/developer-admin-legacy.css'
+import { allPages, processGroups, reviewSnapshot, withoutIds } from '../services/adminReview'
 import StoreThemeToggle from '../components/StoreThemeToggle'
 import LoadingIndicator from '../components/LoadingIndicator'
 import TurnstileCaptcha from '../components/TurnstileCaptcha'
@@ -169,7 +170,20 @@ export default function GameStoreAdmin() {
   const [securityOverview, setSecurityOverview] = useState(null)
   const [securityLoading, setSecurityLoading] = useState(false)
   const [securityLoadError, setSecurityLoadError] = useState('')
-  const securityRequestRef = useRef(false)
+  const securityRequestRef = useRef(0)
+  const handledEvents = useRef(new Set())
+  const [selection, setSelection] = useState([])
+  const [feedback, setFeedback] = useState({})
+  const openEndpoints = (securityOverview?.endpoint_events || []).filter(event =>
+    (!event.review_status || event.review_status === 'open') && !handledEvents.current.has(event.id))
+  const review = reviewSnapshot(orders, expiryDates)
+  const validIds = licenses.filter(item => item.status === 'active' && Date.parse(item.expires_at) > Date.now()).map(item => item.id)
+  const validSet = new Set(validIds)
+  const selectedSet = new Set(selection)
+  const selectedIds = validIds.filter(id => selectedSet.has(id))
+  function report(area, message) {
+    setFeedback(old => ({ ...old, [area]: message }))
+  }
   const securityTrend = Array.isArray(securityOverview?.trend_24h) ? securityOverview.trend_24h : []
   const securityTrendMax = Math.max(1, ...securityTrend.map(bucket => Number(bucket.threat_count || 0) + Number(bucket.endpoint_count || 0)))
 
@@ -387,28 +401,35 @@ export default function GameStoreAdmin() {
     } finally { setBusy(false) }
   }
 
-  async function loadSecurityOverview(activeSession = session) {
+  async function loadSecurityOverview(activeSession = session, silent = false) {
     if (!activeSession?.access_token) {
       setSecurityLoading(false)
       setSecurityLoadError('管理员登录状态不可用，请重新登录后读取安全数据。')
       return
     }
-    if (securityRequestRef.current) return
-    securityRequestRef.current = true
-    setSecurityLoading(true)
-    setSecurityLoadError('')
+    const request = ++securityRequestRef.current
+    if (!silent) setSecurityLoading(true)
     try {
       const data = await callAdmin({ action: 'get_security_overview', limit: 30 }, activeSession)
       if (!data?.security || typeof data.security !== 'object') throw new Error('安全中心返回数据不完整，请稍后重试。')
+      if (request !== securityRequestRef.current) return
       setSecurityOverview(data.security)
+      setSecurityLoadError('')
     } catch (error) {
+      if (request !== securityRequestRef.current) return
       const message = error.message || '安全中心读取失败。'
       setSecurityLoadError(message)
-      setNotice(message)
+      if (!silent) setNotice(message)
     } finally {
-      securityRequestRef.current = false
-      setSecurityLoading(false)
+      if (request === securityRequestRef.current) setSecurityLoading(false)
     }
+  }
+
+  function dismissEndpoints(ids) {
+    for (const id of ids) handledEvents.current.add(id)
+    setSecurityOverview(previous => previous && ({
+      ...previous, endpoint_events: (previous.endpoint_events || []).filter(event => !ids.has(event.id))
+    }))
   }
 
   async function updateSecurityEventReview(sourceType, sourceEventId, status) {
@@ -417,9 +438,14 @@ export default function GameStoreAdmin() {
     setBusy(true); setNotice('')
     try {
       await callAdmin({ action: 'set_security_event_review', source_type: sourceType, source_event_id: String(sourceEventId), status })
-      await loadSecurityOverview()
+      if (sourceType === 'endpoint') {
+        dismissEndpoints(new Set([sourceEventId]))
+        report('events', '事件已处理，已移出待办。')
+      }
+      void loadSecurityOverview(session, true)
       setNotice(`安全事件已${label}。`)
     } catch (error) {
+      if (sourceType === 'endpoint') report('events', error.message || '更新失败，请重试。')
       setNotice(error.message || '更新安全事件处理状态失败。')
     } finally {
       setBusy(false)
@@ -728,6 +754,41 @@ export default function GameStoreAdmin() {
     }
   }
 
+  function pendingPages(activeSession) {
+    return allPages(offset => callAdmin({ action: 'list_pending', offset }, activeSession), 'orders')
+  }
+
+  function licensePages(activeSession) {
+    return allPages(offset => callAdmin({ action: 'list_licenses', secure_keys: true, offset }, activeSession), 'licenses')
+  }
+
+  function syncLicenses(rows) {
+    const ids = new Set(rows.map(row => row.id))
+    setLicenses(rows)
+    setRevealedLicenseKeys(keys => Object.fromEntries(Object.entries(keys).filter(([id]) => ids.has(id))))
+    const eligible = new Set(rows.filter(row => row.status === 'active' && Date.parse(row.expires_at) > Date.now()).map(row => row.id))
+    setSelection(old => old.filter(id => eligible.has(id)))
+  }
+
+  function removeOrders(ids) {
+    const keep = rows => rows.filter(row => !ids.has(row.id))
+    setOrders(keep)
+    setOrderHistory(keep)
+    setDeliveryPending(keep)
+    setExpiryDates(previous => withoutIds(previous, ids))
+  }
+
+  async function refreshReviewResults() {
+    const results = await Promise.allSettled([
+      licensePages(session).then(data => syncLicenses(data.licenses)),
+      callAdmin({ action: 'list_order_history' }).then(data => setOrderHistory(data.orders || [])),
+      callAdmin({ action: 'list_delivery_pending' }).then(data => setDeliveryPending(data.orders || []))
+    ])
+    if (results.some(result => result.status === 'rejected')) {
+      report('orders', '审核结果已提交，部分列表同步失败，请刷新订单。')
+    }
+  }
+
   async function loadOrders(activeSession = session) {
     if (!activeSession?.access_token) return
     setBusy(true)
@@ -738,8 +799,8 @@ export default function GameStoreAdmin() {
       // the order requests, adding several cross-region round trips to startup.
       const results = await Promise.allSettled([
         callAdmin({ action: 'list_merchants' }, activeSession),
-        callAdmin({ action: 'list_pending' }, activeSession),
-        callAdmin({ action: 'list_licenses', secure_keys: true }, activeSession),
+        pendingPages(activeSession),
+        licensePages(activeSession),
         callAdmin({ action: 'list_delivery_pending' }, activeSession),
         callAdmin({ action: 'list_order_history' }, activeSession),
         loadActivationProjects(activeSession),
@@ -753,16 +814,16 @@ export default function GameStoreAdmin() {
       else errors.push('商家申请列表：' + (merchantResult.reason?.message || '读取失败'))
 
       if (orderResult.status === 'fulfilled') setOrders(orderResult.value.orders || [])
-      else { setOrders([]); errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败')) }
+      else errors.push('待审核订单：' + (orderResult.reason?.message || '读取失败'))
 
-      if (licenseResult.status === 'fulfilled') setLicenses(licenseResult.value.licenses || [])
-      else { setLicenses([]); errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败')) }
+      if (licenseResult.status === 'fulfilled') syncLicenses(licenseResult.value.licenses || [])
+      else errors.push('授权列表：' + (licenseResult.reason?.message || '读取失败'))
 
       if (deliveryResult.status === 'fulfilled') setDeliveryPending(deliveryResult.value.orders || [])
-      else { setDeliveryPending([]); errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败')) }
+      else errors.push('待交付订单：' + (deliveryResult.reason?.message || '读取失败'))
 
       if (historyResult.status === 'fulfilled') setOrderHistory(historyResult.value.orders || [])
-      else { setOrderHistory([]); errors.push('历史订单：' + (historyResult.reason?.message || '读取失败')) }
+      else errors.push('历史订单：' + (historyResult.reason?.message || '读取失败'))
 
       if (activationResult.status === 'rejected') errors.push('激活项目：' + (activationResult.reason?.message || '读取失败'))
       if (maintenanceResult.status === 'fulfilled') setMaintenancePayments(maintenanceResult.value.payments || [])
@@ -824,6 +885,67 @@ export default function GameStoreAdmin() {
     finally { setBusy(false) }
   }
 
+  async function runBatch(area, operation, items, label, onSuccess, reason) {
+    if (busy || !items.length) return
+    setBusy(true)
+    setNotice('')
+    let processed = 0
+    report(area, '正在' + label + '，共 ' + items.length + ' 条…')
+    try {
+      await processGroups(items, operation === 'approve' ? 15 : 50,
+        group => callAdmin({ action: 'process_admin_batch', operation, items: group, reason }),
+        ids => {
+          onSuccess(ids)
+          processed += ids.size
+          report(area, label + '已完成 ' + processed + ' / ' + items.length)
+        })
+      report(area, label + '成功 ' + processed + ' 条。' +
+        (processed < items.length ? '另有 ' + (items.length - processed) + ' 条未处理，请刷新核对或单独处理。' : ''))
+    } catch (error) {
+      report(area, '已确认成功 ' + processed + ' 条，其余结果待核实。请先刷新，避免重复提交。' +
+        (error.message?.includes('超时') ? '' : error.message))
+    } finally {
+      if (operation === 'acknowledge') void loadSecurityOverview(session, true)
+      if (operation === 'approve' && processed) await refreshReviewResults()
+      setBusy(false)
+    }
+  }
+
+  function acknowledgeEndpoints() {
+    const items = openEndpoints.map(({ id }) => ({ id }))
+    if (!window.confirm('确认处理当前 ' + items.length + ' 条限流事件？处理后将移出待办，趋势统计及防护规则保持不变。')) return
+    return runBatch('events', 'acknowledge', items, '确认处理', dismissEndpoints)
+  }
+
+  function approveAll() {
+    const { items, missingDates } = review
+    const amount = (items.reduce((sum, item) => sum + Number(item.amount_cents), 0) / 100).toFixed(2)
+    const skip = missingDates ? '另有 ' + missingDates + ' 笔需填写有效结束日期，本次跳过。\n' : ''
+    if (!window.confirm('确认通过开发商和商家共 ' + items.length + ' 笔付款审核，合计 ¥' + amount +
+      '？\n' + skip + '请逐笔核实实际到账，已清理订单的支付单号无法查重。确认后将按商品规则发卡或进入交付流程。')) return
+    return runBatch('orders', 'approve', items, '审核通过', ids => {
+      setOrders(rows => rows.filter(order => !ids.has(order.id)))
+      setExpiryDates(dates => withoutIds(dates, ids))
+    })
+  }
+
+  function revokeGroup() {
+    const ids = selection.length ? selectedIds : validIds
+    if (!ids.length) return
+    const scope = selection.length ? '已选的 ' : '全站全部 '
+    const reason = window.prompt('确认封禁' + scope + ids.length + ' 张有效卡密？封禁后将停止授权。请输入至少 3 个字符的原因。', '')
+    if (reason === null) return
+    if (reason.trim().length < 3) { report('licenses', '请填写至少 3 个字符的封禁原因。'); return }
+    const note = reason.trim().slice(0, 500)
+    return runBatch('licenses', 'revoke', ids.map(id => ({ id })), '封禁卡密', done => {
+      setLicenses(rows => rows.map(row => done.has(row.id) ? {
+        ...row, status: 'revoked', revoked_at: new Date().toISOString(), revocation_reason: note, revoked_by_type: 'developer'
+      } : row))
+      setSelection(old => old.filter(id => !done.has(id)))
+      setRevealedLicenseKeys(keys => withoutIds(keys, done))
+    }, note)
+  }
+
   async function confirmPaid(order) {
     const variableExpiry = ['zzz_season', 'genshin_season', 'yihuan_version', 'silvercity_version'].includes(order.product_id)
     const expiryDate = expiryDates[order.id] || ''
@@ -845,12 +967,8 @@ export default function GameStoreAdmin() {
       } else {
         setNotice(`已核验并发放 AeRifvX 授权密钥。密钥：${result.license_key}；游戏：${result.game}；到期：${new Date(result.expires_at).toLocaleString()}`)
       }
-      const [orderData, licenseData] = await Promise.all([
-        callAdmin({ action: 'list_pending' }),
-        callAdmin({ action: 'list_licenses', secure_keys: true })
-      ])
-      setOrders(orderData.orders || [])
-      setLicenses(licenseData.licenses || [])
+      removeOrders(new Set([order.id]))
+      await refreshReviewResults()
     } catch (error) {
       setNotice(error.message || '付款核验/授权处理失败。')
     } finally {
@@ -864,8 +982,9 @@ export default function GameStoreAdmin() {
     setNotice('')
     try {
       await callAdmin({ action: 'reject_payment', order_id: order.id })
+      removeOrders(new Set([order.id]))
       setNotice('已拒绝该笔付款审核。')
-      await loadOrders()
+      await refreshReviewResults()
     } catch (error) {
       setNotice(error.message || '拒绝操作失败。')
     } finally {
@@ -879,21 +998,30 @@ export default function GameStoreAdmin() {
   }
 
   async function archiveAllPendingOrders(merchantMode = false) {
-    const pendingCount = (merchantMode ? merchantOrders : orders)
-      .filter(order => order.payment_status === 'pending' && order.payment_review_status === 'not_submitted').length;
-    if (!pendingCount) { setNotice('当前没有尚未提交付款审核的订单，无需清理。'); return }
-    const scope = merchantMode ? '本店' : '全部开发商及商家';
-    if (!window.confirm('确定归档' + scope + '的 ' + pendingCount + ' 条尚未提交付款审核的订单？已提交付款凭证、正在审核或已处理的订单不会被隐藏；原始订单和关联数据均保留。')) return;
-    setBusy(true); setNotice('');
+    const pending = (merchantMode ? merchantOrders : orders)
+      .filter(order => order.payment_status === 'pending' && order.payment_review_status === 'not_submitted')
+    const scope = merchantMode ? '本店' : '开发商及商家'
+    if (!pending.length || !window.confirm('归档' + scope + '的 ' + pending.length + ' 条尚未提交付款审核的订单？归档后从列表移除。若买家随后提交支付单号，订单将重新进入审核。')) return
+    setBusy(true)
+    setNotice('')
     try {
-      const result = merchantMode
-        ? await callMerchant({ action: 'merchant_archive_all_pending_orders' })
-        : await callAdmin({ action: 'archive_all_pending_orders' });
-      if (merchantMode) await loadMerchantAccount();
-      else await loadOrders();
-      setNotice('已归档 ' + (result.archived_count ?? pendingCount) + ' 条尚未提交付款审核的订单；正在审核及已处理订单保持不变。');
-    } catch (error) { setNotice(error.message || '批量清理待核验订单失败。') }
-    finally { setBusy(false) }
+      const count = await processGroups(pending, 100, group => {
+        const order_ids = group.map(order => order.id)
+        return merchantMode
+          ? callMerchant({ action: 'merchant_archive_all_pending_orders', order_ids })
+          : callAdmin({ action: 'archive_all_pending_orders', order_ids })
+      }, ids => {
+        if (merchantMode) setMerchantOrders(rows => rows.filter(row => !ids.has(row.id)))
+        else removeOrders(ids)
+      }, 'archived_ids')
+      const message = '已归档 ' + count + ' 条未提交审核订单。' + (count < pending.length ? '其余订单状态有变化，请刷新核对。' : '')
+      if (merchantMode) setNotice(message)
+      else report('orders', message)
+    } catch (error) {
+      const message = '归档结果待核实，请刷新订单。' + error.message
+      if (merchantMode) setNotice(message)
+      else report('orders', message)
+    } finally { setBusy(false) }
   }
 
   async function archiveOrder(order, merchantMode = false) {
@@ -903,10 +1031,10 @@ export default function GameStoreAdmin() {
     try {
       if (merchantMode) {
         await callMerchant({ action: 'merchant_archive_order', order_id: order.id })
-        await loadMerchantAccount()
+        setMerchantOrders(rows => rows.filter(row => row.id !== order.id))
       } else {
         await callAdmin({ action: 'archive_order', order_id: order.id })
-        await loadOrders()
+        removeOrders(new Set([order.id]))
       }
       setNotice('历史记录已从当前列表删除并安全归档，原始业务关联数据保留。')
     } catch (error) { setNotice(error.message || '归档失败。') }
@@ -955,6 +1083,8 @@ export default function GameStoreAdmin() {
     try {
       await callAdmin({ action: 'revoke_license', license_id: license.id, reason: reason.trim() })
       setLicenses(items => items.map(item => item.id === license.id ? { ...item, status: 'revoked', revocation_reason: reason.trim(), revoked_at: new Date().toISOString() } : item))
+      setSelection(old => old.filter(id => id !== license.id))
+      setRevealedLicenseKeys(keys => withoutIds(keys, new Set([license.id])))
       setNotice('卡密已封禁，中央授权验证将拒绝后续使用。')
     } catch (error) { setNotice(error.message || '卡密封禁失败。') }
     finally { setBusy(false) }
@@ -970,7 +1100,12 @@ export default function GameStoreAdmin() {
     setMerchants([])
     setLicenses([])
     setRevealedLicenseKeys({})
+    securityRequestRef.current++
+    handledEvents.current.clear()
     setSecurityOverview(null)
+    setFeedback({})
+    setSelection([])
+    setExpiryDates({})
     setPassword('')
     setCaptchaToken('')
     setNotice('')
@@ -990,7 +1125,7 @@ export default function GameStoreAdmin() {
     // Keep the security dashboard fresh while visible; avoid background polling
     // when the administrator has switched tabs or minimized the browser.
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') loadSecurityOverview(session)
+      if (document.visibilityState === 'visible') loadSecurityOverview(session, true)
     }
     const timer = window.setInterval(refreshWhenVisible, 60000)
     document.addEventListener('visibilitychange', refreshWhenVisible)
@@ -999,6 +1134,38 @@ export default function GameStoreAdmin() {
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [session?.access_token])
+
+  // A local clock never authorizes deletion. Once a license reaches its displayed
+  // end time, confirm disappearance on the server before dropping related cards.
+  useEffect(() => {
+    if (busy || !session?.access_token || !licenses.length) return
+    let cancelled = false
+    let checking = false
+    async function reconcileExpired() {
+      if (checking || document.visibilityState !== 'visible') return
+      const expired = licenses.filter(row => Date.parse(row.expires_at) <= Date.now())
+      if (!expired.length) return
+      checking = true
+      try {
+        const latest = await licensePages(session)
+        if (cancelled) return
+        const remaining = new Set(latest.licenses.map(row => row.id))
+        const removed = expired.filter(row => !remaining.has(row.id))
+        if (removed.length) {
+          removeOrders(new Set(removed.map(row => row.order_id)))
+          syncLicenses(latest.licenses)
+        }
+      } catch { /* Keep the previous snapshot until the next visible check. */ }
+      finally { checking = false }
+    }
+    const timer = window.setInterval(reconcileExpired, 60000)
+    document.addEventListener('visibilitychange', reconcileExpired)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', reconcileExpired)
+    }
+  }, [session?.access_token, busy, licenses])
 
   if (!session?.access_token && merchantSession?.access_token) {
     const trialRunning = !!maintenance?.server_enabled && !!maintenance?.server_expires_at && new Date(maintenance.server_expires_at).getTime() > Date.now()
@@ -1135,7 +1302,9 @@ export default function GameStoreAdmin() {
               <button className="btn btn--ghost" disabled={busy} onClick={logout}>退出登录</button>
             </div>
 
-            {busy && <LoadingIndicator label="正在获取订单、商家及授权数据…" variant="bar" />}
+            <div className="admin-progress-slot">
+              {busy && <LoadingIndicator label="正在处理管理数据…" variant="bar" />}
+            </div>
             <ReviewWorkspace>
             <details className="admin-section-accordion" open>
               <summary><strong>🛡️ AeRifvX Shield 安全中心</strong><span>异常检测 · 自动封禁 · IP 黑名单 · 管理员操作</span></summary>
@@ -1143,7 +1312,7 @@ export default function GameStoreAdmin() {
                 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}>
                   <div>
                     <strong>安全等级：{securityOverview?.alert_level === 'high' ? '高危' : securityOverview?.alert_level === 'warning' ? '警戒' : securityOverview?.alert_level === 'normal' ? '正常' : securityLoadError ? '读取失败' : '读取中'}</strong>
-                    {securityLoading && <LoadingIndicator label="正在读取安全状态…" variant="inline" />}
+                    {securityLoading && !securityOverview && <LoadingIndicator label="正在读取安全状态…" variant="inline" />}
                     {securityLoadError && <div className="store-note" role="alert" style={{color:'var(--danger, #b42318)',margin:'.35rem 0'}}>{securityLoadError} <button className="btn btn--ghost" type="button" onClick={() => loadSecurityOverview()} disabled={securityLoading}>重新读取</button></div>}
                     <p className="store-note" style={{margin:'.25rem 0'}}>紧急保护模式：{!securityOverview ? (securityLoadError ? '状态未知（读取失败）' : '读取中…') : securityOverview.emergency_mode ? '已开启（严格阈值）' : '关闭（正常阈值）'}</p>
                     <strong>近 24 小时异常封锁：{securityOverview?.events_24h ?? '—'}</strong>
@@ -1207,8 +1376,12 @@ export default function GameStoreAdmin() {
                     </div>
                   </article>
                 )) : <p className="muted">当前没有有效封锁记录。</p>}
-                <h3 style={{margin:'1rem 0 0'}}>接口分级限流事件</h3>
-                {securityOverview?.endpoint_events?.length ? securityOverview.endpoint_events.map(event => (
+                <div className="admin-review-toolbar">
+                  <h3>接口分级限流事件</h3>
+                  <button className="btn btn--ghost" type="button" disabled={busy || !openEndpoints.length} onClick={acknowledgeEndpoints}>一键处理（{openEndpoints.length}）</button>
+                </div>
+                {feedback.events && <p className="admin-action-feedback" role="status">{feedback.events}</p>}
+                {openEndpoints.length ? openEndpoints.map(event => (
                   <article key={event.id} className="admin-order-accordion">
                     <div className="admin-order-row-heading">
                       <strong>{({activation_license:'授权验证',activation_project:'项目激活',store_order:'订单接口',merchant_portal:'商家管理',merchant_storefront:'商家店铺'})[event.endpoint_category] || event.endpoint_category} · 已触发限流</strong>
@@ -1225,7 +1398,7 @@ export default function GameStoreAdmin() {
                       </div>
                     </div>
                   </article>
-                )) : <p className="muted">暂无接口分级限流事件。</p>}
+                )) : <p className="muted">暂无待处理的限流事件。</p>}
                 <h3 style={{margin:'1rem 0 0'}}>最近异常事件</h3>
                 {securityOverview?.events?.length ? securityOverview.events.map(event => (
                   <article key={event.id} className="admin-order-accordion">
@@ -1257,11 +1430,14 @@ export default function GameStoreAdmin() {
             <div className="admin-section-accordion-body">
 <div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center',marginTop:'1.5rem'}}>
               <h3 style={{margin:0}}>待核验订单 · {orders.length} 条</h3>
+              <button className="btn btn--primary" type="button" disabled={busy || !review.items.length} onClick={approveAll}>一键全部审核通过（{review.items.length}）</button>
               <button className="btn btn--ghost admin-archive-button" type="button" disabled={busy || !orders.some(order => order.payment_status === 'pending' && order.payment_review_status === 'not_submitted')} onClick={() => archiveAllPendingOrders(false)}>归档未提交审核订单</button>
             </div>
+            {review.missingDates > 0 && <p className="store-note">{review.missingDates} 笔赛季或版本订单需先填有效结束日期，暂不计入批量审核。</p>}
+            {feedback.orders && <p className="admin-action-feedback" role="status">{feedback.orders}</p>}
             {orders.length ? orders.map(order => (
               <article className="admin-order-accordion" key={order.id}>
-            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? <LoadingIndicator label="审核中" variant="inline" /> : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'} · 点击展开</span></div>
+            <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家订单 · ' + order.merchant_store_name : '开发商商城订单'} · {order.product_id} · {order.selected_game} · ¥{(order.amount_cents / 100).toFixed(2)}</strong><span>{order.payment_review_status === 'pending' ? <LoadingIndicator label="审核中" variant="inline" /> : order.payment_review_status === 'rejected' ? '已拒绝' : order.payment_review_status === 'approved' ? '已通过' : '等待用户确认付款'}</span></div>
                 <div className="admin-order-expanded">
                 <small>客户：{order.customer_email}</small>
                 <small>订单：{order.id}</small>
@@ -1293,7 +1469,7 @@ export default function GameStoreAdmin() {
             )) : <p className="muted">当前没有待核验订单。</p>}
 
             <h3 style={{marginTop:'2rem'}}>历史订单记录 · {orderHistory.length} 条</h3>
-            <p className="store-note">已通过、已拒绝及已取消订单会保留在历史区。归档只从列表隐藏，不删除付款、授权及审计关联。</p>
+            <p className="store-note">归档会从列表移除订单。卡密到期后，对应订单和关联记录将永久删除。</p>
             {orderHistory.length ? orderHistory.map(order => <article className="admin-order-accordion" key={order.id}>
             <div className="admin-order-row-heading"><strong>{order.merchant_store_name ? '商家 · '+order.merchant_store_name : '开发商商城'} · {order.selected_game} · ¥{(order.amount_cents/100).toFixed(2)}</strong><span>{order.payment_status==='cancelled'?'已取消':order.payment_review_status==='rejected'?'已拒绝':'已通过'} · 点击展开</span></div>
               <div className="admin-order-expanded">
@@ -1432,11 +1608,28 @@ export default function GameStoreAdmin() {
             <details className="admin-section-accordion">
             <summary><strong>已发放授权</strong><span>全部授权统一展开 · 默认收起，点击展开</span></summary>
             <div className="admin-section-accordion-body">
-<h3 style={{ marginTop: '2rem' }}>已发放授权</h3>
+            <div className="admin-review-toolbar">
+              <h3>已发放授权 · {licenses.length} 张</h3>
+              <label className="admin-key-picker">
+                <input type="checkbox" checked={!!validIds.length && selectedIds.length === validIds.length} disabled={busy || !validIds.length}
+                  onChange={event => setSelection(event.target.checked ? validIds : [])} />
+                全选有效卡密
+              </label>
+              <button className="btn btn--ghost admin-reject-button" type="button" disabled={busy || !(selection.length ? selectedIds : validIds).length} onClick={revokeGroup}>
+                {selection.length ? '一键封禁卡密（' + selectedIds.length + '）' : '一键封禁全部有效卡密（' + validIds.length + '）'}
+              </button>
+            </div>
+            <p className="store-note">卡密到期后，系统将自动永久删除对应订单、卡密及关联记录，包括已归档的订单。</p>
+            {feedback.licenses && <p className="admin-action-feedback" role="status">{feedback.licenses}</p>}
             {licenses.length ? licenses.map(license => (
               <article className="admin-order-accordion" key={license.id}>
             <div className="admin-order-row-heading"><strong>{license.game} · {license.status === 'revoked' ? '已封禁' : new Date(license.expires_at).getTime() <= Date.now() ? '已过期' : new Date(license.starts_at).getTime() > Date.now() ? '尚未生效' : license.status === 'active' ? '正常使用' : license.status}</strong><span>{license.customer_email} · 到期 {new Date(license.expires_at).toLocaleDateString()} · 点击展开 / 收起</span></div>
                 <div className="admin-order-expanded">
+                  {validSet.has(license.id) && <label className="admin-key-picker">
+                    <input type="checkbox" checked={selectedSet.has(license.id)} disabled={busy}
+                      onChange={event => setSelection(old => old.includes(license.id) ? old.filter(id => id !== license.id) : [...old, license.id])} />
+                    选择此卡密
+                  </label>}
                   <small>客户：{license.customer_email}</small>
                   {revealedLicenseKeys[license.id]
                     ? <code style={{ overflowWrap: 'anywhere' }}>{revealedLicenseKeys[license.id]}</code>
@@ -1500,7 +1693,7 @@ export default function GameStoreAdmin() {
         )}
 
         {notice && <p className="store-message" role="status">{notice}</p>}
-        <p className="store-note">安全要求：支付工具订单号仅用于辅助检索，必须在微信 / 支付宝账单中核实真实到账。通过审核后系统自动发卡；每笔订单仅能成功发卡一次。</p>
+        <p className="store-note">请逐笔核对微信或支付宝账单。过期订单永久删除后，系统无法再用该订单的支付单号查重。</p>
       </div>
     </section>
   )

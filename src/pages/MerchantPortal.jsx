@@ -1,3 +1,4 @@
+import {processGroups} from '../services/adminReview'
 import {storeOrigin as PUBLIC_STORE_ORIGIN} from '../services/storeOrigin'
 import React,{useEffect,useRef,useState} from 'react'
 import useSEO from '../hooks/useSEO'
@@ -175,11 +176,16 @@ export default function MerchantPortal(){
   finally{setMaintenancePaymentBusy(false)}
  }
  async function archiveAllPendingOrders(){
-  const count=orders.filter(o=>o.payment_status==='pending'&&o.payment_review_status!=='rejected').length
-  if(!count){setNotice('当前没有待核验订单，无需清理');return}
-  if(!window.confirm('确定清理本店全部 '+count+' 条待核验订单？仅归档隐藏，不删除付款及授权审计关联数据；其他商家和已审核订单不受影响。'))return
+  const ids=orders.filter(o=>o.payment_status==='pending'&&o.payment_review_status==='not_submitted').map(o=>o.id)
+  if(!ids.length){setNotice('当前没有未提交审核的订单');return}
+  if(!window.confirm('确定归档本店 '+ids.length+' 条未提交审核的订单？已提交审核的订单将保留。'))return
   setBusy(true);setNotice('')
-  try{const d=await portal({action:'merchant_archive_all_pending_orders'});await profile(session);setNotice('已清理 '+(d.archived_count??count)+' 条本店待核验订单，原始业务关联数据已保留。')}
+  try{
+   const count=await processGroups(ids.map(id=>({id})),100,
+    group=>portal({action:'merchant_archive_all_pending_orders',order_ids:group.map(o=>o.id)}),
+    archived=>setOrders(rows=>rows.filter(o=>!archived.has(o.id))),'archived_ids')
+   setNotice('已归档 '+count+' 条本店未提交审核订单。')
+  }
   catch(e){setNotice(e.message||'批量清理失败')}
   finally{setBusy(false)}
  }
@@ -368,7 +374,7 @@ export default function MerchantPortal(){
  </div>
  </>}
  </div>
- <div className="merchant-manage-block"><details className="merchant-order-section"><summary><span className="index-no">— STORE ORDERS</span><strong>本店订单 · {orders.length} 条</strong><span>默认全部收起，点击展开</span></summary><div className="merchant-order-section-body"><div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}><h3>待核验订单及历史订单</h3><button type="button" className="btn btn--ghost" disabled={busy||!orders.some(o=>o.payment_status==='pending'&&o.payment_review_status!=='rejected')} onClick={archiveAllPendingOrders}>一键清理待核验订单</button></div>{orders.length?orders.map(o=><div className="merchant-order-row" key={o.id}><strong>{o.selected_game} · {o.product_id} · ¥{(o.amount_cents/100).toFixed(2)}</strong><small>{o.customer_email} · {new Date(o.created_at).toLocaleString()}</small><small>支付：{o.payment_method==='wechat'?'微信':'支付宝'} · 状态：{o.payment_review_status==='pending'?<LoadingIndicator label="审核中" variant="inline" />:o.payment_review_status==='approved'?'已通过':o.payment_review_status==='rejected'?'已拒绝':'未提交'}</small></div>):<p className="store-note">暂无订单。</p>}</div></details></div>
+ <div className="merchant-manage-block"><details className="merchant-order-section"><summary><span className="index-no">— STORE ORDERS</span><strong>本店订单 · {orders.length} 条</strong><span>默认全部收起，点击展开</span></summary><div className="merchant-order-section-body"><div className="auth-actions" style={{justifyContent:'space-between',alignItems:'center'}}><h3>待核验订单及历史订单</h3><button type="button" className="btn btn--ghost" disabled={busy||!orders.some(o=>o.payment_status==='pending'&&o.payment_review_status==='not_submitted')} onClick={archiveAllPendingOrders}>归档未提交审核订单</button></div>{orders.length?orders.map(o=><div className="merchant-order-row" key={o.id}><strong>{o.selected_game} · {o.product_id} · ¥{(o.amount_cents/100).toFixed(2)}</strong><small>{o.customer_email} · {new Date(o.created_at).toLocaleString()}</small><small>支付：{o.payment_method==='wechat'?'微信':'支付宝'} · 状态：{o.payment_review_status==='pending'?<LoadingIndicator label="审核中" variant="inline" />:o.payment_review_status==='approved'?'已通过':o.payment_review_status==='rejected'?'已拒绝':'未提交'}</small></div>):<p className="store-note">暂无订单。</p>}</div></details></div>
 </div>}
  {notice&&<div className="store-message" role="status">{notice}</div>}{mode==='login'&&method==='username'&&failedAttempts>0&&lockedUntil===0&&<p className="store-note">密码错误 {failedAttempts}/5 次，还可尝试 {Math.max(0,5-failedAttempts)} 次。</p>}<p className="merchant-back"><a href="#/game-store">← 返回游戏工具商城</a></p></div></section>
  {resetCodeModal&&<div className="merchant-link-overlay" role="dialog" aria-modal="true" aria-labelledby="merchant-reset-title"><div className="merchant-link-modal"><span className="index-no">— DEVICE VERIFIED / PASSWORD RECOVERY</span><h2 id="merchant-reset-title">临时授权码已生成</h2><p>请在原注册设备上完成重置。授权码仅显示一次，10分钟内有效；请勿转发给他人。</p><div className="merchant-link-address"><strong style={{fontSize:'1.25rem',letterSpacing:'.12em'}}>{resetCodeModal.code}</strong><button type="button" onClick={()=>navigator.clipboard?.writeText(resetCodeModal.code).then(()=>setNotice('临时授权码已复制')).catch(()=>setNotice('复制失败，请手动复制'))}>复制授权码</button></div><label className="store-label">新密码（至少10位）</label><input className="store-input" type="password" value={recoveryNewPassword} onChange={e=>setRecoveryNewPassword(e.target.value)} autoComplete="new-password"/><TurnstileCaptcha onToken={setCaptchaToken} fallbackSupported={true}/><div className="merchant-link-actions"><button type="button" className="btn btn--primary" disabled={busy||recoveryNewPassword.length<10||!captchaToken} onClick={finishUsernameReset}>{busy?'正在重置…':'确认重置密码'}</button><button type="button" className="btn btn--ghost" disabled={busy} onClick={()=>{setResetCodeModal(null);setRecoveryNewPassword('');setCaptchaToken('')}}>关闭</button></div><small>授权码过期或关闭弹窗后，请重新验证设备申请。</small></div></div>}{registrationPopup&&<div className="merchant-link-overlay" role="dialog" aria-modal="true" aria-labelledby="merchant-link-title"><div className="merchant-link-modal"><div className="merchant-link-orbit" aria-hidden="true"><span></span><span></span><span></span></div><span className="index-no">— YOUR STORE IS READY</span><h2 id="merchant-link-title">专属商家访问地址已生成</h2><p>这是你的独立店铺入口，请复制并妥善保存。管理员审核通过后，顾客即可通过此地址访问你的店铺。</p><div className="merchant-link-address"><span>{registrationPopup.url}</span><button type="button" onClick={copyStoreUrl}>复制地址</button></div><div className="merchant-link-status">{registrationPopup.status==='approved'?'审核已通过，可以访问店铺':'当前状态：等待管理员审核。地址已生成，正式营业需审核通过。'}</div><div className="merchant-link-actions"><button type="button" className="btn btn--primary" onClick={visitOwnStore}>访问我的店铺 <span aria-hidden="true">↗</span></button><button type="button" className="btn btn--ghost" disabled={popupCountdown>0} onClick={()=>setRegistrationPopup(null)}>{popupCountdown>0?popupCountdown+' 秒后可关闭':'关闭弹窗'}</button></div><small>访问按钮可立即跳转；弹窗将在倒计时结束后允许关闭。</small></div></div>}

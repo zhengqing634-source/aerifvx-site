@@ -867,3 +867,73 @@ body.light .developer-admin-legacy .store-message{color:#25465f}
 @media(max-width:739px){
   .developer-admin-legacy .review-file-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Bound the decorative ribbon to the viewport. Never animate or blur a surface
+   as tall as the expanded order history, especially on mobile WebView. */
+.section.developer-admin-legacy.arx-review-ambient{
+  animation:none;
+  background-size:100% 100%;
+}
+.section.developer-admin-legacy.arx-review-ambient::before,
+.developer-admin-legacy.arx-review-ambient .admin-section-accordion::after,
+.developer-admin-legacy.arx-review-ambient .admin-order-accordion::after{
+  content:none;
+  animation:none;
+}
+.section.developer-admin-legacy.arx-review-ambient::after{
+  position:fixed;
+  inset:0;
+  width:auto;
+  height:auto;
+  transform:none;
+  filter:none;
+  mix-blend-mode:normal;
+  background-size:cover;
+  background-position:center;
+  contain:paint;
+  opacity:.38;
+}
+.developer-admin-legacy.arx-review-ambient .store-account,
+.developer-admin-legacy.arx-review-ambient .admin-section-accordion,
+.developer-admin-legacy.arx-review-ambient .admin-order-accordion{
+  animation:none;
+  transform:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  transition:border-color .18s ease;
+}
+.developer-admin-legacy .admin-progress-slot{
+  height:2rem;
+  display:flex;
+  align-items:center;
+}
+.developer-admin-legacy .admin-progress-slot .arx-loading--bar{padding:0;gap:.35rem}
+.developer-admin-legacy .store-account>.auth-actions>.btn:first-child{min-width:7rem}
+.developer-admin-legacy .admin-review-toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.7rem;
+  margin-block:1rem .25rem;
+}
+.developer-admin-legacy .admin-review-toolbar h3{margin:0 auto 0 0}
+.developer-admin-legacy .admin-key-picker{
+  display:inline-flex;
+  width:fit-content;
+  min-height:38px;
+  align-items:center;
+  gap:.5rem;
+  font-size:.9rem;
+  cursor:pointer;
+}
+.developer-admin-legacy .admin-key-picker input{margin:0;width:18px;height:18px;accent-color:#497cb4}
+.developer-admin-legacy .admin-action-feedback{
+  margin:.45rem 0;
+  padding:.6rem .8rem;
+  background:rgba(107,166,199,.14);
+  color:inherit;
+  border-radius:10px;
+  overflow-wrap:anywhere;
+  line-height:1.55;
+  font-size:.9rem;
+}
