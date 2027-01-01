@@ -1,3 +1,4 @@
+import StoreGreeting from '../components/NewYear'
 import { connectivity, isDisconnected } from '../services/reachability'
 import {storeOrigin} from '../services/storeOrigin'
 import useDialogFocus from '../hooks/useDialogFocus'
@@ -416,6 +417,7 @@ export default function GameStore() {
     currentOrder?.payment_status === 'paid' && currentOrder?.license?.status === 'active' && licenseStarted && Date.parse(currentOrder?.license?.expires_at) > Date.now() ? '授权已发放' :
     currentOrder?.payment_status === 'paid' && currentOrder?.delivery_status === 'awaiting_integration' ? '授权适配处理中' :
     currentOrder?.payment_status === 'paid' && currentOrder?.delivery_status === 'awaiting_review' ? '授权模式待确认' :
+    currentOrder?.payment_status === 'paid' && currentOrder?.payment_review_status === 'approved' && currentOrder?.delivery_status === 'delivered' ? '已完成交付' :
     currentOrder?.payment_status === 'paid' ? '付款已核实，交付处理中' : '等待付款确认'
 
   return <main className="store-v2">
@@ -484,6 +486,7 @@ export default function GameStore() {
       <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>登录后下单 · 订单凭证本机保存 · 审核通过后开放下载</span></div>
     </section>
 
+    <StoreGreeting/>
     <section className="store-v2-catalog" id="store-v2-catalog">
       <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / AUTHORIZATION CATALOG</span><h2>选择授权方案</h2><p>按游戏分类浏览。选择方案后，订单配置会同步更新。</p></div><div className="store-v2-count"><strong>{visibleProducts.filter(item => item.id !== 'yihuan_version_5').length.toString().padStart(2, '0')}</strong><span>AVAILABLE PLANS</span></div></div>
       <div className="store-v2-filter" role="group" aria-label="筛选游戏类别">{categoryOptions.map(category => <button key={category} type="button" className={activeCategory === category ? 'active' : ''} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
@@ -547,6 +550,7 @@ export default function GameStore() {
           currentOrder.payment_status === 'paid' && currentOrder.license?.status === 'active' && licenseStarted && Date.parse(currentOrder.license?.expires_at) > Date.now() ? <div className="store-v2-review success"><b>审核通过 · 授权已发放</b><p>你的授权密钥已发放，项目文件下载权限按订单交付状态开放。</p><button type="button" onClick={openOrderDownloads}>前往下载中心 ↗</button></div> :
           currentOrder.payment_status === 'paid' && currentOrder.delivery_status === 'awaiting_integration' ? <div className="store-v2-review pending"><b>中央授权适配处理中</b><p>付款已核实，授权适配尚未完成，当前不会展示密钥或开放下载。请稍后刷新订单。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
           currentOrder.payment_status === 'paid' && currentOrder.delivery_status === 'awaiting_review' ? <div className="store-v2-review pending"><b>授权模式待确认</b><p>付款已核实，商品授权模式仍在确认中，当前不会展示密钥或开放下载。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
+          currentOrder.payment_status === 'paid' && currentOrder.payment_review_status === 'approved' && currentOrder.delivery_status === 'delivered' && licenseDownloadAllowed ? <div className="store-v2-review success"><b>已完成交付</b><button type="button" onClick={goToAccountDownloads}>前往下载中心</button></div> :
           currentOrder.payment_status === 'paid' ? <div className="store-v2-review pending"><b>付款已核实，正在处理交付</b><p>订单已付款，系统正在同步授权与文件状态。请刷新订单查看最新结果。</p><button type="button" onClick={refreshOrder} disabled={busy}>刷新交付状态</button></div> :
           <div className="store-v2-reference"><label htmlFor="store-payment-reference">支付工具订单号</label><input id="store-payment-reference" value={paymentReference} onChange={event => setPaymentReference(event.target.value)} placeholder="输入微信 / 支付宝账单中的交易订单号" maxLength={100} /><button type="button" disabled={referenceBusy || !paymentReference.trim()} onClick={() => { setConfirmFlip(true); window.setTimeout(() => setConfirmFlip(false), 700); confirmPayment() }}>{referenceBusy ? <LoadingIndicator label="提交中" variant="inline" /> : '确认付款并提交审核'}</button><small>提交后进入人工审核；仅凭订单号不代表付款已到账。</small></div>}
         <div className="store-v2-modal-actions">{currentOrder.payment_status === 'pending' && currentOrder.payment_review_status === 'not_submitted' && <button type="button" disabled={busy} onClick={cancelOrder}>取消订单</button>}<button type="button" onClick={() => navigator.clipboard?.writeText(currentOrder.id)}>复制订单号</button><button type="button" onClick={refreshOrder} disabled={busy}>{busy ? <LoadingIndicator label="查询中" variant="inline" /> : '查询订单状态'}</button><button type="button" onClick={closePaymentModal}>关闭窗口</button></div>

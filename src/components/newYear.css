@@ -1,0 +1,37 @@
+.arx-newyear{
+  position:relative;isolation:isolate;overflow:hidden;color:#fff4df;border:1px solid #f8c47885;
+  border-radius:24px;margin:22px 0;box-shadow:0 12px 34px #3813241e,inset 0 1px #fff4dc33;
+  background:radial-gradient(ellipse at 87% 125%,#df5536 0%,transparent 55%),
+   radial-gradient(ellipse at 6% 6%,#a71e34 0%,transparent 70%),linear-gradient(114deg,#6c0b21 5%,#520e26 57%,#200f30);
+}
+.arx-newyear.is-compact{margin:4px 0 16px;border-radius:17px}
+.arx-newyear .arx-greeting{position:relative;z-index:1;padding:26px clamp(22px,3.5vw,44px);width:min(72%,740px)}
+.arx-newyear.is-compact .arx-greeting{width:85%;padding:20px}
+.arx-newyear .arx-greeting>span{display:flex;align-items:center;gap:11px;font-size:12px;letter-spacing:.16em;font-weight:600;color:#ffdd9c}
+.arx-greeting i{width:28px;height:1px;background:currentColor}
+.arx-newyear .arx-greeting h2{margin:8px 0;color:#fff0c8!important;font-family:Georgia,"Songti SC","Noto Serif SC",serif;font-size:clamp(27px,3.3vw,42px);font-weight:700;line-height:1.22;letter-spacing:.06em}
+.arx-newyear.is-compact .arx-greeting h2{font-size:26px}
+.arx-newyear .arx-greeting p{margin:0;color:#fff3e6!important;font-size:15px;line-height:1.75}
+.arx-newyear.is-compact .arx-greeting p{font-size:13px}
+.arx-newyear .arx-letter{margin:12px 0;padding:14px 18px;background:#3b0d1e91;border-radius:14px}
+.arx-newyear .arx-letter p+p{margin-top:10px}
+.arx-newyear .arx-wish-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.arx-newyear .arx-wish-actions button{cursor:pointer;font:inherit;font-size:13px;font-weight:650;padding:10px 20px;border-radius:23px;border:1px solid #ffdfa780;background:#5c1125;color:#fff4dc;transition:transform .18s}
+.arx-newyear .arx-wish-actions button:first-child{color:#701728;background:linear-gradient(110deg,#fff2cf,#f6c585)}
+.arx-newyear .arx-wish-actions button:active{transform:scale(.96)}
+.arx-newyear .arx-wish-actions button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.arx-hills,.arx-festival-art{position:absolute;inset:0;pointer-events:none}
+.arx-hills{top:auto;width:100%;height:38%;fill:none;stroke:#ffdc9791;stroke-width:.65}
+.arx-festival-art svg{position:absolute;right:5%;top:-17px;width:clamp(140px,23%,260px);color:#ffd58f;animation:arxBloom 5.8s ease-out infinite both}
+.arx-festival-art svg:nth-child(2){color:#fff2e4;right:24%;top:32%;width:13%;animation-delay:.62s}
+.arx-festival-art svg:nth-child(3){color:#ffb478;right:-3%;top:53%;width:16%;animation-delay:1.16s}
+.is-compact .arx-festival-art svg:first-child{right:-4%;top:-8px}
+@keyframes arxBloom{
+  0%{transform:translateY(12px) scale(.06);opacity:.1}
+  8%{opacity:1} 17%{transform:scale(.92);opacity:.92}
+  36%{transform:translateY(8px) scale(1.03);opacity:.52}
+  93%{transform:translateY(14px) scale(1.07);opacity:.36}
+  100%{transform:translateY(14px) scale(1.07);opacity:0}
+}
+@media(max-width:580px){.arx-newyear .arx-greeting{width:100%;padding:20px 16px}.arx-newyear .arx-festival-art{opacity:.38}.arx-newyear .arx-wish-actions button{padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){.arx-festival-art svg{animation:none;opacity:.64}.arx-newyear .arx-wish-actions button{transition:none}}

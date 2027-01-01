@@ -1,14 +1,14 @@
+import useAnnouncements from '../hooks/useAnnouncements'
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import PageHead from '../components/PageHead'
 import Reveal from '../components/Reveal'
 import Icon from '../components/Icon'
-import { announcements } from '../data/siteData'
-
-const CATEGORIES = ['全部', ...Array.from(new Set(announcements.map((a) => a.category)))]
 
 export default function News() {
+  const announcements = useAnnouncements()
+  const CATEGORIES = ['全部', ...new Set(announcements.map(a => a.category))]
   useSEO({
     title: '公告中心',
     description: 'AeRifvX 公告中心：企业公告、项目动态与技术研究的最新信息。'
@@ -29,7 +29,7 @@ export default function News() {
           : true
       )
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  }, [query, category])
+  }, [query, category, announcements])
 
   return (
     <>

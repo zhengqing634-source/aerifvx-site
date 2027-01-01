@@ -1,3 +1,4 @@
+import useAnnouncements from '../hooks/useAnnouncements'
 import React, { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
@@ -5,9 +6,9 @@ import PageHead from '../components/PageHead'
 import Reveal from '../components/Reveal'
 import GlowCard from '../components/GlowCard'
 import Icon from '../components/Icon'
-import { company, services, cryptoProjects, announcements, otherProducts, web4 } from '../data/siteData'
+import { company, services, cryptoProjects, otherProducts, web4 } from '../data/siteData'
 
-const searchItems = [
+const buildSearchItems = announcements => [
   { title: '企业介绍', category: '企业信息', description: company.intro, to: '/about', keywords: '公司 品牌 成立 愿景 业务' },
   { title: '联系我们', category: '企业信息', description: '商务合作、技术服务咨询与项目合作联系方式。', to: '/contact', keywords: '邮箱 合作 联系 商务' },
   { title: '隐私与安全中心', category: '企业信息', description: '了解网站数据处理、商城订单、商家账户、第三方服务与安全注意事项。', to: '/privacy', keywords: '隐私 安全 数据 个人信息 删除 请求' },
@@ -56,7 +57,9 @@ export default function Search() {
     description: '搜索 AeRifvX 官网的企业信息、加密生态项目、技术服务、产品入口与官方公告。'
   })
 
-  const categories = useMemo(() => ['全部', ...new Set(searchItems.map(item => item.category))], [])
+  const announcements = useAnnouncements()
+  const searchItems = useMemo(() => buildSearchItems(announcements), [announcements])
+  const categories = useMemo(() => ['全部', ...new Set(searchItems.map(item => item.category))], [searchItems])
   const results = useMemo(() => {
     const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
     if (!terms.length) return []
@@ -65,7 +68,7 @@ export default function Search() {
       const haystack = [item.title, item.category, item.description, item.keywords].join(' ').toLocaleLowerCase()
       return terms.every(term => haystack.includes(term))
     })
-  }, [query, activeCategory])
+  }, [query, activeCategory, searchItems])
 
   return (
     <>

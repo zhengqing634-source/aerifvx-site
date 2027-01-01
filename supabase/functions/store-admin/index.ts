@@ -1,3 +1,4 @@
+import { apkMime, isApk, verifyApk, deleteProjectFile, flushFileCleanup } from "../_shared/projectFiles.ts";
 import { prepareRuntime, runtimeName } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -277,7 +278,17 @@ async function enforceAdminIpFirewall(supabase: any, req: Request, serviceKey: s
   });
 }
 
+// Retry only committed, server-authorized cleanup work once per new worker.
+let cleanupStarted = false;
 Deno.serve(async (req: Request) => {
+  if (!cleanupStarted) {
+    const env = (globalThis as any).EdgeRuntime;
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), endpoint = Deno.env.get("SUPABASE_URL");
+    if (env?.waitUntil && service && endpoint) {
+      cleanupStarted = true;
+      env.waitUntil(flushFileCleanup(createClient(endpoint, service, {auth:{persistSession:false,autoRefreshToken:false}})));
+    }
+  }
   const origin = req.headers.get("Origin");
   const response = await (async () => {
   if (!isAllowedOrigin(req)) return json({ error: "不允许的请求来源" }, 403);
@@ -726,7 +737,7 @@ Deno.serve(async (req: Request) => {
       if (Number(storedObject.metadata?.size) !== size) return json({ error: "源码实际大小与登记信息不一致，请重新上传。" }, 409);
       const { data, error } = await supabase.from("store_developer_source_files").upsert({
         product_id: productId, uploaded_by: user.id, storage_path: path, file_name: fileName,
-        file_size: size, mime_type: mime, source_analysis_status: "pending", authorization_mode: "pending",
+        file_size: size, mime_type: mime, linked_to_runtime: false, source_analysis_status: "pending", authorization_mode: "pending",
         source_project_type: null, source_build_status: "not_started", source_adapter_status: "not_assessed",
         source_analysis_note: "源码已接收，等待安全扫描与授权机制识别。", source_analysis_evidence: [], scanned_at: null, updated_at: new Date().toISOString()
       }, { onConflict: "product_id" }).select("id,product_id,file_name,file_size,source_analysis_status,authorization_mode").single();
@@ -788,12 +799,13 @@ Deno.serve(async (req: Request) => {
     if (body.action === "list_product_files") {
       const [{ data: products, error: pe }, { data: files, error: fe }, { data: sources, error: se }, { data: customProducts, error: customError }] = await Promise.all([
         supabase.from("store_product_catalog").select("product_id,game,product_name,duration,active").eq("active", true).order("game"),
-        supabase.from("store_product_files").select("id,owner_type,merchant_id,product_id,file_name,file_size,mime_type,description,status,created_at,deleted_at,store_merchants(store_name,slug)").order("created_at", { ascending: false }).limit(500),
+        supabase.from("store_product_files").select("id,owner_type,merchant_id,product_id,file_name,file_size,mime_type,description,status,created_at,deleted_at,store_merchants(store_name,slug)").in("status", ["active","pending_sdk"]).order("created_at", { ascending: false }).limit(500),
         supabase.from("store_developer_source_files").select("id,product_id,file_name,file_size,source_analysis_status,authorization_mode,source_project_type,source_build_status,source_adapter_status,source_analysis_note,source_analysis_evidence,scanned_at,created_at,updated_at").order("updated_at", { ascending: false }).limit(300),
         supabase.from("store_developer_custom_products").select("product_id,game,product_name,duration,active").order("created_at", { ascending: false })
       ]);
       if (pe) throw pe; if (fe) throw fe; if (se) throw se; if (customError) throw customError;
-      return json({ products: [...(products || []), ...(customProducts || [])], files: files || [], sources: sources || [] });
+      const visible = new Set((files || []).filter(f => f.owner_type === "developer").map(f => f.product_id));
+      return json({ products: [...(products || []), ...(customProducts || [])], files: files || [], sources: (sources || []).filter(s => visible.has(s.product_id)) });
     }
 
     if (body.action === "register_developer_file") {
@@ -820,8 +832,11 @@ Deno.serve(async (req: Request) => {
           sources=await readZipTextFiles(new Uint8Array(await archive.arrayBuffer()));
         }
       }
-      const runtime=await prepareRuntime(supabase,productId,path,fileName,size,sources);
-      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "developer", merchant_id: null, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, mime_type: mime, description }).select("id,owner_type,product_id,file_name,file_size,mime_type,description,status,created_at").single();
+      const apk = isApk(fileName);
+      if (apk && !await verifyApk(path, size)) return json({ error: "APK 结构不完整，请选择含 Android 清单和签名信息的安装包。" }, 422);
+      const runtime = apk ? {storage_path:path, file_size:size, status:"active"} :
+        await prepareRuntime(supabase,productId,path,fileName,size,sources);
+      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "developer", merchant_id: null, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, original_storage_path: runtime.storage_path === path ? null : path, mime_type: apk ? apkMime : mime, description }).select("id,owner_type,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
       return json({ file: data }, 201);
     }
@@ -829,19 +844,8 @@ Deno.serve(async (req: Request) => {
     if (body.action === "delete_product_file") {
       const fileId = String(body.file_id || "");
       if (!/^[0-9a-f-]{36}$/i.test(fileId)) return json({ error: "文件编号无效。" }, 400);
-      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).in("status", ["active","pending_sdk"]).maybeSingle();
-      if (fe) throw fe; if (!file) return json({ error: "文件不存在或已删除。" }, 404);
-      const { data: deleted, error } = await supabase.from("store_product_files")
-        .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
-        .eq("id", file.id).in("status", ["active","pending_sdk"]).select("id").maybeSingle();
-      if (error) throw error;
-      if (!deleted) return json({ error: "文件已被其他操作删除。" }, 409);
-      const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
-      if (removeError) {
-        console.error("admin file cleanup pending", file.id, removeError);
-        return json({ success: true, file_id: file.id, cleanup_pending: true, message: "文件已停用，但存储清理未完成，需要管理员后续清理。" });
-      }
-      return json({ success: true, file_id: file.id, cleanup_pending: false });
+      const result = await deleteProjectFile(supabase, fileId, null);
+      return result ? json(result) : json({ error: "文件不存在或已删除。" }, 404);
     }
 
     if (body.action === "list_merchants") {

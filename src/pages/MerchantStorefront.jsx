@@ -1,3 +1,4 @@
+import StoreGreeting from '../components/NewYear'
 import { connectivity } from '../services/reachability'
 import {storeOrigin} from '../services/storeOrigin'
 import useDialogFocus from '../hooks/useDialogFocus'
@@ -153,6 +154,7 @@ function MerchantShop({slug}){
    <div className="store-v2-hero-art" aria-hidden="true"><div className="store-v2-orbit orbit-a"/><div className="store-v2-orbit orbit-b"/><div className="store-v2-core"><span>ARX</span><b>MERCHANT</b><small>STORE / VERIFIED</small></div><i className="store-v2-star star-a"/><i className="store-v2-star star-b"/><i className="store-v2-star star-c"/></div>
    <div className="store-v2-hero-foot"><span>STORE SYSTEM <b>ONLINE</b></span><span>免登录浏览 · 安全订单提交 · 审核后交付</span></div>
   </section>
+  <StoreGreeting/>
   <section className="store-v2-catalog" id="merchant-products">
    <div className="store-v2-section-head"><div><span className="store-v2-kicker">01 / MERCHANT CATALOG</span><h2>探索店铺商品</h2><p>{catalogMode==='merchant'?'商家自有商品自动审核上架 · 商品价格以页面展示为准':'商家尚未配置独立商品目录 · 当前展示平台可用商品'}</p></div><div className="store-v2-count"><strong>{visibleProducts.length.toString().padStart(2,'0')}</strong><span>AVAILABLE ITEMS</span></div></div>
    <div className="store-v2-filter" role="group" aria-label="筛选商品类别">{games.map(game=><button key={game} type="button" className={activeGame===game?'active':''} aria-pressed={activeGame===game} onClick={()=>setActiveGame(game)}>{game}</button>)}</div>

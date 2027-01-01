@@ -1,0 +1,28 @@
+.arx-products-pick,.arx-runtime-pick,.arx-file-status {
+  grid-column: 1 / -1; min-width: 0; border: 0; padding: 0; margin: 0;
+  font-size: 14px; line-height: 1.55; color: #e7f2ff; overflow-wrap: anywhere;
+}
+body.light :is(.arx-products-pick,.arx-runtime-pick,.arx-file-status){color:#193a55}
+.arx-products-pick legend,.arx-runtime-pick legend {font-weight:700;padding:0;margin-bottom:9px}
+.arx-pick-tools,.arx-pick-inputs,.arx-file-choices>div{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.arx-pick-tools input{flex:1;min-width:0}
+.arx-pick-tools button,.arx-pick-inputs label,.arx-file-choices button{
+  position:relative;flex:none;border:1px solid #7799bb66;border-radius:13px;color:inherit;
+  background:#80b7f319;cursor:pointer;padding:9px 15px;font:inherit;font-weight:600;overflow:hidden;
+}
+.arx-pick-inputs input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.arx-pick-tools button:disabled,.arx-runtime-pick:disabled label,.arx-file-choices button:disabled{opacity:.6;cursor:default}
+.arx-pick-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:8px;max-height:210px;overflow:auto;padding:3px;overscroll-behavior:contain}
+.arx-pick-options label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid #789abb55;cursor:pointer;background:#789abb0a;line-height:1.4}
+.arx-pick-options label[data-checked=true]{background:#459bff23;border-color:#539de5}
+.arx-pick-options small{display:block;font-size:12px;opacity:.87}
+.arx-pick-options input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#2472c0;margin:0}
+.arx-pick-inputs label:focus-within,.arx-pick-options label:focus-within{outline:2px solid #569dea;outline-offset:1px}
+.arx-file-choices{margin-top:8px;max-height:190px;overflow:auto}
+.arx-file-choices>div{justify-content:space-between}
+.arx-file-choices button{padding:4px 10px}
+.arx-file-status:empty{display:none}
+.arx-file-status details{margin-top:8px;max-height:190px;overflow:auto}
+.arx-file-status p{margin:5px 0}
+.arx-merchant-files{display:grid;gap:16px;margin-block:20px;min-width:0}
+.arx-merchant-files .merchant-file-row{overflow-wrap:anywhere}

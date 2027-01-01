@@ -1,3 +1,5 @@
+import ProductPicker, { RuntimePicker, UploadFeedback } from '../components/ProductPicker'
+import { activeFiles, isApk, putProjectFile, runFileBatch, uploadMime, validateBatch } from '../services/projectFiles'
 // Admin reliability patch: bounded auth refresh and frame-batched mobile quota slider.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -161,7 +163,10 @@ export default function GameStoreAdmin() {
   const [developerProductForm, setDeveloperProductForm] = useState({ game: '', product_name: '', description: '', duration: '永久', price: '' });
   const [fileProducts, setFileProducts] = useState([])
   const [projectFiles, setProjectFiles] = useState([])
-  const [fileProductId, setFileProductId] = useState('')
+  const [fileProductIds, setFileProductIds] = useState([])
+  const [fileFeedback, setFileFeedback] = useState({message:'', failures:[]})
+  const [sourceVersion, setSourceVersion] = useState(0)
+  const hasCatalogSelection = fileProductIds.some(id => !id.startsWith('d_'))
   const [fileDescription, setFileDescription] = useState('')
   const [fileUploading, setFileUploading] = useState(false)
   const [developerSourceFile, setDeveloperSourceFile] = useState(null)
@@ -494,10 +499,13 @@ export default function GameStoreAdmin() {
 
   async function loadProjectFiles(activeSession = session) {
     const data = await callAdmin({ action: 'list_product_files' }, activeSession)
-    setFileProducts(data.products || [])
-    setProjectFiles(data.files || [])
-    setDeveloperSourceFiles(data.sources || [])
-    setFileProductId(current => current || data.products?.[0]?.product_id || '')
+    const products = (data.products || []).filter(p => p.active !== false)
+    const files = activeFiles(data.files)
+    const attached = new Set(files.filter(f => f.owner_type === 'developer').map(f => f.product_id))
+    setFileProducts(products)
+    setProjectFiles(files)
+    setDeveloperSourceFiles((data.sources || []).filter(s => attached.has(s.product_id)))
+    setFileProductIds(ids => ids.filter(id => products.some(p => p.product_id === id)))
   }
 
   async function loadDeveloperProducts(activeSession = session) {
@@ -578,62 +586,54 @@ export default function GameStoreAdmin() {
   }
 
   async function uploadDeveloperFiles() {
-    const runtimeFiles = developerRuntimeFiles
-    const sourceFile = developerSourceFile
-    const isCustomProduct = fileProductId.startsWith('d_')
-    if (!runtimeFiles.length || (!isCustomProduct && !sourceFile)) { setNotice(isCustomProduct ? '请至少选择一个运行文件。' : '请至少选择一个运行文件，并同时上传源码 ZIP。'); return }
-    if (runtimeFiles.length > 20) { setNotice('单次最多批量上传20个运行文件。'); return }
-    if (runtimeFiles.some(file => file.size < 1 || file.size > 200 * 1024 * 1024) || (sourceFile && (sourceFile.size < 1 || sourceFile.size > 200 * 1024 * 1024))) { setNotice('每个运行文件和源码 ZIP 均须在1字节至200MB之间。'); return }
-    const totalRuntimeBytes = runtimeFiles.reduce((sum, file) => sum + file.size, 0)
-    if (totalRuntimeBytes + (sourceFile?.size || 0) > 500 * 1024 * 1024) { setNotice('本批次文件总量不能超过500MB，请分批上传。'); return }
-    if (sourceFile && !sourceFile.name.toLowerCase().endsWith('.zip')) { setNotice('源码必须为 ZIP 格式。'); return }
-    if (!fileProductId || !session?.user?.id) { setNotice('请先选择对应商品。'); return }
+    if (fileUploading || busy) return
+    const files = developerRuntimeFiles, ids = fileProductIds
+    const sourceFile = hasCatalogSelection ? developerSourceFile : null
+    const error = validateBatch(files, ids, sourceFile) ||
+      (hasCatalogSelection && !sourceFile && files.some(file => !isApk(file)) ? '目录商品上传非 APK 文件时，请同时选择源码 ZIP。' : '')
+    const progress = message => setFileFeedback({message, failures:[]})
+    if (error || !session?.user?.id) { progress(error || '请先登录。'); return }
     setFileUploading(true); setNotice('')
-    const uploadedPaths = []
+    let current = session
     try {
-      const uploadSession = session.expires_at * 1000 <= Date.now()+60000 ? await refreshAdminSession(session) : session
-      const uploadOne = async (file, folder) => {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'project-file'
-        const path = session.user.id + '/' + folder + '/' + crypto.randomUUID() + '-' + safeName
-        const upload = await fetch(SUPABASE_URL + '/storage/v1/object/store-project-files/' + path, {
-          method: 'POST',
-          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + uploadSession.access_token, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': '3600' },
-          body: file
-        })
-        const uploadData = await upload.json().catch(() => ({}))
-        if (!upload.ok) throw new Error(uploadData.message || uploadData.error || '开发商文件上传失败。')
-        uploadedPaths.push(path)
-        return path
+      async function uploadOne(file, folder) {
+        if (current.expires_at * 1000 <= Date.now() + 60000) current = await refreshAdminSession(current)
+        return putProjectFile(SUPABASE_URL, SUPABASE_KEY, current, folder, file)
       }
-      const runtimeResults = []
-      let scan = null
-      if (sourceFile && !isCustomProduct) {
-        const sourcePath = await uploadOne(sourceFile, 'developer-source')
-        await callAdmin({ action: 'register_developer_source', product_id: fileProductId, storage_path: sourcePath, file_name: sourceFile.name, file_size: sourceFile.size, mime_type: sourceFile.type || 'application/zip' })
-        setNotice('正在扫描源码 ZIP，完成后再核对运行文件。')
-        scan = await callAdmin({ action: 'analyze_developer_source', product_id: fileProductId })
+      const batch = await runFileBatch({ids, files, progress,
+        async prepare(id) {
+          if (!sourceFile || id.startsWith('d_')) return
+          progress('正在上传并扫描源码 · ' + id)
+          const sourcePath = await uploadOne(sourceFile, 'developer-source')
+          await callAdmin({action:'register_developer_source', product_id:id, storage_path:sourcePath, file_name:sourceFile.name, file_size:sourceFile.size, mime_type:sourceFile.type || 'application/zip'}, current)
+          await callAdmin({action:'analyze_developer_source', product_id:id}, current)
+        },
+        async register(id, runtimeFile) {
+          const path = await uploadOne(runtimeFile, 'developer')
+          const data = await callAdmin({action:'register_developer_file', product_id:id, storage_path:path, file_name:runtimeFile.name, file_size:runtimeFile.size, mime_type:uploadMime(runtimeFile), description:fileDescription}, current)
+          return data.file
+        }
+      })
+      if (batch.results.length) {
+        setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
+        setSourceVersion(v => v + 1)
+        setProjectFiles(old => [...batch.results, ...old.filter(f => !batch.results.some(r => r.id === f.id))])
       }
-      for (const runtimeFile of runtimeFiles) {
-        const runtimePath = await uploadOne(runtimeFile, 'developer')
-        const registered = await callAdmin({ action: 'register_developer_file', product_id: fileProductId, storage_path: runtimePath, file_name: runtimeFile.name, file_size: runtimeFile.size, mime_type: runtimeFile.type || 'application/octet-stream', description: fileDescription })
-        runtimeResults.push(registered.file)
-      }
-      setDeveloperRuntimeFiles([]); setDeveloperSourceFile(null); setFileDescription('')
-      await loadProjectFiles()
-      const ready = runtimeResults.filter(file => file.status === 'active').length
-      setNotice('已写入中央授权 SDK：' + ready + ' 个。待适配：' + (runtimeResults.length-ready) + ' 个，待适配文件不会开放下载。' + (scan?.source?.authorization_mode === 'merchant' ? '源码含原有授权，请复核。' : ''))
-    } catch (error) {
-      await loadProjectFiles().catch(() => {})
-      setNotice((error.message || '文件上传失败。') + (uploadedPaths.length ? ' 已上传的文件可能仍保留在私有存储中，请检查文件列表。' : ''))
+      setFileFeedback({message:batch.message, failures:batch.failures})
+      await loadProjectFiles(current).catch(() => setNotice('上传已处理，文件列表未刷新，请稍后刷新。'))
     } finally { setFileUploading(false) }
   }
+
   async function deleteProjectFile(file) {
-    if (!window.confirm('确定删除文件「' + file.file_name + '」？删除后相关商家订单的文件详情也将立即失效，用户无法下载。')) return
+    const extra = file.owner_type === 'developer' ? '如果这是商品最后一份运行文件，关联源码 ZIP 和扫描记录也会永久删除。' : ''
+    if (!window.confirm('永久删除并下架「' + file.file_name + '」（' + file.product_id + '）？订单将不再提供该文件。' + extra)) return
     setBusy(true); setNotice('')
     try {
-      await callAdmin({ action: 'delete_product_file', file_id: file.id })
-      await loadProjectFiles()
-      setNotice('文件已删除，相关订单详情不再提供下载。')
+      const result = await callAdmin({ action: 'delete_product_file', file_id: file.id })
+      setProjectFiles(old => old.filter(f => f.id !== file.id))
+      if (result.source_removed) setDeveloperSourceFiles(old => old.filter(s => s.product_id !== file.product_id))
+      setFileFeedback({message:result.message || '文件已删除并下架。', failures:[]})
+      await loadProjectFiles().catch(() => setNotice('删除成功，列表暂未刷新。'))
     } catch (error) { setNotice(error.message || '删除文件失败。') }
     finally { setBusy(false) }
   }
@@ -1646,24 +1646,22 @@ export default function GameStoreAdmin() {
             </ReviewWorkspace>
             <section className="admin-section-accordion review-files">
             <h3 id="developer-project-downloads" style={{ scrollMarginTop: '90px' }}>开发商项目文件管理</h3>
-            <p className="store-note">独立 Node.js 18+ 入口（.mjs、.cjs、可识别的 Node .js，无 import/export）和 Python 3 单文件入口（.py，无 __future__ 导入），最多 1 MB，可自动接入卡密 SDK，启动前设置环境变量 AERIFVX_LICENSE_KEY。其他格式仅私有保存，需适配后再发布。运行文件支持批量选择（最多20个），在订单审核通过后向买家开放；源码仅保存在私有存储，不向买家提供。源码上传后自动进行安全扫描与授权机制识别。</p>
+            <p className="store-note">支持直接上传 APK。安装包经格式检查后原样保存，订单符合下载条件时开放。独立 Node.js 或 Python 入口可尝试接入授权 SDK，其他待适配文件保持私有。源码仅供扫描。</p>
             <div className="developer-file-form review-file-fields">
-              <label className="store-label">关联商品
-              <select className="store-input" value={fileProductId} onChange={event => { setFileProductId(event.target.value); if (event.target.value.startsWith("d_")) setDeveloperSourceFile(null); }}>
-                {fileProducts.map(product => <option key={product.product_id} value={product.product_id}>{product.game} · {product.product_name}</option>)}
-              </select>
-              </label>
-              <label className="store-label">运行文件（必填，可批量选择，单个最大200MB）
-              <input className="store-input" type="file" multiple disabled={fileUploading || !fileProductId} onChange={event => setDeveloperRuntimeFiles(Array.from(event.target.files || []))}/>
-              <small>支持一次选择多个运行文件，最多20个；单个最大200MB，本批次总量最大500MB。</small>{developerRuntimeFiles.length > 0 && <small>已选择 {developerRuntimeFiles.length} 个运行文件。</small>}
-              </label>
-              <label className="store-label">源码 ZIP（原有目录商品必填；开发商自有商品可不上传）
-              <input className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || !fileProductId || fileProductId.startsWith("d_")} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+              <ProductPicker products={fileProducts} ids={fileProductIds} disabled={fileUploading || busy} onChange={ids => {
+                setFileProductIds(ids)
+                if (!ids.some(id => !id.startsWith('d_'))) { setDeveloperSourceFile(null); setSourceVersion(v => v+1) }
+              }} />
+              <RuntimePicker files={developerRuntimeFiles} count={fileProductIds.length} onChange={setDeveloperRuntimeFiles} disabled={fileUploading || busy} />
+              <label className="store-label">源码 ZIP（目录商品上传非 APK 文件时必填）
+                <input key={sourceVersion} className="store-input" type="file" accept=".zip,application/zip" disabled={fileUploading || busy || !hasCatalogSelection} onChange={event => setDeveloperSourceFile(event.target.files?.[0] || null)}/>
+                <small>仅用于选中的目录商品，上传将替换对应商品的现有源码。</small>
               </label>
               <label className="store-label">运行文件说明（选填）
-              <input className="store-input" value={fileDescription} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如：Windows客户端安装包 / 正式版本"/>
+                <input className="store-input" value={fileDescription} disabled={fileUploading} onChange={event => setFileDescription(event.target.value)} maxLength={300} placeholder="例如 Android 正式版"/>
               </label>
-              <button className="btn btn--ghost" type="button" disabled={fileUploading || !fileProductId} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与扫描中…' : '批量上传运行文件 + 源码 ZIP 并扫描'}</button>
+              <button className="btn btn--ghost" type="button" disabled={fileUploading || busy || !fileProductIds.length || !developerRuntimeFiles.length} onClick={uploadDeveloperFiles}>{fileUploading ? '上传与检查中…' : '上传到所选商品'}</button>
+              <UploadFeedback {...fileFeedback}/>
             </div>
             <div className="review-catalog-grid">
             {developerSourceFiles.map(source => (
@@ -1673,8 +1671,8 @@ export default function GameStoreAdmin() {
             ))}
             {projectFiles.length ? projectFiles.map(file => (
               <article className="developer-file-row" key={file.id}>
-                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : file.status === 'pending_sdk' ? '待适配 · 未开放下载' : '已删除'}</small><small>{file.description || '无文件说明'}</small></div>
-                {file.status !== 'deleted' && <button className="btn btn--ghost admin-reject-button" disabled={busy} onClick={() => deleteProjectFile(file)}>删除文件并撤销下载</button>}
+                <div><strong>{file.file_name}</strong><small>{file.owner_type === 'developer' ? '开发商运行文件' : '商家文件'} · {file.store_merchants?.store_name || 'AeRifvX'} · 商品：{file.product_id}</small><small>{(file.file_size / 1024 / 1024).toFixed(2)} MB · {file.status === 'active' ? '可下载' : '待适配 · 未开放下载'}</small><small>{file.description || '无文件说明'}</small></div>
+                <button className="btn btn--ghost admin-reject-button" disabled={busy || fileUploading} onClick={() => deleteProjectFile(file)}>删除并下架</button>
               </article>
             )) : <p className="muted">暂无项目运行文件。</p>}
             </div>

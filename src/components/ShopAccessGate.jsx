@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {createPortal} from 'react-dom'
-import {announcements} from '../data/siteData'
+import useAnnouncements from '../hooks/useAnnouncements'
+import { NewYearCard } from './NewYear'
 import {readBuyerSession,BUYER_SESSION_EVENT} from '../services/buyerSession'
 
 const CONSENT_PREFIX='aerifvx_store_consent_v1:'
@@ -37,6 +38,7 @@ function readAccepted(accountId){
  try{return accountId?localStorage.getItem(CONSENT_PREFIX+accountId)==='accepted':sessionStorage.getItem(GUEST_KEY)==='accepted'}catch{return false}
 }
 export default function ShopAccessGate({buyerSession}){
+ const announcements = useAnnouncements()
  const [buyer,setBuyer]=useState(()=>buyerSession||readBuyerSession())
  const [,setRevision]=useState(0)
  const [declined,setDeclined]=useState(false)
@@ -103,7 +105,7 @@ export default function ShopAccessGate({buyerSession}){
     <h1 id="arx-consent-title">欢迎使用 AeRifvX 商城</h1>
     <p className="arx-consent-lead">在继续浏览和使用店铺功能前，请先阅读最新公告及合规使用说明。</p>
     <div className="arx-consent-scroll">
-     <section className="arx-consent-section"><h2>平台公告</h2>{announcements.slice(0,2).map(item=><article key={item.id}><h3>{item.title}</h3><small>{item.date} · {item.category}</small><p>{item.summary}</p>{(item.body||[]).slice(0,3).map((paragraph,index)=><p key={index} className="arx-consent-announcement-body">{paragraph}</p>)}<Link className="arx-consent-news-link" to={'/news/'+item.id}>查看完整公告 →</Link></article>)}</section>
+     {announcements[0]?.year ? <NewYearCard compact key={announcements[0].id} notice={announcements[0]} /> : <section className="arx-consent-section"><h2>平台公告</h2>{announcements.slice(0,2).map(item=><article key={item.id}><h3>{item.title}</h3><small>{item.date} · {item.category}</small><p>{item.summary}</p>{(item.body||[]).slice(0,3).map((paragraph,index)=><p key={index} className="arx-consent-announcement-body">{paragraph}</p>)}<Link className="arx-consent-news-link" to={'/news/'+item.id}>查看完整公告 →</Link></article>)}</section>}
      <section className="arx-consent-section"><h2>合规使用协议</h2>
       <ol>
        <li><b>真实信息与账户安全：</b>请使用本人有权使用的账号和联系方式，妥善保管登录凭证，不得冒用他人身份或转让、共享账号造成风险。</li>

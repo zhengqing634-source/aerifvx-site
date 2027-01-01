@@ -1,3 +1,5 @@
+import ProductPicker, { RuntimePicker, UploadFeedback } from '../components/ProductPicker'
+import { activeFiles, putProjectFile, runFileBatch, uploadMime, validateBatch } from '../services/projectFiles'
 import {processGroups} from '../services/adminReview'
 import {storeOrigin as PUBLIC_STORE_ORIGIN} from '../services/storeOrigin'
 import React,{useEffect,useRef,useState} from 'react'
@@ -80,6 +82,12 @@ export default function MerchantPortal(){
  useEffect(()=>{if(!customImage){setCustomImagePreview('');return}const preview=globalThis.URL.createObjectURL(customImage);setCustomImagePreview(preview);return()=>globalThis.URL.revokeObjectURL(preview)},[customImage])
  useEffect(()=>{if(!customPublishPopup)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const closeOnEscape=e=>{if(e.key==='Escape')setCustomPublishPopup(null)};window.addEventListener('keydown',closeOnEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',closeOnEscape)}},[customPublishPopup])
  async function auth(path,payload){const body={...payload};if(path==='otp'||path==='recover'){const r=await fetchWithTimeout(URL+'/functions/v1/merchant-auth',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:path,email:body.email,create_user:body.create_user,captcha_proof:body.captcha_proof})}),d=await r.json();if(!r.ok)throw Error(d.error||'身份验证失败');return d}const r=await fetchWithTimeout(URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();if(!r.ok)throw Error(d.msg||d.message||d.error_description||d.error||'身份验证失败');return d}
+ const [fileProductIds,setFileProductIds]=useState([])
+ const [runtimeFiles,setRuntimeFiles]=useState([])
+ const [fileFeedback,setFileFeedback]=useState({message:'',failures:[]})
+ const fileChoices=[...catalog.filter(item=>item.active!==false&&offers.some(offer=>offer.product_id===item.product_id&&offer.active)),...customProducts.filter(p=>p.active)]
+ const selectedFilesFor=fileProductIds.filter(id=>fileChoices.some(item=>item.product_id===id))
+ const productNames=new Map([...catalog,...customProducts].map(p=>[p.product_id,p.game+' · '+p.product_name]))
  async function refreshMerchantSession(activeSession){
   if(!activeSession?.refresh_token)throw Error('商家登录凭据缺少续期令牌，请重新登录。')
   const readStored=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch{return null}}
@@ -152,7 +160,7 @@ export default function MerchantPortal(){
   }
   if(orderResult.status==='fulfilled')setOrders(orderResult.value.orders||[])
   else{setOrders([]);setNotice('商家账号已验证；订单模块暂不可用：'+(orderResult.reason?.message||'请稍后刷新。'))}
-  if(fileResult.status==='fulfilled')setProductFiles(fileResult.value.files||[])
+  if(fileResult.status==='fulfilled')setProductFiles(activeFiles(fileResult.value.files))
   else{setProductFiles([]);setNotice('商家账号已验证；文件管理模块暂不可用：'+(fileResult.reason?.message||'请稍后刷新。'))}
   return merchantData
  }
@@ -274,11 +282,11 @@ export default function MerchantPortal(){
   const cleanup=async paths=>{const valid=paths.filter(Boolean);if(valid.length)await fetch(URL+'/storage/v1/object/store-project-files',{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:valid})}).catch(()=>{});if(imagePath)await fetch(URL+'/storage/v1/object/merchant-product-images',{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[imagePath]})}).catch(()=>{})};
   try{
    const folder=session.user.id+'/merchant/'+merchant.id+'/';
-   const upload=async(f,label,bucket='store-project-files')=>{if(!f)return '';const safeName=f.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||label;const path=folder+crypto.randomUUID()+'-'+safeName;const up=await fetch(URL+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':f.type||'application/octet-stream','x-upsert':'false','cache-control':'3600'},body:f});const ud=await up.json().catch(()=>({}));if(!up.ok)throw Error(ud.message||ud.error||label+'上传失败');return path};
+   const upload=async(f,label,bucket='store-project-files')=>{if(!f)return '';const safeName=f.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||label;const path=folder+crypto.randomUUID()+'-'+safeName;const up=await fetch(URL+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':uploadMime(f),'x-upsert':'false','cache-control':'3600'},body:f});const ud=await up.json().catch(()=>({}));if(!up.ok)throw Error(ud.message||ud.error||label+'上传失败');return path};
    if(image)imagePath=await upload(image,'商品图片','merchant-product-images');
    if(file)uploadedPath=await upload(file,'商品运行文件');
    if(source)sourcePath=await upload(source,'源码文件');
-   const d=await portal({action:'publish_custom_product_with_file',game:customGame.trim()||'商家自有商品',product_name:customName.trim(),description:customDescription.trim(),contact:customContact.trim(),image_path:imagePath,image_file_name:image?.name||'',image_file_size:image?.size||0,image_mime_type:image?.type||'',duration:customDuration.trim()||'数字商品',price_cents:Math.round(price*100),storage_path:uploadedPath,file_name:file?.name||'',file_size:file?.size||0,mime_type:file?.type||'application/octet-stream',source_storage_path:sourcePath,source_file_name:source?.name||'',source_file_size:source?.size||0,source_mime_type:source?.type||'application/octet-stream'});
+   const d=await portal({action:'publish_custom_product_with_file',game:customGame.trim()||'商家自有商品',product_name:customName.trim(),description:customDescription.trim(),contact:customContact.trim(),image_path:imagePath,image_file_name:image?.name||'',image_file_size:image?.size||0,image_mime_type:image?.type||'',duration:customDuration.trim()||'数字商品',price_cents:Math.round(price*100),storage_path:uploadedPath,file_name:file?.name||'',file_size:file?.size||0,mime_type:uploadMime(file),source_storage_path:sourcePath,source_file_name:source?.name||'',source_file_size:source?.size||0,source_mime_type:source?.type||'application/octet-stream'});
    let publishedProduct=d.product,scanMessage='商品已自动审核通过并上架；完整源码正在进行安全扫描与授权机制识别。';
    if(sourcePath){try{const scan=await portal({action:'analyze_custom_product_source',product_id:d.product.product_id});if(scan.product)publishedProduct={...publishedProduct,...scan.product};scanMessage=scan.note||scan.product?.source_analysis_note||'源码扫描已完成。'}catch(scanError){scanMessage='商品已发布，但源码扫描暂未完成：'+(scanError.message||'请稍后刷新重试。')}}
    let catalogRefresh=null,publicListingVisible=false;
@@ -307,11 +315,40 @@ export default function MerchantPortal(){
   finally{setBusy(false)}
  }
  async function toggleCustomProduct(item){const active=!item.active;if(!window.confirm('确定将「'+item.product_name+'」'+(active?'重新上架':'下架')+'？状态更新后会同步到公开商家店铺。'))return;setBusy(true);try{const d=await portal({action:'set_custom_product_active',product_id:item.product_id,active});setCustomProducts(old=>old.map(x=>x.product_id===item.product_id?{...x,...d.product}:x));setNotice(active?'自有商品已重新上架，公开店铺已同步':'自有商品已下架，公开店铺已同步')}catch(e){setNotice(e.message)}finally{setBusy(false)}}
- async function uploadProjectFile(item,file){if(!file)return;if(file.size<1||file.size>200*1024*1024){setNotice('文件大小必须在1字节至200MB之间');return}if(!session?.user?.id||!merchant?.id){setNotice('登录信息不完整，请重新登录');return}setFileUploading(item.product_id);setNotice('');try{const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'project-file';const path=session.user.id+'/merchant/'+merchant.id+'/'+crypto.randomUUID()+'-'+safeName;const up=await fetch(URL+'/storage/v1/object/store-project-files/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':file.type||'application/octet-stream','x-upsert':'false','cache-control':'3600'},body:file});const ud=await up.json().catch(()=>({}));if(!up.ok)throw Error(ud.message||ud.error||'项目文件上传失败');const d=await portal({action:'register_merchant_file',product_id:item.product_id,storage_path:path,file_name:file.name,file_size:file.size,mime_type:file.type||'application/octet-stream'});setProductFiles(old=>[d.file,...old]);setNotice(d.file.status==='active'?'已写入中央授权 SDK':'文件已私有保存，待适配，暂不可下载')}catch(e){setNotice(e.message)}finally{setFileUploading('')}}
- async function deleteProjectFile(file){if(!window.confirm('确定删除文件「'+file.file_name+'」？删除后相关订单文件详情将不再提供下载。'))return;setBusy(true);try{await portal({action:'delete_merchant_file',file_id:file.id});setProductFiles(old=>old.filter(x=>x.id!==file.id));setNotice('项目文件已删除')}catch(e){setNotice(e.message)}finally{setBusy(false)}}
+ async function uploadProjectFiles(){
+  if(busy||fileUploading)return
+  const ids=selectedFilesFor
+  const progress=message=>setFileFeedback({message,failures:[]})
+  const error=validateBatch(runtimeFiles,ids)
+  if(error||!session?.user?.id||!merchant?.id){progress(error||'登录信息不完整，请重新登录。');return}
+  setBusy(true);setFileUploading('batch');setNotice('')
+  let current=session
+  try {
+   const batch=await runFileBatch({ids,files:runtimeFiles,progress,
+    async register(id,file){
+     if(current.expires_at*1000<=Date.now()+60000)current=await refreshMerchantSession(current)
+     const path=await putProjectFile(URL,KEY,current,'merchant/'+merchant.id,file)
+     const data=await portal({action:'register_merchant_file',product_id:id,storage_path:path,file_name:file.name,file_size:file.size,mime_type:uploadMime(file)},current)
+     setProductFiles(old=>[data.file,...old.filter(f=>f.id!==data.file.id)])
+     return data.file
+    }
+   })
+   if(batch.results.length)setRuntimeFiles([])
+   setFileFeedback({message:batch.message,failures:batch.failures})
+  }finally{setBusy(false);setFileUploading('')}
+ }
+ async function deleteProjectFile(file){
+  if(!window.confirm('永久删除并下架「'+file.file_name+'」（'+file.product_id+'）？订单将不再提供该文件。'))return
+  setBusy(true)
+  try{
+   const result=await portal({action:'delete_merchant_file',file_id:file.id})
+   setProductFiles(old=>old.filter(x=>x.id!==file.id))
+   setFileFeedback({message:result.message||'文件已删除并下架。',failures:[]})
+  }catch(e){setNotice(e.message)}finally{setBusy(false)}
+ }
  async function uploadQr(method,file){if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){setNotice('仅支持 PNG、JPG、WEBP 图片，且不超过5MB');return}if(!session?.user?.id){setNotice('登录凭证缺少用户信息，请重新登录');return}setUploading(method);setNotice('');try{const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=session.user.id+'/'+method+'-'+crypto.randomUUID()+'.'+ext;const r=await fetch(URL+'/storage/v1/object/merchant-payment-qrs/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':file.type,'x-upsert':'false','cache-control':'3600'},body:file});const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.message||data.error||'收款码上传失败');await portal({action:'save_payment_qr',method,path});setMerchant(old=>({...old,[method+'_qr_path']:path}));setNotice((method==='wechat'?'微信':'支付宝')+'收款码已上传并保存到服务器')}catch(e){setNotice(e.message)}finally{setUploading('')}}
  async function save(){setBusy(true);try{const d=await portal({action:'update_profile',store_name:storeName,contact,description});setMerchant({...merchant,...d.merchant});setNotice('店铺资料已保存')}catch(e){setNotice(e.message)}finally{setBusy(false)}}
- function logout(){localStorage.removeItem(SK);localStorage.removeItem('aerifvx_merchant_session');setSession(null);setMerchant(null);setOtpSent(false);setPassword('');window.dispatchEvent(new Event('aerifvx-merchant-session'));window.location.hash='#/merchant-admin'}
+ function logout(){setFileProductIds([]);setRuntimeFiles([]);setFileFeedback({message:'',failures:[]});setProductFiles([]);localStorage.removeItem(SK);localStorage.removeItem('aerifvx_merchant_session');setSession(null);setMerchant(null);setOtpSent(false);setPassword('');window.dispatchEvent(new Event('aerifvx-merchant-session'));window.location.hash='#/merchant-admin'}
  useEffect(()=>{if(!session?.access_token)return;let active=true;setMerchantConnecting(true);profile(session,true).catch(e=>{setNotice(e.message||'商家资料读取失败');if(/invalid.*jwt|jwt.*expired|登录状态无效|token is expired/i.test(e.message||'')){localStorage.removeItem(SK);setSession(null)}}).finally(()=>{if(active)setMerchantConnecting(false)});return()=>{active=false}},[])
  useEffect(()=>{if(!session?.access_token)return;const refresh=()=>{if(document.visibilityState==='visible')profile(session,true).catch(e=>setNotice(e.message||'审核状态刷新失败'))};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[session?.access_token])
  async function refreshMerchantStatus(){setBusy(true);setNotice('');try{const latest=await profile(session);setNotice(latest.status==='approved'?'审核状态已更新：已通过。':latest.status==='rejected'?'审核状态已更新：未通过。':'审核状态已更新：等待管理员审核。')}catch(e){setNotice(e.message||'刷新审核状态失败')}finally{setBusy(false)}}
@@ -362,15 +399,27 @@ export default function MerchantPortal(){
   <label className="store-label">商品详情 <span>· 可补充，最多2000字</span></label><textarea className="store-input merchant-description" value={customDescription} onChange={e=>setCustomDescription(e.target.value)} maxLength={2000} placeholder="详细介绍商品功能、服务内容、使用条件及注意事项"/><label className="store-label">商品联系方式 <span>· 发布必填</span></label><input className="store-input" value={customContact} onChange={e=>setCustomContact(e.target.value)} maxLength={120} placeholder="必填，填写客服邮箱、手机号或其他可联系渠道"/><label className="store-label">商品展示图片 <span>· 可补充，PNG/JPG/WEBP，最大5MB</span></label><input className="store-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCustomImage(e.target.files?.[0]||null)}/>{customImage&&<div className="merchant-product-image-preview"><img src={customImagePreview} alt="商品图片预览"/><small>{customImage.name} · {(customImage.size/1048576).toFixed(2)} MB</small></div>}
   <label className="store-label">服务时长 / 规格</label><input className="store-input" value={customDuration} onChange={e=>setCustomDuration(e.target.value)} maxLength={40}/>
   <label className="store-label">售价（¥）<span aria-hidden="true"> · 发布必填</span></label><input className="store-input" type="number" min="0.01" step="0.01" value={customPrice} onChange={e=>setCustomPrice(e.target.value)} placeholder="例如 29.90"/>
-  <label className="store-label">商品原始运行文件 <span>· 发布必填，最大200MB</span></label><input className="store-input" type="file" onChange={e=>setCustomFile(e.target.files?.[0]||null)} accept=".zip,.7z,.rar,.apk,.exe,.msi,.dmg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.json,.js,.mjs,.cjs,.ts,.py,.html,.css,.png,.jpg,.jpeg,.webp"/>
+  <label className="store-label">商品原始运行文件 <span>· 发布必填，最大200MB</span></label><input className="store-input" type="file" onChange={e=>setCustomFile(e.target.files?.[0]||null)} accept=".zip,.7z,.rar,.apk,application/vnd.android.package-archive,.exe,.msi,.dmg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.json,.js,.mjs,.cjs,.ts,.py,.html,.css,.png,.jpg,.jpeg,.webp"/>
   {customFile&&<small className="store-note">运行文件：{customFile.name} · {(customFile.size/1048576).toFixed(2)} MB</small>}
   <label className="store-label">完整源码工程文件 <span>· 发布必填，ZIP格式，最大50MB</span></label><input className="store-input" type="file" accept=".zip" onChange={e=>setCustomSourceFile(e.target.files?.[0]||null)}/>
   {customSourceFile&&<small className="store-note">源码工程：{customSourceFile.name} · {(customSourceFile.size/1048576).toFixed(2)} MB。源码已安全保存，自动进行 ZIP 安全扫描与授权机制识别；不向买家开放。</small>}
   <button className="btn btn--primary" disabled={busy||!customGame.trim()||!customName.trim()||!customContact.trim()||!customPrice||!customFile||!customSourceFile} onClick={addCustomProduct}>{busy&&fileUploading==='new-custom'?'正在发布商品…':'确认发布商品'}</button>
  </div>
  {customProducts.length>0&&<div className="merchant-product-list"><h4>本店自有商品</h4>{customProducts.map(item=><article className="merchant-product-row" key={item.product_id}><div><strong>{item.game} · {item.product_name}</strong>{item.image_path&&<img className="merchant-product-admin-thumb" src={URL+'/storage/v1/object/public/merchant-product-images/'+item.image_path} alt={item.product_name}/>}<small>¥{(item.price_cents/100).toFixed(2)} · {item.duration} · {item.active?'已上架':'已下架'}</small><small>联系方式：{item.contact||'未填写'}</small><small>商品详情：{item.description}</small><small>商品编号：{item.product_id}</small><button className="btn btn--ghost" type="button" disabled={busy} onClick={()=>changeCustomProductPrice(item)}>修改售价</button><small>源码检测：{item.source_analysis_status==='not_provided'?'未上传源码':item.source_analysis_status==='completed'?'已完成':item.source_analysis_status==='failed'?'检测失败':item.source_analysis_status==='scanning'?'扫描中':'等待扫描'} · 授权模式：{item.authorization_mode==='central'?'AeRifvX中央授权':item.authorization_mode==='merchant'?'商家原有授权':item.authorization_mode==='needs_central_integration'?(item.source_adapter_status==='integrated'?'中央授权':'待接入中央授权'):item.authorization_mode==='needs_review'?'授权安全检查中（不影响上架）':'待识别'}</small><small>{(item.source_analysis_note||item.description)+' · 工程类型：'+(item.source_project_type||'待识别')+' · 适配状态：'+(item.source_adapter_status==='integrated'?'已接入 SDK':item.source_adapter_status==='candidate'?'可进入隔离构建评估':item.source_adapter_status==='manual_review'?'需人工适配评估':item.source_adapter_status==='unsupported'?'暂不支持自动适配':'待评估')}</small></div><button className={item.active?"btn btn--ghost":"btn btn--primary"} disabled={busy} onClick={()=>toggleCustomProduct(item)}>{item.active?"下架":"重新上架"}</button></article>)}</div>}
- <div className="merchant-manage-block" id="merchant-project-downloads" style={{scrollMarginTop:'90px'}}><h4>项目文件上传 / 下载管理</h4><p className="store-note">独立 Node.js 18+ 入口（.mjs、.cjs、可识别的 Node .js，无 import/export）和 Python 3 单文件入口（.py，无 __future__ 导入），最多 1 MB，支持自动接入 SDK，启动前设置 AERIFVX_LICENSE_KEY。其他格式私有保存，待适配。商品发布必须填写分类、商品名称、联系方式、售价，并上传原始运行文件和完整源码 ZIP；运行文件最大200MB，源码 ZIP 最大50MB。商品详情和展示图片可补充。未上传文件的商品不会提供下载内容。用户付款审核通过后，下载中心自动开放对应文件。若程序尚未集成授权验证，可接入 <a href="https://aerifvx-site.pages.dev/aerifvx-license-sdk.js" target="_blank" rel="noreferrer">AeRifvX 授权 SDK</a>；<a href="https://github.com/zhengqing634-source/aerifvx-site/blob/main/public/aerifvx-license-sdk/README.md" target="_blank" rel="noreferrer">查看接入说明</a>。已有商家自有卡密系统的程序应保留原验证逻辑。</p>
- {[...catalog.filter(item=>offers.some(offer=>offer.product_id===item.product_id&&offer.active)).map(item=>({...item,display_name:item.game+' · '+item.product_name})),...customProducts.map(item=>({...item,display_name:item.game+' · '+item.product_name}))].map(item=><div className="merchant-file-product" key={item.product_id}><strong>{item.display_name}</strong><label className="btn btn--ghost">上传项目文件<input type="file" hidden onChange={e=>{uploadProjectFile(item,e.target.files?.[0]);e.target.value=''}}/></label>{fileUploading===item.product_id&&<small>上传中…</small>}{productFiles.filter(f=>f.product_id===item.product_id).map(file=><div className="merchant-file-row" key={file.id}><span>{file.file_name} · {(file.file_size/1024/1024).toFixed(2)}MB · {file.status==='pending_sdk'?'待适配，禁止下载':'可下载'}</span><button className="btn btn--ghost" disabled={busy} onClick={()=>deleteProjectFile(file)}>删除</button></div>)}</div>)}
+ <div className="merchant-manage-block" id="merchant-project-downloads" style={{scrollMarginTop:'90px'}}><h4>项目文件上传 / 下载管理</h4>
+ <p className="store-note">APK 经格式检查后原样保存，仅向符合下载条件的订单开放。独立 Node.js 或 Python 入口可尝试接入授权 SDK。其他待适配文件保持私有。<a href="https://github.com/zhengqing634-source/aerifvx-site/blob/main/public/aerifvx-license-sdk/README.md" target="_blank" rel="noreferrer">查看接入说明</a></p>
+ <div className="arx-merchant-files">
+  <ProductPicker products={fileChoices} ids={selectedFilesFor} onChange={setFileProductIds} disabled={busy||!!fileUploading}/>
+  <RuntimePicker files={runtimeFiles} count={selectedFilesFor.length} onChange={setRuntimeFiles} disabled={busy||!!fileUploading}/>
+  <button className="btn btn--ghost" type="button" disabled={busy||!!fileUploading||!selectedFilesFor.length||!runtimeFiles.length} onClick={uploadProjectFiles}>{fileUploading==='batch'?'上传与检查中…':'上传到所选商品'}</button>
+  <UploadFeedback {...fileFeedback}/>
+  {productFiles.length===0&&<p className="store-note">暂无项目运行文件。</p>}
+  {productFiles.map(file=><div className="merchant-file-product" key={file.id}>
+    <strong>{productNames.get(file.product_id)||file.product_id}</strong>
+    <div className="merchant-file-row"><span>{file.file_name} · {(file.file_size/1048576).toFixed(2)} MB · {file.status==='pending_sdk'?'待适配，禁止下载':'可下载'}</span>
+    <button className="btn btn--ghost" type="button" disabled={busy||!!fileUploading} onClick={()=>deleteProjectFile(file)}>删除并下架</button></div>
+  </div>)}
+ </div>
  </div>
  </>}
  </div>

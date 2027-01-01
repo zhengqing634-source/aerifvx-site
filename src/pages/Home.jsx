@@ -1,3 +1,4 @@
+import useAnnouncements from '../hooks/useAnnouncements'
 import React, { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
@@ -9,7 +10,7 @@ import Parallax from '../components/Parallax'
 import Btn from '../components/Btn'
 import Icon from '../components/Icon'
 import { BrandMark } from '../components/BrandMark'
-import { company, businesses, cryptoStats, announcements, globalVision, cryptoProjects, otherProducts } from '../data/siteData'
+import { company, businesses, cryptoStats, globalVision, cryptoProjects, otherProducts } from '../data/siteData'
 
 const lit = cryptoProjects.find((p) => p.slug === 'lit')
 const minc = cryptoProjects.find((p) => p.slug === 'minc')
@@ -49,6 +50,7 @@ export default function Home() {
     }
   }, [])
 
+  const announcements = useAnnouncements()
   const latestNews = announcements.slice(0, 3)
 
   return (

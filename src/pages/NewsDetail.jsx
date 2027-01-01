@@ -1,12 +1,13 @@
+import useAnnouncements from '../hooks/useAnnouncements'
 import React from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import useSEO from '../hooks/useSEO'
 import Reveal from '../components/Reveal'
 import Btn from '../components/Btn'
-import { announcements } from '../data/siteData'
 
 export default function NewsDetail() {
   const { id } = useParams()
+  const announcements = useAnnouncements()
   const item = announcements.find((a) => a.id === id)
   const others = announcements.filter((a) => a.id !== id).slice(0, 2)
 
@@ -15,7 +16,7 @@ export default function NewsDetail() {
     description: item ? item.summary : undefined
   })
 
-  if (!item) return <Navigate to="/404" replace />
+  if (!item) return <Navigate to={/^new-year-\d{4}$/.test(id) ? '/news' : '/404'} replace />
 
   return (
     <>

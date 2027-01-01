@@ -1,3 +1,4 @@
+import { apkMime, isApk, verifyApk, deleteProjectFile, flushFileCleanup } from "../_shared/projectFiles.ts";
 import { prepareRuntime, runtimeName } from "../_shared/runtime.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -890,14 +891,14 @@ Deno.serve(async (req: Request) => {
           if(file){
             const runtime=await prepareRuntime(supabase,productId,file.storage_path,file.file_name,Number(file.file_size),files);
             if(runtime.status==="active"){
-              const {data:activated,error}=await supabase.from("store_product_files").update(runtime)
+              const {data:activated,error}=await supabase.from("store_product_files").update({...runtime,original_storage_path:file.storage_path})
                 .eq("id",file.id).eq("merchant_id",merchant.id).eq("status","pending_sdk").select("id").single();
               if(error||!activated) throw new Error("授权文件登记失败");
               ready=true;
             }
           }
         }
-        const adapterNote=ready?"已匹配源码并生成卡密验证入口，启动前设置 AERIFVX_LICENSE_KEY。":"原文件已私有保存，授权待适配或复核，暂不开放下载。";
+        const adapterNote=ready?"已匹配源码并生成卡密验证入口，启动前设置 AERIFVX_LICENSE_KEY。":"源码仍待适配或复核，实际下载权限以各运行文件状态为准。";
         const { data: updated, error: updateError } = await supabase.from("store_merchant_custom_products")
           .update({ source_analysis_status: "completed", authorization_mode: result.mode==="merchant"?"needs_review":result.mode, source_analysis_note: adapterNote, source_project_type: project.type, source_build_status: ready?"success":"not_started", source_adapter_status: ready?"integrated":project.adapter, source_analysis_evidence: [...result.evidence, ...project.evidence] })
           .eq("merchant_id", merchant.id).eq("product_id", productId)
@@ -953,6 +954,8 @@ Deno.serve(async (req: Request) => {
       if (hasImage && !(await existsInStorage("merchant-product-images", imagePath, imageSize))) return json({ error: "商品图片不存在或实际大小不一致，请重新上传。" }, 409);
       if (hasRuntime && !(await existsInStorage("store-project-files", path, size))) return json({ error: "商品运行文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
       if (hasSource && !(await existsInStorage("store-project-files", sourcePath, sourceSize))) return json({ error: "源码文件不存在或实际大小与登记信息不一致，请重新上传。" }, 409);
+      const apk = isApk(fileName);
+      if (apk && !await verifyApk(path, size)) return json({ error: "APK 结构不完整，请选择含 Android 清单和签名信息的安装包。" }, 422);
       const productId = "m_" + crypto.randomUUID().replace(/-/g, "");
       const { data: product, error: productError } = await supabase.from("store_merchant_custom_products").insert({
         product_id: productId, merchant_id: merchant.id, game, product_name: name, description, contact, image_path: hasImage ? imagePath : null, duration, price_cents: price, active: true,
@@ -971,7 +974,7 @@ Deno.serve(async (req: Request) => {
       if (hasRuntime) {
         const { data: fileRow, error: fileError } = await supabase.from("store_product_files").insert({
           owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id,
-          file_name: fileName, storage_path: path, file_size: size, mime_type: mime, description, status: "pending_sdk"
+          file_name: fileName, storage_path: path, file_size: size, mime_type: apk ? apkMime : mime, description, status: apk ? "active" : "pending_sdk"
         }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
         if (fileError) {
           await supabase.from("store_merchant_custom_products").delete().eq("merchant_id", merchant.id).eq("product_id", productId);
@@ -1042,6 +1045,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "merchant_files") {
+      (globalThis as any).EdgeRuntime?.waitUntil?.(flushFileCleanup(supabase));
       const { data: merchant, error: me } = await supabase.from("store_merchants").select("id,status").eq("user_id", user.id).maybeSingle();
       if (me) throw me;
       if (!merchant) return json({ files: [], merchant_status: null });
@@ -1079,10 +1083,13 @@ Deno.serve(async (req: Request) => {
           sources=await readZipTextFiles(new Uint8Array(await archive.arrayBuffer()));
         }
       }
-      const runtime=await prepareRuntime(supabase,productId,path,fileName,size,sources);
-      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, mime_type: mime, description }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
+      const apk = isApk(fileName);
+      if (apk && !await verifyApk(path, size)) return json({ error: "APK 结构不完整，请选择含 Android 清单和签名信息的安装包。" }, 422);
+      const runtime = apk ? {storage_path:path, file_size:size, status:"active"} :
+        await prepareRuntime(supabase,productId,path,fileName,size,sources);
+      const { data, error } = await supabase.from("store_product_files").insert({ owner_type: "merchant", merchant_id: merchant.id, product_id: productId, uploaded_by: user.id, file_name: fileName, ...runtime, original_storage_path: runtime.storage_path === path ? null : path, mime_type: apk ? apkMime : mime, description }).select("id,product_id,file_name,file_size,mime_type,description,status,created_at").single();
       if (error) throw error;
-      if(custom && runtime.status==="active" && custom.source_adapter_status!=="integrated"){
+      if(!apk && custom && runtime.status==="active" && custom.source_adapter_status!=="integrated"){
         const {error:syncError,data:updated}=await supabase.from("store_merchant_custom_products")
           .update({source_adapter_status:"integrated",source_build_status:"success",source_analysis_note:"已核对补传文件并生成卡密验证入口。"})
           .eq("merchant_id",merchant.id).eq("product_id",productId).eq("source_storage_path",custom.source_storage_path)
@@ -1100,21 +1107,9 @@ Deno.serve(async (req: Request) => {
       if (me) throw me;
       if (!merchant) return json({ error: "商家资料不存在。" }, 404);
       const fileId = String(body.file_id || "");
-      const { data: file, error: fe } = await supabase.from("store_product_files").select("id,storage_path,status").eq("id", fileId).eq("owner_type", "merchant").eq("merchant_id", merchant.id).in("status", ["active","pending_sdk"]).maybeSingle();
-      if (fe) throw fe;
-      if (!file) return json({ error: "文件不存在或已删除。" }, 404);
-      const { data: deleted, error } = await supabase.from("store_product_files")
-        .update({ status: "deleted", deleted_at: new Date().toISOString(), deleted_by: user.id })
-        .eq("id", file.id).eq("merchant_id", merchant.id).in("status", ["active","pending_sdk"])
-        .select("id").maybeSingle();
-      if (error) throw error;
-      if (!deleted) return json({ error: "文件已被其他操作删除，请刷新列表。" }, 409);
-      const { error: removeError } = await supabase.storage.from("store-project-files").remove([file.storage_path]);
-      if (removeError) {
-        console.error("merchant file cleanup pending", file.id, removeError);
-        return json({ success: true, cleanup_pending: true, message: "文件已从商品列表移除，但存储清理未完成，需要管理员后续清理。" });
-      }
-      return json({ success: true, cleanup_pending: false });
+      if (!/^[0-9a-f-]{36}$/i.test(fileId)) return json({ error: "文件编号无效。" }, 400);
+      const result = await deleteProjectFile(supabase, fileId, merchant.id);
+      return result ? json(result) : json({ error: "文件不存在或已删除。" }, 404);
     }
 
     if (action === "update_profile") {
