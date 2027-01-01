@@ -48,7 +48,7 @@ jobs:
           printf '%s' "$SIGNING_PASSWORD" > "$ADMIN_PASS_FILE"
           unset KEY_B64 SIGNING_PASSWORD
           bash admin-android/build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AeRifvX-Admin-Cloud
           path: dist-admin-native/*.apk
