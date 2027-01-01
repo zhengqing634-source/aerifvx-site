@@ -6,13 +6,7 @@ import {
   useLocation,
   Navigate
 } from 'react-router-dom'
-import Preloader from './components/Preloader'
-import Navbar from './components/Navbar'
-import Footer from './components/Footer'
 import SiteLegalNotice from './components/SiteLegalNotice'
-import ScrollToTopButton from './components/ScrollToTopButton'
-import ScrollProgress from './components/ScrollProgress'
-import Toast from './components/Toast'
 import RouteLoader from './components/RouteLoader'
 import NetworkStatus from './components/NetworkStatus'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -27,7 +21,7 @@ function lazyWithRetry(factory, retries = 2) {
       return await factory()
     } catch (err) {
       for (let i = 0; i < retries; i += 1) {
-        await new Promise((r) => setTimeout(r, 900 * (i + 1)))
+        await new Promise((r) => setTimeout(r, 350 * (i + 1)))
         try {
           return await factory()
         } catch {
@@ -43,6 +37,7 @@ function lazyWithRetry(factory, retries = 2) {
 // Other deep links should never import this route until it is actually needed.
 const GameStore = lazyWithRetry(() => import('./pages/GameStore'))
 
+const CompanyChrome = lazyWithRetry(() => import('./components/CompanyChrome'))
 const Home = lazyWithRetry(() => import('./pages/Home'))
 const Crypto = lazyWithRetry(() => import('./pages/Crypto'))
 const CryptoProject = lazyWithRetry(() => import('./pages/CryptoProject'))
@@ -164,12 +159,6 @@ function prefetchRouteFromTarget(target) {
 
 function AppChrome() {
   const location = useLocation()
-  const [merchantSession, setMerchantSession] = React.useState(() => { try { return JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null') } catch { return null } })
-  useEffect(() => {
-    const sync = () => { try { setMerchantSession(JSON.parse(localStorage.getItem('aerifvx_merchant_session') || 'null')) } catch { setMerchantSession(null) } }
-    window.addEventListener('aerifvx-merchant-session', sync)
-    return () => window.removeEventListener('aerifvx-merchant-session', sync)
-  }, [])
   useEffect(() => {
     const restore = () => { if (document.visibilityState === 'hidden') return; getBuyerSession().catch(() => { /* 保留本地会话，网络恢复后继续续期 */ }) }
     restore()
@@ -200,13 +189,12 @@ function AppChrome() {
       document.removeEventListener('focusin', prefetch, true)
     }
   }, [])
-  const privateMerchantPage = location.pathname === '/game-store-merchant' || location.pathname === '/game-store-admin' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/merchant/')
-  const isolatedMode = location.pathname === '/' || location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/') || (!!merchantSession?.access_token && privateMerchantPage)
+  const isolatedMode = location.pathname === '/' || location.pathname === '/merchant-admin' || location.pathname.startsWith('/game-store') || location.pathname.startsWith('/merchant/')
   return <>
-    {!isolatedMode && <><Preloader /><ScrollProgress /><Navbar /></>}
+    {!isolatedMode && <Suspense fallback={null}><CompanyChrome header /></Suspense>}
     <main><RouteShell /></main>
     {isolatedMode && <SiteLegalNotice />}
-    {!isolatedMode && <><Footer /><ScrollToTopButton /><Toast /></>}
+    {!isolatedMode && <Suspense fallback={null}><CompanyChrome /></Suspense>}
     <NetworkStatus />
   </>
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('review panels fill the viewport, stay grouped and repack when toggled', async ({ page }) => {
+test('review panels fill the viewport, stay grouped and repack when toggled', async ({ page, isMobile }) => {
   // Render an isolated empty dashboard. No login or admin API calls leave this test.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort())
   await page.addInitScript(() => {
@@ -37,8 +37,12 @@ test('review panels fill the viewport, stay grouped and repack when toggled', as
     expect(metrics.maxGap).toBeLessThan(26)
     return metrics
   }
-  for (const [width, columns] of [[390, 1], [980, 2], [1440, 3]]) {
+  // A phone keeps the same 980px desktop canvas across orientation changes.
+  // A narrow desktop window can still exercise the compact fallback.
+  const cases = isMobile ? [[390, 2], [844, 2], [980, 2]] : [[390, 1], [980, 2], [1440, 3]]
+  for (const [width, columns] of cases) {
     await page.setViewportSize({ width, height: 850 })
+    if (isMobile) expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(980)
     const metrics = await check(columns)
     expect(metrics.spread).toBeLessThan(340)
     await workspace.evaluate(grid => {

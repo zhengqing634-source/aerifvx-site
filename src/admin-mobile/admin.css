@@ -13,9 +13,9 @@
 .admin-apk-card b{font-size:.86rem;color:var(--ice-300)}
 .admin-apk-card i{font-style:normal;margin-left:6px}
 .admin-apk-security{max-width:1100px;margin:26px auto 0;color:var(--text-on-dark-faint);font-size:.78rem;line-height:1.8}
-@media(max-width:760px){.admin-apk-options{grid-template-columns:1fr;gap:12px}.admin-apk-card{min-height:0;padding:21px}.admin-apk-header{margin-bottom:24px}}
 @media(prefers-reduced-motion:reduce){.admin-apk-card{transition:none}}
 
-.admin-apk-subnav{position:sticky;top:0;z-index:20;padding:calc(env(safe-area-inset-top, 0px) + 24px) clamp(18px,5vw,48px) 12px;background:rgba(12,20,34,.92);border-bottom:1px solid rgba(160,190,230,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.admin-apk-back{display:inline-flex;align-items:center;min-height:40px;padding:0 15px;border:1px solid rgba(160,190,230,.22);border-radius:14px;color:var(--text-on-dark);font-size:.88rem;font-weight:650;text-decoration:none}
-.admin-apk-back:active{transform:scale(.98)}
+.admin-apk-version{display:flex;align-items:center;gap:18px;margin:28px auto 0;max-width:1100px;font-size:15px;color:#c3d6ea}
+.admin-apk-version a{display:inline-flex;align-items:center;padding:11px 22px;margin-left:auto;border-radius:22px;border:1px solid #a7c7ee55;color:#e5f1ff;background:#9ec8ff18}
+.admin-apk-security{font-size:14px;color:#aec4d9}
+.admin-apk-hub .site-legal-notice{margin:28px auto 0}

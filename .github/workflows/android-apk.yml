@@ -12,8 +12,45 @@ concurrency:
 
 jobs:
   build-admin-apk:
-    if: false
     runs-on: ubuntu-latest
     steps:
-      - name: APK build paused
-        run: echo "APK build is paused by user request. No APK will be produced."
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: npm ci
+      - run: npm test
+      - name: Check legacy scope and build only management pages
+        run: |
+          node -e "require('node:assert').equal(require('./capacitor.admin.config.json').appId,'com.aerifvx.admin')"
+          npm run build:admin-apk
+      - name: Sign independent com.aerifvx.admin.cloud package
+        env:
+          KEY_B64: ${{ secrets.ADMIN_CLOUD_PKCS12 }}
+          SIGNING_PASSWORD: ${{ secrets.ADMIN_CLOUD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export ADMIN_KEYSTORE="$RUNNER_TEMP/admin.p12"
+          export ADMIN_PASS_FILE="$RUNNER_TEMP/admin.pass"
+          trap 'rm -f "$ADMIN_KEYSTORE" "$ADMIN_PASS_FILE"' EXIT
+          test -n "$KEY_B64" && test -n "$SIGNING_PASSWORD" || { echo "Configure ADMIN_CLOUD_PKCS12 and ADMIN_CLOUD_PASSWORD first"; exit 1; }
+          printf '%s' "$KEY_B64" | base64 -d > "$ADMIN_KEYSTORE"
+          printf '%s' "$SIGNING_PASSWORD" > "$ADMIN_PASS_FILE"
+          unset KEY_B64 SIGNING_PASSWORD
+          bash admin-android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AeRifvX-Admin-Cloud
+          path: dist-admin-native/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { announcements } from '../data/siteData'
+import { announcements } from '../data/announcements'
 import { holidayWindow, newYearNotice } from '../services/newYear'
 
 export default function useAnnouncements() {

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=yes, maximum-scale=5" />
+    <meta name="viewport" content="width=980, viewport-fit=cover, user-scalable=yes, maximum-scale=5" />
     <meta name="theme-color" content="#07090D" />
     <!-- Warm the shared data API connection before the merchant storefront requests its public catalog. -->
     <link rel="dns-prefetch" href="//pgcveuohlpvygipzbqio.supabase.co" />
@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="./aerifvx-icon.svg" />
 
     <!-- 浏览器安全策略：限制脚本、连接、表单与嵌入资源来源 -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-O4LEzHM5qMLSU8leytAUM1QBq09OhlshZa2DooklkI4=' 'sha256-moKS89VionoA0YbJ0HNkBKFl/DhwIP3oKbeWuitmkZc=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://pgcveuohlpvygipzbqio.supabase.co wss://pgcveuohlpvygipzbqio.supabase.co https://challenges.cloudflare.com https://api.coingecko.com https://api.dexscreener.com; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; upgrade-insecure-requests" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-2NLuUI3L1MPSX4t8tpHVqrXlzgSn0laDgItmYIDJLJ8=' 'sha256-moKS89VionoA0YbJ0HNkBKFl/DhwIP3oKbeWuitmkZc=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://pgcveuohlpvygipzbqio.supabase.co wss://pgcveuohlpvygipzbqio.supabase.co https://challenges.cloudflare.com https://api.coingecko.com https://api.dexscreener.com; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; upgrade-insecure-requests" />
     <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
 
     <!-- 基础 SEO -->
@@ -183,7 +183,7 @@
         </div>
       </div>
     </div>
-    <script async src="./reconnect.js"></script>
+    <script async fetchpriority="low" src="./reconnect.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -1,14 +1,21 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
+import '../styles/global.css'
+import version from '../../admin-android/version.json'
 import { HashRouter, Routes, Route, Navigate, Link } from 'react-router-dom'
 import GameStoreAdmin from '../pages/GameStoreAdmin'
 import MerchantPortal from '../pages/MerchantPortal'
 import MerchantAdminLogin from '../pages/MerchantAdminLogin'
 import SiteLegalNotice from '../components/SiteLegalNotice'
-import '../styles/global.css'
 import './admin.css'
 
 function AdminHub() {
+  const [update, setUpdate] = React.useState(() => window.adminReleaseText || '启动时自动检查更新')
+  React.useEffect(() => {
+    const sync = () => setUpdate(window.adminReleaseText)
+    window.addEventListener('admin-release-status', sync)
+    return () => window.removeEventListener('admin-release-status', sync)
+  }, [])
   return (
     <main className="admin-apk-hub">
       <header className="admin-apk-header">
@@ -36,6 +43,11 @@ function AdminHub() {
           <b>登录商家后台 <i aria-hidden="true">↗</i></b>
         </Link>
       </section>
+      <div className="admin-apk-version">
+        <span>管理中心 {version.name}</span>
+        <span role="status">{update}</span>
+        <a href="/admin/check-update">检查更新</a>
+      </div>
       <p className="admin-apk-security">所有账号身份、审核状态与操作权限均由服务器验证。本应用不会绕过原有登录、人机验证或权限限制。</p>
       <SiteLegalNotice />
     </main>
@@ -43,6 +55,9 @@ function AdminHub() {
 }
 
 function AdminApp() {
+  React.useEffect(() => {
+    document.documentElement.dataset.adminReady = '1'
+  }, [])
   return (
     <HashRouter>
       <Routes>

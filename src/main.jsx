@@ -2,7 +2,6 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import App from './App'
-import { initializeAndroidOta } from './services/androidOta'
 import './styles/global.css'
 
 // Vite places the real stylesheet after the splash. Retire only matching hints.
@@ -15,6 +14,8 @@ for (const hint of document.querySelectorAll('link[rel="preload"][as="style"]'))
 // remain available immediately, so a slow/unreachable Google Fonts edge cannot
 // hold the storefront or any route behind a render-blocking stylesheet.
 function scheduleOptionalWebFonts() {
+  // The storefront uses system CJK fonts. Avoid a late font swap on small connections.
+  if (/^#?\/?(?:game-store(?:-admin|-merchant|-downloads)?|merchant(?:-admin|\/[^?]+)?)?\/?$/.test(location.hash.split('?')[0])) return
   const connection = navigator.connection
   if (connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType)) return
   const load = () => {
@@ -39,7 +40,9 @@ window.addEventListener('aerifvx-page-ready', scheduleOptionalWebFonts, { once: 
 // Confirm the bundled JavaScript starts successfully before any network work.
 // OTA downloads are queued for the next app background/relaunch, never forced
 // into the middle of an active checkout, login, or merchant workflow.
-initializeAndroidOta()
+if (Capacitor.isNativePlatform()) {
+  import('./services/androidOta').then(m => m.initializeAndroidOta()).catch(() => {})
+}
 
 // Register a conservative web-only service worker in production. It caches only
 // content-hashed static assets and never stores account, commerce or OTA responses.
