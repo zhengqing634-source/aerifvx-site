@@ -98,7 +98,7 @@ export default function ShopAccessGate({buyerSession}){
     <span className="arx-consent-kicker">ACCESS UNAVAILABLE</span>
     <h1 id="arx-consent-title">您已拒绝本店使用协议</h1>
     <p>当前店铺功能已停止提供。若要继续使用，请重新进入店铺并完成公告及协议确认。</p>
-    <Link className="arx-consent-refuse arx-consent-exit" to="/">返回 AeRifvX 官网首页</Link>
+    <Link className="arx-consent-refuse arx-consent-exit" to="/home">返回 AeRifvX 官网首页</Link>
    </div>:<>
     <span className="arx-consent-status">未完成 · 请先阅读公告并确认合规协议</span>
     <span className="arx-consent-kicker">AERIFVX / STORE NOTICE & COMPLIANCE</span>

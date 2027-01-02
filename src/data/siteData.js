@@ -743,7 +743,7 @@ export const footerLinks = [
   {
     group: '探索',
     links: [
-      { label: '首页', to: '/' },
+      { label: '首页', to: '/home' },
       { label: '加密生态', to: '/crypto' },
       { label: 'Web4 技术中心', to: '/web4' },
       { label: '站内搜索', to: '/search' }

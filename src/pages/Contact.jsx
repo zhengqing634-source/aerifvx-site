@@ -179,7 +179,7 @@ export default function Contact() {
                   </p>
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
                     <Btn variant="ghost" arrow={false} onClick={resetForm}>再提交一份申请</Btn>
-                    <Btn to="/" variant="ghost">返回首页</Btn>
+                    <Btn to="/home" variant="ghost">返回首页</Btn>
                   </div>
                 </div>
               </Reveal>

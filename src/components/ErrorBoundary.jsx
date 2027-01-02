@@ -61,9 +61,10 @@ export default class ErrorBoundary extends React.Component {
           </button>
           <a
             className="btn btn--ghost"
-            href={window.location.pathname + '#/'}
-            onClick={() => {
-              window.location.hash = '#/'
+            href="#/home"
+            onClick={(event) => {
+              event.preventDefault()
+              window.location.hash = event.currentTarget.hash
               window.location.reload()
             }}
           >

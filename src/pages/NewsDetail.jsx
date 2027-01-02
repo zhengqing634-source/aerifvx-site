@@ -26,7 +26,7 @@ export default function NewsDetail() {
         <div className="container">
           <Reveal>
             <div className="crumbs">
-              <Link to="/">HOME</Link>
+              <Link to="/home">HOME</Link>
               <span className="sep">/</span>
               <Link to="/news">NEWS</Link>
               <span className="sep">/</span>

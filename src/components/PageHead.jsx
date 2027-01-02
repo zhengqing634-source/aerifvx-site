@@ -14,7 +14,7 @@ export default function PageHead({ eyebrow, title, lede, crumbs = [], titleActio
       <div className="container">
         <Reveal>
           <div className="crumbs">
-            <Link to="/">HOME</Link>
+            <Link to="/home">HOME</Link>
             {crumbs.map((c) => (
               <React.Fragment key={c.label}>
                 <span className="sep">/</span>

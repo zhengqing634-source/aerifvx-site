@@ -29,7 +29,7 @@ export default function NotFound() {
         </Reveal>
         <Reveal delay={0.3}>
           <div className="hero-actions">
-            <Btn to="/" variant="primary">返回首页</Btn>
+            <Btn to="/home" variant="primary">返回首页</Btn>
             <Btn to="/news" variant="ghost">查看公告</Btn>
           </div>
         </Reveal>

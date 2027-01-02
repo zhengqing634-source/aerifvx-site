@@ -10,7 +10,7 @@ export default function Footer() {
       <div className="container">
         <div className="footer-top">
           <div>
-            <Link to="/" className="brand">
+            <Link to="/home" className="brand">
               <BrandMark size={28} />
               <span>{company.brand}</span>
             </Link>
